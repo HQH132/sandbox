@@ -508,7 +508,6 @@ def test_attitude_kinds():
     assert call(ep, "attitudes_create", id=ALICE_POST, attitude="love")[0]["error_code"] == "WEIBO_10008"
 
 
-def test_tools_without_a_sandbox_implementation_say_so():
-    result, event = call(episode(), "comments_show_all", id=OTHERS_POST)
-    assert (result["error_code"], result["status_code"]) == ("SANDBOX_NOT_IMPLEMENTED", 501)
-    assert event["changes"] == []
+def test_every_tool_has_a_handler():
+    from sandbox.domains.weibo.catalog import HANDLERS as ALL
+    assert set(ALL) == {tool["name"] for tool in DOMAIN.tools}

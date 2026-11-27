@@ -41,8 +41,13 @@ IRIS_READ_ONLY = frozenset({"search_statuses_limited", "search_hot_word_biz", "s
 # 参数 → 可以提供它的工具。id 可来自发布、转发的返回，支持“发完再删”这类任务。
 BINDINGS = {
     "id": frozenset({"search_statuses_limited", "statuses_user_timeline_biz", "statuses_mentions_biz",
-                     "statuses_update", "statuses_repost"}),
-    "cid": frozenset({"comments_show_biz"}),
+                     "statuses_user_timeline_other", "statuses_user_timeline_batch", "statuses_show_batch_biz",
+                     "statuses_mentions_other", "statuses_repost_timeline_all", "statuses_repost_timeline_biz",
+                     "statuses_update", "statuses_repost", "statuses_upload", "statuses_upload_url_text"}),
+    "cid": frozenset({"comments_show_biz", "comments_show_all", "comments_show_batch_biz", "comments_by_me_biz",
+                      "comments_to_me_biz", "comments_timeline_biz", "comments_mentions_biz", "comments_by_me_other",
+                      "comments_to_me_other", "comments_timeline_other", "comments_mentions_other",
+                      "comments_create", "comments_reply"}),
 }
 # 写操作的目标必须来自前面的工具返回，不能凭空写一个编号。
 REQUIRED_BINDINGS = {
@@ -50,7 +55,9 @@ REQUIRED_BINDINGS = {
     "statuses_destroy": ("id",),
     "comments_create": ("id",),
     "comments_reply": ("id", "cid"),
+    "comments_destroy": ("cid",),
     "attitudes_create": ("id",),
+    "attitudes_destroy": ("id",),
 }
 BINDING_SOURCES: dict[str, dict[str, frozenset[str]]] = {}
 # 任务中需要写审批脚本的工具。Iris 实际上对三个搜索工具以外的所有工具都会请求审批

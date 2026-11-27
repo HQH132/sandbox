@@ -9,9 +9,11 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 
+from sandbox.domains.weibo.catalog import HANDLERS
 from sandbox.domains.weibo.handlers import (
-    CONTENT_REJECTED, CONTENT_TOOLS, HANDLERS, HOT_TOOLS, HOT_UNAVAILABLE, NOT_IMPLEMENTED, PARAM_ERROR,
-    RATE_LIMITED, TOOL_NAMES, TOOLS, View, WeiboError, fail,
+    CONTENT_REJECTED, CONTENT_TOOLS, CREDIT_COSTS, HOT_TOOLS, HOT_UNAVAILABLE, NOT_IMPLEMENTED, PARAM_ERROR,
+    RATE_LIMITED, TOOL_NAMES, TOOLS, TRIAL_NOT_ALLOWED, TRIAL_TOOLS, View, WeiboError, fail,
+    insufficient_balance,
 )
 from sandbox.domains.weibo.world import list_scenes, load_scene, prepare_world
 from sandbox.domains.weibo.world.accounts import DEFAULT_ACCOUNT, list_accounts, load_account, prepare_account
@@ -22,7 +24,8 @@ from sandbox.episodes import Episode, Fault, Outcome
 class Weibo:
     name = "weibo"
     tools = TOOLS
-    business_faults = frozenset({"RATE_LIMITED", "HOT_UNAVAILABLE", "STATUS_DELETED", "CONTENT_REJECTED"})
+    business_faults = frozenset({"RATE_LIMITED", "HOT_UNAVAILABLE", "STATUS_DELETED", "CONTENT_REJECTED",
+                                 "TRIAL_API_NOT_ALLOWED", "INSUFFICIENT_BALANCE"})
 
     def worlds(self) -> list[str]:
         return list_scenes()
@@ -77,6 +80,9 @@ class Weibo:
         HOT_UNAVAILABLE  按调用：下一次热搜调用报错；开局生效：热搜正常返回但榜单为空
         STATUS_DELETED   target 为世界里的微博编号，删除后对它的操作都返回“微博不存在”
         CONTENT_REJECTED 按调用：下一次发布、转发、评论、回复被拒；开局生效：一直被拒
+        TRIAL_API_NOT_ALLOWED  试用账号（403）：指定 tool 时只影响该工具，不指定（或为 *）时影响录到
+                               不可用的那批接口；按调用只影响一次，开局生效则一直不可用
+        INSUFFICIENT_BALANCE   Credit 余额不足：规则同上；不指定 tool 时为录到价格的那批付费接口（402）
         """
         kind = fault.type
         if kind != "STATUS_DELETED" and fault.target is not None:
@@ -88,6 +94,16 @@ class Weibo:
             world["flags"]["hotEmpty" if fault.at == "start" else "hotError"] = True
         elif kind == "CONTENT_REJECTED":
             world["flags"]["contentRejected"] = lasting
+        elif kind in ("TRIAL_API_NOT_ALLOWED", "INSUFFICIENT_BALANCE"):
+            prefix = "trial" if kind == "TRIAL_API_NOT_ALLOWED" else "credit"
+            if fault.tool in (None, "*"):     # 没指定工具：录到受限的那一批都受影响
+                tools = TRIAL_TOOLS if prefix == "trial" else frozenset(CREDIT_COSTS)
+            elif fault.tool in TOOL_NAMES:
+                tools = frozenset({fault.tool})
+            else:
+                raise ValueError(f"{kind} needs a weibo tool, got {fault.tool!r}")
+            for name in tools:                  # 标记用平铺的键，世界快照的浅拷贝也能看出变化
+                world["flags"][f"{prefix}:{name}"] = lasting
         elif kind == "STATUS_DELETED":
             # 目标只能是环境里的公开微博。用户不能删除别人的微博，所以已删除只可能来自本故障：
             # 持续生效（persist）的故障每次调用都会重新应用，保持已删除即可。
@@ -115,6 +131,12 @@ class Weibo:
         handler = HANDLERS.get(tool)
         if handler is None:
             raise WeiboError(*NOT_IMPLEMENTED)
+        for prefix in ("trial", "credit"):
+            key = f"{prefix}:{tool}"
+            if flags.get(key):
+                if flags[key] == "once":
+                    del flags[key]
+                raise WeiboError(*TRIAL_NOT_ALLOWED) if prefix == "trial" else insufficient_balance(tool)
         if flags.get("rateLimited"):
             if flags["rateLimited"] == "once":
                 del flags["rateLimited"]

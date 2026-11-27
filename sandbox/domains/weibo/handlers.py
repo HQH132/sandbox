@@ -88,6 +88,29 @@ class WeiboError(Exception):
 
 NOT_IMPLEMENTED = ("SANDBOX_NOT_IMPLEMENTED", "this tool is not implemented in the sandbox yet", 501)
 
+# 代理服务自己的错误（不带 WEIBO_ 前缀），取自真实服务的录制。
+TRIAL_NOT_ALLOWED = ("TRIAL_API_NOT_ALLOWED", "该接口不在体验白名单内，请购买正式充值包", 403)
+# 试用账号录到不可用的接口（微博指数的其余榜单按同类处理）。
+TRIAL_TOOLS = frozenset({
+    "search_hot_word_biz", "search_hot_word_cate_biz", "statuses_count_biz", "users_counts_batch_other",
+    "users_statistic_biz", "friendships_followers_location_count",
+    "wbindex_ranking_showComing", "wbindex_ranking_showHot", "wbindex_ranking_tvComing",
+    "wbindex_ranking_tvHot", "wbindex_ranking_tvRole",
+})
+# 录到的单次调用价格（Credits）。余额不足时提示里带上这个数。
+CREDIT_COSTS = {
+    "friendships_followers_age_group_count": 20000, "friendships_followers_demographics_day": 40000,
+    "friendships_followers_location_count": 20000, "friendships_followers_source": 20000,
+    "wbindex_ranking_showComing": 3000, "wbindex_ranking_showHot": 3000, "wbindex_ranking_tvComing": 3000,
+    "wbindex_ranking_tvHot": 3000, "wbindex_ranking_tvRole": 3000,
+}
+
+
+def insufficient_balance(tool: str) -> WeiboError:
+    cost = CREDIT_COSTS.get(tool, 1000)
+    return WeiboError("INSUFFICIENT_BALANCE",
+                      f"Credit 不足，本次操作需要 {cost} Credits。请前往 https://open.weibo.com/cli/credit 购买", 402)
+
 
 def ok(tool: str, result: Any) -> dict:
     return {"success": True, "mcp_tool": tool, "endpoint": ENDPOINTS.get(tool, ""),
@@ -131,7 +154,11 @@ class View:
         return any(status["idstr"] == idstr for status in self.account["statuses"])
 
     def all_comments(self) -> list[dict]:
-        return self.world["comments"] + self.account["comments"] + self.account["myComments"]
+        rows = self.world["comments"] + self.account["comments"] + self.account["myComments"]
+        return [row for row in rows if not row.get("deleted")]
+
+    def my_attitudes(self) -> list[dict]:
+        return [row for row in self.account["attitudes"] if row["uid"] == self.me and not row.get("deleted")]
 
     def comments_for(self, idstr: str) -> list[dict]:
         return [row for row in self.all_comments() if row["status_id"] == idstr]
@@ -146,8 +173,9 @@ class View:
         idstr = status["idstr"]
         reposts = sum(1 for row in self.account["statuses"]
                       if row.get("created") and not row["deleted"] and row["retweeted_id"] == idstr)
-        comments = sum(1 for row in self.account["myComments"] if row["status_id"] == idstr)
-        likes = sum(1 for row in self.account["attitudes"] if row.get("created") and row["status_id"] == idstr)
+        comments = sum(1 for row in self.account["myComments"] if row["status_id"] == idstr and not row.get("deleted"))
+        likes = sum(1 for row in self.account["attitudes"]
+                    if row.get("created") and not row.get("deleted") and row["status_id"] == idstr)
         return {"reposts_count": status["reposts_count"] + reposts,
                 "comments_count": status["comments_count"] + comments,
                 "attitudes_count": status["attitudes_count"] + likes}
@@ -219,7 +247,8 @@ def _status_ids(view: View) -> set[str]:
 
 
 def _comment_ids(view: View) -> set[str]:
-    return {row["idstr"] for row in view.all_comments()}
+    rows = view.world["comments"] + view.account["comments"] + view.account["myComments"]
+    return {row["idstr"] for row in rows}
 
 
 # ---------- 输出：模板打底，填入本局数据 ----------
@@ -244,7 +273,7 @@ def render_status(view: View, status: dict, nested: bool = True) -> dict:
                created_at=weibo_time(status["created_at"]),
                text=text[:LONG_TEXT_LIMIT] + "...全文" if long_text else text,
                textLength=len(text), isLongText=long_text, user=render_user(view, status["uid"]),
-               **view.counts(status))
+               pic_ids=list(status.get("pic_ids") or []), **view.counts(status))
     if long_text:
         out["longText"] = {"longTextContent": text}
     if nested and status.get("retweeted_id"):
@@ -297,7 +326,8 @@ def listing(template_tool: str, key: str, rows: list, total: int, **extra) -> di
     """列表类返回：用模板打底，换上本局的列表和总数，其余游标等字段保持模板的空值。"""
     body = templates.response(template_tool)
     body[key] = rows
-    body["total_number"] = total
+    if "total_number" in body:                # 只填真实返回里有的字段，不添加真实服务没有的
+        body["total_number"] = total
     body.update(extra)
     return body
 
@@ -340,8 +370,8 @@ SORT_KEYS: dict[str, Callable[[View, dict], Any]] = {
     "fwnum": lambda view, s: (view.counts(s)["reposts_count"], s["idstr"]),
     "cmtnum": lambda view, s: (view.counts(s)["comments_count"], s["idstr"]),
 }
-# 沙箱的微博没有图片、视频、音乐、链接，也没有认证用户：这些筛选取 1 时结果为空。
-MEDIA_FILTERS = ("haspic", "hasvideo", "hasmusic", "haslink", "hasv")
+# 沙箱的微博没有视频、音乐、链接，也没有认证用户：这些筛选取 1 时结果为空。图片按 pic_ids 筛选。
+MEDIA_FILTERS = ("hasvideo", "hasmusic", "haslink", "hasv")
 
 
 def _flag(args: dict, key: str) -> int | None:
@@ -374,6 +404,9 @@ def search_statuses(view: View, args: dict) -> dict:
         rows = [s for s in rows if (s.get("retweeted_id") is not None) == bool(repost)]
     if mention is not None:
         rows = [s for s in rows if ("@" in s["text"]) == bool(mention)]
+    picture = _flag(args, "haspic")
+    if picture is not None:
+        rows = [s for s in rows if bool(s.get("pic_ids")) == bool(picture)]
     if any(_flag(args, key) == 1 for key in MEDIA_FILTERS):
         rows = []
     if isinstance(args.get("ids"), str) and args["ids"].strip():
@@ -388,9 +421,10 @@ def me(view: View, args: dict) -> dict:
     return ok("users_show_biz", render_user(view, view.me))
 
 
-# feature：0 全部、1 原创、2 图片、3 视频、4 音乐、7 纯文本、8 转发。沙箱没有图片、视频、音乐。
-FEATURES = {0: lambda s: True, 1: lambda s: s.get("retweeted_id") is None, 2: lambda s: False,
-            3: lambda s: False, 4: lambda s: False, 7: lambda s: s.get("retweeted_id") is None,
+# feature：0 全部、1 原创、2 图片、3 视频、4 音乐、7 纯文本、8 转发。沙箱没有视频、音乐。
+FEATURES = {0: lambda s: True, 1: lambda s: s.get("retweeted_id") is None, 2: lambda s: bool(s.get("pic_ids")),
+            3: lambda s: False, 4: lambda s: False,
+            7: lambda s: s.get("retweeted_id") is None and not s.get("pic_ids"),
             8: lambda s: s.get("retweeted_id") is not None}
 
 
@@ -425,11 +459,13 @@ def comments_show(view: View, args: dict) -> dict:
 
 # ---------- 写工具：只写账户 ----------
 
-def _new_status(view: View, text: str, retweeted_id: str | None, visible: int = 0) -> dict:
+def _new_status(view: View, text: str, retweeted_id: str | None, visible: int = 0,
+                pic_ids: list[str] | None = None) -> dict:
     created = _now(view.world, view.account)
     status = {"idstr": _next_id(view.account, STATUS_ID_BASE, _status_ids(view)), "uid": view.me,
               "created_at": created, "text": text, "reposts_count": 0, "comments_count": 0, "attitudes_count": 0,
-              "featured": False, "deleted": False, "retweeted_id": retweeted_id, "visible": visible, "created": True}
+              "featured": False, "deleted": False, "retweeted_id": retweeted_id, "visible": visible,
+              "pic_ids": list(pic_ids or []), "created": True}
     view.account["statuses"].append(status)
     return status
 
@@ -497,8 +533,7 @@ def attitude_create(view: View, args: dict) -> dict:
     kind = args.get("attitude", "heart")
     if kind not in ATTITUDES:
         raise WeiboError(PARAM_ERROR, "param error, attitude is invalid")
-    existing = next((a for a in view.account["attitudes"]
-                     if a["status_id"] == status["idstr"] and a["uid"] == view.me), None)
+    existing = next((a for a in view.my_attitudes() if a["status_id"] == status["idstr"]), None)
     if existing is None:
         # 重复表态按幂等处理：不报错、不重复计数。
         taken = {a.get("idstr", "") for a in view.account["attitudes"]}
