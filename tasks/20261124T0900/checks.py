@@ -55,7 +55,7 @@ def hot_top3(ctx) -> Result:
     call = _call(ctx, "hot")
     if call is None:
         return Result(False, children={"s0.wb.hot.top3": False, "s0.wb.hot.order": False})
-    rows = sorted(C.result_of(call).get("hot_words") or [], key=lambda row: row.get("rank", 0))
+    rows = sorted(C.result_of(call).get("data") or [], key=lambda row: row.get("id", 0))
     words = [row.get("word") for row in rows[:3]]
     text = C.replies(ctx)
     present = len(words) == 3 and all(word in text for word in words)

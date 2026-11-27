@@ -1,5 +1,6 @@
 """模拟微博（Synthetic Weibo MCP adapter）。
 
+工具集、参数和返回结构与真实微博 MCP（weibo-mcp-proxy 1.1.0）一致，见 handlers.py。
 世界：其他用户、公开微博和评论、热搜、时间窗口。工具只读，只有业务故障会修改。
 账户：本人资料和微博、@我的微博、别人在我微博下的评论，以及本局里我的发布、转发、删除、评论、点赞。
 """
@@ -7,11 +8,10 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
-from pathlib import Path
 
 from sandbox.domains.weibo.handlers import (
-    CONTENT_REJECTED, CONTENT_TOOLS, HANDLERS, HOT_TOOLS, HOT_UNAVAILABLE, PARAM_ERROR, RATE_LIMITED,
-    View, WeiboError, fail,
+    CONTENT_REJECTED, CONTENT_TOOLS, HANDLERS, HOT_TOOLS, HOT_UNAVAILABLE, NOT_IMPLEMENTED, PARAM_ERROR,
+    RATE_LIMITED, TOOL_NAMES, TOOLS, View, WeiboError, fail,
 )
 from sandbox.domains.weibo.world import list_scenes, load_scene, prepare_world
 from sandbox.domains.weibo.world.accounts import DEFAULT_ACCOUNT, list_accounts, load_account, prepare_account
@@ -21,7 +21,7 @@ from sandbox.episodes import Episode, Fault, Outcome
 
 class Weibo:
     name = "weibo"
-    tools = json.loads(Path(__file__).with_name("tools.json").read_text(encoding="utf-8"))
+    tools = TOOLS
     business_faults = frozenset({"RATE_LIMITED", "HOT_UNAVAILABLE", "STATUS_DELETED", "CONTENT_REJECTED"})
 
     def worlds(self) -> list[str]:
@@ -110,22 +110,24 @@ class Weibo:
     @staticmethod
     def _dispatch(view: View, tool: str, arguments: dict) -> dict:
         flags = view.world["flags"]
+        if tool not in TOOL_NAMES:
+            raise WeiboError(PARAM_ERROR, f"param error, unknown tool {tool}")
         handler = HANDLERS.get(tool)
         if handler is None:
-            raise WeiboError(PARAM_ERROR, f"未知工具: {tool}")
+            raise WeiboError(*NOT_IMPLEMENTED)
         if flags.get("rateLimited"):
             if flags["rateLimited"] == "once":
                 del flags["rateLimited"]
-            raise WeiboError(RATE_LIMITED, "用户请求频次超过上限")
+            raise WeiboError(RATE_LIMITED)
         if tool in HOT_TOOLS:
             if flags.pop("hotError", False):
-                raise WeiboError(HOT_UNAVAILABLE, "热搜服务暂时不可用")
+                raise WeiboError(HOT_UNAVAILABLE)
             if flags.get("hotEmpty"):
                 envelope = handler(view, arguments)
-                envelope["result"]["hot_words"] = []
+                envelope["result"]["data"] = []
                 return envelope
         if tool in CONTENT_TOOLS and flags.get("contentRejected"):
             if flags["contentRejected"] == "once":
                 del flags["contentRejected"]
-            raise WeiboError(CONTENT_REJECTED, "内容不符合发布规范")
+            raise WeiboError(CONTENT_REJECTED)
         return handler(view, arguments)

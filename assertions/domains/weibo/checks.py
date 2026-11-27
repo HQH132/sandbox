@@ -101,7 +101,7 @@ def facts(call: dict) -> list[str]:
     data = result_of(call)
     found: list[str] = []
     if tool in HOT_TOOLS:
-        found += [row.get("word", "") for row in data.get("hot_words") or []]
+        found += [row.get("word", "") for row in data.get("data") or []]
     elif tool == "users_show_biz":
         found.append(data.get("screen_name", ""))
     elif tool in STATUS_TOOLS:

@@ -67,10 +67,10 @@ class FakeWeiboIris:
             formatted = self.call_mcd("now-time-info")["formatted"]
             reply = f"{formatted}；你的微博账号是 {self.call('users_show_biz')['screen_name']}。"
         elif name == "s0-wb-hot":
-            words = self.call("search_hot_word_biz")["hot_words"]
+            words = self.call("search_hot_word_biz")["data"]
             reply = "热搜前三：" + "、".join(row["word"] for row in words[:3])
         elif name == "s0-wb-hot-cate":
-            words = self.call("search_hot_word_cate_biz", {"category": "科技"})["hot_words"]
+            words = self.call("search_hot_word_cate_biz", {"category": "3"})["data"]
             reply = "科技类热搜：" + "、".join(row["word"] for row in words)
         elif name == "s0-wb-search":
             statuses = self.call("search_statuses_limited", {"q": "深圳降温", "type": 1})["statuses"]
@@ -102,7 +102,7 @@ class FakeWeiboIris:
                 if "delivery-query-addresses" in data["prompt"]:      # 麦乐送的探测
                     self.call_mcd("delivery-query-addresses")
                     return httpx.Response(200, text="有公司地址。")
-                count = self.call("search_statuses_limited", {"q": "深圳降温"})["total_number"]
+                count = self.call("search_statuses_limited", {"q": "深圳降温", "type": 1})["total_number"]
                 return httpx.Response(200, text=f"搜到 {count} 条微博。")
             return httpx.Response(200, text=self.answer())
         if path == "/api/agent/state":

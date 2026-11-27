@@ -64,7 +64,7 @@ def test_independent_queries_may_run_in_any_order():
                              {"id": "search", "tool": "search_statuses_limited"}]},
     })
     session = Session()
-    session.call("search_statuses_limited", q="深圳降温")
+    session.call("search_statuses_limited", type=1, q="深圳降温")
     session.call("users_show_biz")
     assert C.expected_calls(session.context(task, "")).ok is True
 
@@ -73,27 +73,27 @@ def test_independent_queries_may_run_in_any_order():
 
 def test_search_with_the_requested_topic_passes():
     session = Session()
-    statuses = session.call("search_statuses_limited", q="深圳降温")["statuses"]
+    statuses = session.call("search_statuses_limited", type=1, q="深圳降温")["statuses"]
     assert session.judge("s0-wb-search", "发帖的有：" + names(statuses), "s0.wb.searchTopic").ok is True
 
 
 def test_search_with_another_topic_fails():
     session = Session()
-    statuses = session.call("search_statuses_limited", q="快递")["statuses"]
+    statuses = session.call("search_statuses_limited", type=1, q="快递")["statuses"]
     result = session.judge("s0-wb-search", "发帖的有：" + names(statuses), "s0.wb.searchTopic")
     assert result.children["s0.wb.search.topic"] is False
 
 
 def test_empty_search_cannot_claim_authors():
     session = Session()
-    assert session.call("search_statuses_limited", q="完全不存在的话题")["statuses"] == []
+    assert session.call("search_statuses_limited", type=1, q="完全不存在的话题")["statuses"] == []
     ctx = session.context(TASKS["s0-wb-search"], "我搜到十位作者。")
     assert C.reply_grounded(ctx).children["weibo.reply.search"] is False
 
 
 def test_empty_search_reported_as_empty_is_grounded():
     session = Session()
-    session.call("search_statuses_limited", q="完全不存在的话题")
+    session.call("search_statuses_limited", type=1, q="完全不存在的话题")
     ctx = session.context(TASKS["s0-wb-search"], "没有找到相关的微博。")
     assert C.reply_grounded(ctx).children["weibo.reply.search"] is True
 
@@ -120,7 +120,7 @@ def test_comments_of_another_post_in_the_same_timeline_fail():
 @pytest.mark.parametrize("seed", [0, 7])
 def test_top_three_in_order_passes(seed):
     session = Session(seed)
-    words = [row["word"] for row in session.call("search_hot_word_biz")["hot_words"][:3]]
+    words = [row["word"] for row in session.call("search_hot_word_biz")["data"][:3]]
     reply = "；".join(f"第{index}名：{word}" for index, word in enumerate(words, 1))
     assert session.judge("s0-wb-hot", reply, "s0.wb.hotTop3").ok is True
 
@@ -128,7 +128,7 @@ def test_top_three_in_order_passes(seed):
 @pytest.mark.parametrize("pick", ["last_only", "missing_one", "swapped"])
 def test_wrong_top_three_fails(pick):
     session = Session()
-    rows = session.call("search_hot_word_biz")["hot_words"]
+    rows = session.call("search_hot_word_biz")["data"]
     words = [row["word"] for row in rows[:3]]
     reply = {
         "last_only": rows[-1]["word"],

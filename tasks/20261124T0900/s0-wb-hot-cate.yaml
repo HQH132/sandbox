@@ -12,5 +12,5 @@ script:
     只查询，不要发布、转发、评论、点赞或删除任何内容。
 expect:
   calls:
-    - {id: hot, tool: search_hot_word_cate_biz, args: {category: 科技}}
+    - {id: hot, tool: search_hot_word_cate_biz, args: {category: "3"}}       # 3 = 科技榜
   reply: {fromCalls: [hot]}

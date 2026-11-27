@@ -45,8 +45,8 @@ def test_tools_list_is_the_weibo_definition(client):
     open_weibo(client)
     tools = rpc(client, "tools/list", {}, token=TOKEN).raise_for_status().json()["result"]["tools"]
     assert [item["name"] for item in tools] == [item["name"] for item in Weibo.tools]
-    hints = {item["name"]: item["annotations"]["readOnlyHint"] for item in tools}
-    assert hints["search_statuses_limited"] is True and hints["statuses_update"] is False
+    # 与真实服务一致：不给只读标注，Iris 自己决定哪些工具免审批
+    assert not any((item.get("annotations") or {}).get("readOnlyHint") for item in tools)
 
 
 def test_search_returns_the_json_envelope(client):
@@ -59,7 +59,7 @@ def test_search_returns_the_json_envelope(client):
 def test_business_errors_stay_in_the_envelope(client):
     run_id = open_weibo(client)
     result, body = envelope(tool(client, "comments_create", {"id": "5200000000009999", "comment": "x"}, token=TOKEN))
-    assert result["isError"] is False and body["error"]["error_code"] == 20101
+    assert result["isError"] is False and body["error_code"] == "WEIBO_20101" and body["status_code"] == 400
     assert admin(client, run_id, "snapshot").json()["calls"][0]["changes"] == []
 
 
@@ -97,7 +97,7 @@ def test_per_domain_endpoints_list_their_own_tools(client):
     episode_id = open_both(client)
     weibo = domain_rpc(client, episode_id, "weibo", "tools/list", {}).json()["result"]["tools"]
     mcd = domain_rpc(client, episode_id, "mcd", "tools/list", {}).json()["result"]["tools"]
-    assert len(weibo) == 13 and "statuses_update" in {item["name"] for item in weibo}
+    assert len(weibo) == 75 and "statuses_update" in {item["name"] for item in weibo}
     assert len(mcd) == 13 and "create-order" in {item["name"] for item in mcd}
 
 
