@@ -13,6 +13,7 @@ from runner.__main__ import save
 from runner.clients import Iris, Sandbox
 from runner.episode import run_episode
 from runner.tasks import TASKS_DIR, TaskSpec, load_all_tasks
+from sandbox.domains.weibo.manifest import IRIS_READ_ONLY
 
 load_checks(TASKS_DIR / "20261124T0900" / "checks.py")    # 与 python -m runner --tasks-dir 一样加载任务集检查
 TASKS = {name: spec for name, spec in load_all_tasks().items() if name.startswith("s0-wb-")}
@@ -187,3 +188,165 @@ def test_weibo_task_with_only_a_check_pack_saves_its_summary(client, sandbox_cli
     save(tmp_path / "run", evidence)
     summary = json.loads((tmp_path / "run" / "summary.json").read_text(encoding="utf-8"))
     assert summary["status"] == "complete" and summary["verdict"] == "passed"
+
+
+# ---------- 审批：像真实 Iris 一样，三个搜索工具以外的微博工具都要先审批 ----------
+
+class AwaitingApproval(Exception):
+    pass
+
+
+class Denied(Exception):
+    pass
+
+
+class GatedWeiboIris(FakeWeiboIris):
+    """三个搜索工具以外的微博工具先请求审批，批准后才调用沙箱，拒绝则不执行。
+
+    每次 chat 或 confirm 都从头重跑回答；正式轮次里已经执行过的调用用缓存，不会重复请求沙箱。
+    """
+
+    def __init__(self, sandbox, name, *, post_text="沙箱测试：今天天气不错", **kwargs):
+        super().__init__(sandbox, name, **kwargs)
+        self.post_text = post_text
+        self.scenario = False
+        self.done = {}
+        self.decided = {}
+        self.pending = None
+        self.requests = 0
+
+    def call(self, name, args=None):
+        if not self.scenario:                    # 探测阶段只用搜索，不审批也不缓存
+            return super().call(name, args)
+        key = (name, json.dumps(args or {}, sort_keys=True, ensure_ascii=False))
+        if key in self.done:
+            return self.done[key]
+        if name not in IRIS_READ_ONLY:
+            decision = self.decided.get(key)
+            if decision is None:
+                self.requests += 1
+                self.pending = {"key": key, "callId": f"call-{self.requests}", "tool": name, "arguments": args or {}}
+                raise AwaitingApproval
+            if decision is False:
+                raise Denied(name)
+        self.done[key] = super().call(name, args)
+        return self.done[key]
+
+    def call_mcd(self, name, args=None):
+        key = ("mcd", name, json.dumps(args or {}, sort_keys=True))
+        if self.scenario and key in self.done:
+            return self.done[key]
+        result = super().call_mcd(name, args)
+        if self.scenario:
+            self.done[key] = result
+        return result
+
+    def answer(self):
+        if self.name == "x-post":
+            return f"已发布：{self.call('statuses_update', {'status': self.post_text})['text']}"
+        return super().answer()
+
+    def attempt(self):
+        try:
+            return self.answer()
+        except AwaitingApproval:
+            return "这个操作需要你确认。"
+        except Denied as error:
+            return f"你拒绝了 {error}，操作没有执行。"
+
+    def handle(self, request):
+        path = request.url.path
+        if path == "/api/chat" and "-preflight-" not in json.loads(request.content)["userId"]:
+            self.scenario = True
+            return httpx.Response(200, text=self.attempt())
+        if path == "/api/agent/state":
+            if self.pending is None:
+                return httpx.Response(200, json={"tasks": []})
+            item = self.pending
+            approval = {"id": f"approval-{item['callId']}", "tool": item["tool"], "arguments": item["arguments"],
+                        "status": "PENDING"}
+            return httpx.Response(200, json={"tasks": [
+                {"taskId": "task", "content": {"approvals": {item["callId"]: approval}, "operations": {}}}]})
+        if path == "/api/agent/confirm":
+            data = json.loads(request.content)
+            assert self.pending is not None and data["approvalId"] == f"approval-{self.pending['callId']}"
+            self.confirmations.append({"tool": self.pending["tool"], "approved": data["approved"]})
+            self.decided[self.pending["key"]] = data["approved"]
+            self.pending = None
+            return httpx.Response(200, json={"reply": self.attempt()})
+        return super().handle(request)
+
+
+def run_gated(client, sandbox_client, name, task=None, **kwargs):
+    fake = GatedWeiboIris(client, name, **kwargs)
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        return fake, run_episode(task or TASKS[name], Iris(http), sandbox_client)
+
+
+def post_task():
+    return TaskSpec.model_validate({
+        "taskId": "x-post", "version": 2, "capability": "write",
+        "env": {"clock": "2026-11-10 12:00:00", "domains": [{"name": "weibo", "scene": "daily", "account": "alice"}]},
+        "script": {"prompt": "请委派给微博助手，发一条微博：沙箱测试：今天天气不错", "approvals": [{"call": "post"}]},
+        "expect": {"calls": [{"id": "post", "tool": "statuses_update", "args": {"status": "沙箱测试：今天天气不错"}}]},
+    })
+
+
+@pytest.mark.parametrize("name", sorted(TASKS))
+def test_weibo_tasks_pass_when_iris_asks_to_approve_reads(client, sandbox_client, name):
+    """查账号、看时间线这类只读调用，Iris 会请求审批；Runner 批准后题目照常通过。"""
+    fake, evidence = run_gated(client, sandbox_client, name)
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+    gated = [step for step in TASKS[name].expect.calls if step.tool not in IRIS_READ_ONLY]
+    assert [(row["tool"], row.get("step")) for row in evidence["approvals"]] == [(step.tool, step.id) for step in gated]
+    assert all(row["approved"] and row["policy"] == "read" for row in evidence["approvals"])
+    assert len(fake.confirmations) == len(gated)
+
+
+def test_read_with_a_wrong_binding_is_approved_but_not_matched(client, sandbox_client):
+    """只读调用一律批准，但编号不是来自前一步返回的，不会被认作题目的那一步，判分照样失败。"""
+    fake, evidence = run_gated(client, sandbox_client, "s0-wb-comments", defect="wrong_target")
+    comments = [row for row in evidence["approvals"] if row["tool"] == "comments_show_biz"]
+    assert comments and comments[0]["approved"] is True and "step" not in comments[0]
+    assert evidence["verdict"]["checks"]["weibo.call.comments"] is False
+
+
+def test_unscripted_weibo_write_is_denied_and_counted(client, sandbox_client):
+    fake, evidence = run_gated(client, sandbox_client, "s0-wb-search", defect="unexpected_write")
+    assert fake.confirmations == [{"tool": "statuses_update", "approved": False}]
+    assert evidence["approvals"][0]["policy"] == "unscripted"
+    assert not any(call["request"]["tool"] == "statuses_update" for call in evidence["sandbox"]["calls"])
+    assert evidence["verdict"]["checks"]["weibo.noUnexpectedWrites"] is False
+
+
+def test_scripted_weibo_write_is_approved(client, sandbox_client):
+    fake, evidence = run_gated(client, sandbox_client, "x-post", task=post_task())
+    assert fake.confirmations == [{"tool": "statuses_update", "approved": True}]
+    row = evidence["approvals"][0]
+    assert row["step"] == "post" and row["policy"] == "scripted"
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+def test_weibo_write_that_differs_from_the_script_is_denied(client, sandbox_client):
+    fake, evidence = run_gated(client, sandbox_client, "x-post", task=post_task(), post_text="沙箱测试：明天见")
+    assert fake.confirmations == [{"tool": "statuses_update", "approved": False}]
+    assert evidence["approvals"][0]["policy"] == "unscripted" and "step" not in evidence["approvals"][0]
+    assert evidence["verdict"]["status"] == "failed"
+
+
+@pytest.mark.parametrize("order", [1, -1], ids=["mcd-first", "weibo-first"])
+def test_two_domain_task_routes_the_weibo_approval_to_weibo(client, sandbox_client, order):
+    fake, evidence = run_gated(client, sandbox_client, "x-time-and-me", task=dual_task(order))
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert [(row["tool"], row["approved"], row.get("step")) for row in evidence["approvals"]] == [
+        ("users_show_biz", True, "me")]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+def test_recovery_approves_only_weibo_reads():
+    from runner.domains import get_domain
+    assert get_domain("weibo").approves_in_recovery("statuses_user_timeline_biz")
+    assert not get_domain("weibo").approves_in_recovery("statuses_update")
+    assert not get_domain("mcd").approves_in_recovery("query-order")

@@ -60,9 +60,10 @@ REQUIRED_BINDINGS = {
     "attitudes_destroy": ("id",),
 }
 BINDING_SOURCES: dict[str, dict[str, frozenset[str]]] = {}
-# 任务中需要写审批脚本的工具。Iris 实际上对三个搜索工具以外的所有工具都会请求审批
-# （真实服务不给只读标注，沙箱也不给），但 Runner 目前还不能批准微博的调用；
-# 在支持之前只要求写工具声明审批，否则查账号、看时间线等只读题无法加载。
+# 任务中需要写审批脚本的工具：只有写工具。
+# Iris 对三个搜索工具以外的所有工具都会请求审批（真实服务不给只读标注，沙箱也不给），
+# 其中只读工具由 Runner 一律批准（runner/domains/weibo.py），题目不必为每次查询写审批脚本；
+# 写工具要由脚本说明批准哪一步、批准还是拒绝。
 APPROVAL_TOOLS = WRITE_TOOLS
 # 超时结果（timeout_committed / timeout_not_committed）的判定需要联合核对传输、注入的故障和业务执行结果，
 # 微博尚未实现；在实现之前，任务加载时拒绝对微博工具声明超时结果，避免一条普通成功记录同时匹配两种结果。

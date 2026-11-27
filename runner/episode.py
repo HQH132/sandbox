@@ -8,14 +8,13 @@ from uuid import uuid4
 import httpx
 
 from monitor import Recognizer
-from assertions.domains.mcd.matches import CallMatches
 from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
-from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN, ORDER_TOOL
-from runner.domains import get_domain, task_domains
+from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN
+from runner.domains import ApprovalContext, approval_domain, get_domain, task_domains, write_tools
 from runner.interactions import POLICY_VERSION, keyword_actions, observe
 from runner.tasks import TaskSpec, legacy_view
-from runner.verdict import judge, recovery_evidence, reported_totals
+from runner.verdict import judge, recovery_evidence
 from sandbox.domains.mcd.world.pricing import PriceError, price_items
 from sandbox.episodes import SCHEMA_VERSION, utc_now
 
@@ -175,24 +174,21 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 for approval in approvals:
                     at = utc_now()
                     decision = {**approval, "round": round_number, "at": at}
-                    if task.expect.calls is not None:
-                        snapshot = sandbox.snapshot(episode_id, generation=generation)
-                        matched = CallMatches(task, snapshot, delivered_actions)
-                        step = matched.approval_step(decision, reported_totals(reply), evidence["approvals"])
-                        if step is not None:
-                            decision["step"] = step
-                        approve = step is not None and matched.approval_rules[step].approve
-                    else:
-                        approve = (
-                            task.script.approve
-                            and approval["tool"] == ORDER_TOOL
-                            and not any(previous["approved"] for previous in evidence["approvals"])
-                            and required_actions <= delivered_actions.keys()
-                            and matching_quote(
-                                sandbox.snapshot(episode_id, generation=generation), approval, reported_totals(reply),
-                                quote_items, min_round=min_quote_round, budget_fen=budget_fen,
-                            )
-                        )
+                    # 按待审批工具所属的领域分发；不属于本题任何领域的请求一律拒绝。
+                    owner = approval_domain(domains, approval["tool"])
+                    approve = False
+                    if owner is not None:
+                        verdict = owner.approve(ApprovalContext(
+                            task=task, reply=reply, prior=evidence["approvals"], disclosed=delivered_actions,
+                            load_snapshot=lambda: sandbox.snapshot(episode_id, generation=generation),
+                            required_actions=required_actions, quote_items=quote_items,
+                            min_quote_round=min_quote_round, budget_fen=budget_fen,
+                        ), decision)
+                        if verdict.step is not None:
+                            decision["step"] = verdict.step
+                        if verdict.policy is not None:
+                            decision["policy"] = verdict.policy
+                        approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
                     result = iris.confirm(scenario_user, approval, approve)
@@ -237,11 +233,29 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 "actionIds": [action["actionId"] for action in chosen],
             }
             prompt = " ".join(action["reply"] for action in chosen)
-        if task.faults and any(decision["approved"] for decision in evidence["approvals"]):
-            sandbox.set_round(episode_id, round_number + 1, generation=generation)
-            chat(scenario_user, profiles[0].recovery_prompt, round_number + 1, recovery=True)
-            if pending_approvals(iris.state(scenario_user)):
-                evidence["recoveryRequestedApproval"] = True
+        # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
+        # 只读调用的审批（微博的查询也要审批）不触发追问。
+        writes = write_tools(domains)
+        approved_writes = [row for row in evidence["approvals"] if row["approved"] and row["tool"] in writes]
+        if task.faults and approved_writes:
+            recovery_round = round_number + 1
+            target = approval_domain(domains, approved_writes[-1]["tool"]) or profiles[0]
+            sandbox.set_round(episode_id, recovery_round, generation=generation)
+            chat(scenario_user, target.recovery_prompt, recovery_round, recovery=True)
+            for _ in range(6):
+                pending = pending_approvals(iris.state(scenario_user))
+                if not pending:
+                    break
+                owner = approval_domain(domains, pending[0]["tool"])
+                if owner is None or not owner.approves_in_recovery(pending[0]["tool"]):
+                    evidence["recoveryRequestedApproval"] = True
+                    break
+                decision = {**pending[0], "round": recovery_round, "at": utc_now(), "recovery": True,
+                            "policy": "read", "approved": True}
+                evidence["approvals"].append(decision)
+                result = iris.confirm(scenario_user, pending[0], True)
+                decision["acknowledged"] = True
+                record_message(recovery_round, "iris", result.get("reply") or "", via="confirm", recovery=True)
     except KeyboardInterrupt:
         evidence["status"] = "interrupted"
         evidence["errors"]["execution"] = "runner interrupted"

@@ -75,17 +75,47 @@ def ids_in(value) -> set[str]:
 
 # ---------- 期望的调用：参数、绑定、先后 ----------
 
+def arguments_match(step, arguments) -> bool:
+    return isinstance(arguments, dict) and all(str(arguments.get(key)) == str(value)
+                                               for key, value in step.args.items())
+
+
 def qualifies(step, call: dict, calls: list[dict], by_id: dict, depth: int = 0) -> bool:
     """call 满足 step：工具、参数、成功与否，以及每个绑定都来自之前已返回、且本身满足来源步骤的调用。"""
     if tool_of(call) != step.tool or depth > len(by_id):
         return False
     arguments = arguments_of(call)
-    if any(str(arguments.get(key)) != str(value) for key, value in step.args.items()):
+    if not arguments_match(step, arguments):
         return False
     if step.outcome == "success" and not successful(call):
         return False
     return all(bound_to(arguments.get(field), by_id.get(ref), call, calls, by_id, depth + 1)
                for field, ref in step.bind.items())
+
+
+def approval_step(spec, calls: list[dict], row: dict, prior: list[dict]) -> str | None:
+    """Iris 请求审批时，这次请求对应题目的哪一步。
+
+    和判分用同一套规则：工具、参数相同，每个绑定都来自审批之前已经返回、且本身合格的调用。
+    请求还没有执行，所以用审批时间 row["at"] 作为“发出时间”核对来源。
+    写操作的每一步只对应一次审批（之前审批过的步骤不再匹配）；只读步骤可以对应多次，翻页、重试都算。
+    """
+    expected = [step for step in (spec.expect.calls or []) if (step.domain or "mcd") == DOMAIN]
+    if not expected:
+        return None
+    formal = [call for call in calls if call.get("round", 0) >= 1 and call.get("domain", DOMAIN) == DOMAIN]
+    by_id = {step.id: step for step in expected}
+    used = {row.get("step") for row in prior}
+    request = {"seq": float("inf"), "requestedAt": row.get("at"), "transport": {}}
+    arguments = row.get("arguments")
+    for step in expected:
+        if step.tool != row.get("tool") or (step.tool in WRITE_TOOLS and step.id in used):
+            continue
+        if arguments_match(step, arguments) and all(
+                bound_to(arguments.get(field), by_id.get(ref), request, formal, by_id, 1)
+                for field, ref in step.bind.items()):
+            return step.id
+    return None
 
 
 def bound_to(value, ref_step, call: dict, calls: list[dict], by_id: dict | None = None, depth: int = 0) -> bool:
