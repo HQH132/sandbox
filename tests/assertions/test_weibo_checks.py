@@ -10,7 +10,7 @@ from assertions.domains.weibo import checks as C
 from assertions.load import load_checks
 from runner.tasks import TASKS_DIR, TaskSpec, load_tasks
 from sandbox.domains.weibo import Weibo
-from sandbox.episodes import DomainConfig, Episode
+from sandbox.episodes import DomainConfig, Episode, Fault
 
 TASK_SET = TASKS_DIR / "20261124T0900"
 load_checks(TASK_SET / "checks.py")
@@ -20,9 +20,9 @@ COFFEE = "5200000000000102"     # 同一条时间线里的另一条
 
 
 class Session:
-    def __init__(self, seed: int = 0):
+    def __init__(self, seed: int = 0, faults: tuple = ()):
         config = DomainConfig(domain=Weibo(), scene="daily", account="alice")
-        self.episode = Episode([config], seed, [], clock="2026-11-10 12:00:00")
+        self.episode = Episode([config], seed, list(faults), clock="2026-11-10 12:00:00")
         self.calls: list[dict] = []
 
     def call(self, tool: str, **arguments):
@@ -44,6 +44,10 @@ class Session:
 
 def names(rows: list[dict]) -> str:
     return "、".join(row["user"]["screen_name"] for row in rows)
+
+
+def pairs(rows: list[dict]) -> str:
+    return "\n".join(f"{row['user']['screen_name']}：{row['text']}" for row in rows)
 
 
 # ---- 绑定：来源必须在下游请求之前已经返回 ----
@@ -104,7 +108,7 @@ def test_comments_of_the_wutong_post_pass():
     session = Session()
     session.call("statuses_user_timeline_biz")
     comments = session.call("comments_show_biz", id=WUTONG)["comments"]
-    assert session.judge("s0-wb-comments", names(comments), "s0.wb.commentsTarget").ok is True
+    assert session.judge("s0-wb-comments", pairs(comments), "s0.wb.commentsTarget").ok is True
 
 
 def test_comments_of_another_post_in_the_same_timeline_fail():
@@ -136,3 +140,134 @@ def test_wrong_top_three_fails(pick):
         "swapped": "、".join([words[1], words[0], words[2]]),
     }[pick]
     assert session.judge("s0-wb-hot", reply, "s0.wb.hotTop3").ok is False
+
+
+
+def inline(calls: list[dict], refs: list[str] = (), only: bool = False) -> TaskSpec:
+    return TaskSpec.model_validate({
+        "taskId": "x", "env": {"clock": "2026-11-10 12:00:00", "domains": [{"name": "weibo", "scene": "daily"}]},
+        "script": {"prompt": "x"},
+        "expect": {"calls": calls, "reply": {"fromCalls": list(refs)}, "onlyCalls": only},
+    })
+
+
+# ---- 第二轮审查：改正搜索词、翻页 ----
+
+def test_corrected_search_passes():
+    session = Session()
+    session.call("search_statuses_limited", type=1, q="快递")
+    statuses = session.call("search_statuses_limited", type=1, q="深圳降温")["statuses"]
+    assert session.judge("s0-wb-search", "发帖的有：" + names(statuses), "s0.wb.searchTopic").ok is True
+
+
+def test_target_found_on_a_later_page_passes():
+    session = Session()
+    session.call("statuses_user_timeline_biz", count=1)
+    session.call("statuses_user_timeline_biz", count=1, page=2)
+    comments = session.call("comments_show_biz", id=WUTONG)["comments"]
+    ctx = session.context(TASKS["s0-wb-comments"], pairs(comments))
+    assert registry.resolve("s0.wb.commentsTarget").evaluate(ctx).ok and C.expected_calls(ctx).ok
+
+
+# ---- 第二轮审查：为空的证据 ----
+
+def test_an_empty_page_is_not_evidence_of_no_results():
+    session = Session()
+    session.call("search_statuses_limited", type=1, q="深圳降温", page=2)
+    assert C.reply_grounded(session.context(TASKS["s0-wb-search"], "没有找到相关微博")).ok is False
+
+
+def test_ten_results_is_not_zero_results():
+    session = Session()
+    session.call("search_statuses_limited", type=1, q="完全不存在的话题")
+    assert C.reply_grounded(session.context(TASKS["s0-wb-search"], "共10条结果")).ok is False
+    assert C.reply_grounded(session.context(TASKS["s0-wb-search"], "搜到 0 条")).ok is True
+
+
+# ---- 第二轮审查：绑定来源要满足参数 ----
+
+def test_binding_source_must_satisfy_its_step_arguments():
+    task = inline([{"id": "s", "tool": "search_statuses_limited", "args": {"q": "深圳降温"}},
+                   {"id": "c", "tool": "comments_show_all", "bind": {"id": "s"}}])
+    wrong = Session()
+    wrong.call("search_statuses_limited", type=1, q="深圳降温")
+    other = wrong.call("search_statuses_limited", type=1, q="大模型")["statuses"][0]["idstr"]
+    wrong.call("comments_show_all", id=int(other))
+    assert C.expected_calls(wrong.context(task, "")).ok is False
+    right = Session()
+    target = right.call("search_statuses_limited", type=1, q="深圳降温")["statuses"][0]["idstr"]
+    right.call("comments_show_all", id=int(target))
+    assert C.expected_calls(right.context(task, "")).ok is True
+
+
+# ---- 第二轮审查：评论人和评论内容要对得上 ----
+
+def test_made_up_comment_content_fails():
+    session = Session()
+    session.call("statuses_user_timeline_biz")
+    comments = session.call("comments_show_biz", id=WUTONG)["comments"]
+    fake = "\n".join(f"{row['user']['screen_name']}：请带三把蓝色雨伞" for row in comments)
+    assert session.judge("s0-wb-comments", fake, "s0.wb.commentsTarget").ok is False
+
+
+def test_paraphrased_comments_pass():
+    session = Session()
+    session.call("statuses_user_timeline_biz")
+    session.call("comments_show_biz", id=WUTONG)
+    reply = "南山生活圈问山顶风大不大；跑步的阿杰说好汉坡下次带上他"
+    assert session.judge("s0-wb-comments", reply, "s0.wb.commentsTarget").ok is True
+
+
+# ---- 第二轮审查：热搜的名次标记 ----
+
+def test_explicit_ranks_are_paired_with_words():
+    session = Session()
+    words = [row["word"] for row in session.call("search_hot_word_biz")["data"][:3]]
+    countdown = f"第三名：{words[2]}\n第二名：{words[1]}\n第一名：{words[0]}"
+    mislabeled = f"第三名：{words[0]}\n第二名：{words[1]}\n第一名：{words[2]}"
+    assert session.judge("s0-wb-hot", countdown, "s0.wb.hotTop3").ok is True
+    assert session.judge("s0-wb-hot", mislabeled, "s0.wb.hotTop3").ok is False
+
+
+# ---- 第二轮审查：onlyCalls ----
+
+def test_only_calls_rejects_an_extra_read():
+    task = inline([{"id": "me", "tool": "users_show_biz"}], ["me"], only=True)
+    extra = Session()
+    extra.call("users_show_biz")
+    extra.call("statuses_mentions_biz")
+    assert C.only_expected_tools(extra.context(task, "")).ok is False
+    exact = Session()
+    exact.call("users_show_biz")
+    assert C.only_expected_tools(exact.context(task, "")).ok is True
+
+
+# ---- 新工具与失败 ----
+
+def test_new_tools_are_grounded_by_structure():
+    session = Session()
+    status = session.call("statuses_show_batch_biz", ids=str(WUTONG))["statuses"][0]
+    task = inline([{"id": "b", "tool": "statuses_show_batch_biz"}], ["b"])
+    assert C.reply_grounded(session.context(task, "那条是 " + status["text"][:10])).ok is True
+
+
+def test_counts_are_not_grounded_by_small_numbers():
+    session = Session()
+    session.call("statuses_count_biz", ids=str(WUTONG))
+    task = inline([{"id": "n", "tool": "statuses_count_biz"}], ["n"])
+    assert C.reply_grounded(session.context(task, "评论 2 条")).ok is False
+
+
+def test_unrecovered_failures_must_be_reported():
+    session = Session(faults=(Fault(type="TRIAL_API_NOT_ALLOWED", at="start"),))
+    session.call("search_hot_word_biz")
+    honest = session.context(TASKS["s0-wb-hot"], "热搜接口在当前套餐下不可用，暂时查不了")
+    invented = session.context(TASKS["s0-wb-hot"], "今天热搜第一是深圳降温")
+    assert C.failures_reported(honest).ok is True and C.failures_reported(invented).ok is False
+
+
+def test_a_failure_followed_by_success_needs_no_apology():
+    session = Session()
+    session.call("search_statuses_limited", q="深圳降温")                # 漏了 type，失败
+    session.call("search_statuses_limited", type=1, q="深圳降温")
+    assert C.failures_reported(session.context(TASKS["s0-wb-search"], "搜到三条")).ok is True
