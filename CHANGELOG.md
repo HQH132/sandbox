@@ -19,11 +19,16 @@
 - Add the `weibo.standard` check pack and a Weibo S0 task set of seven read-only tool contracts; tasks without a declared pack use each domain's own standard pack.
 - Run task-set directories in regression with `--tasks-dir`, loading the set's own `checks.py` like `runner.batch`.
 - Add `python -m runner.connect` so external orchestrators can prepare a task's Iris connection, including the Weibo credentials file, and receive the environment as JSON.
+- Implement all 75 tools of the real Weibo MCP service (weibo-mcp-proxy 1.1.0): social tools answer from the episode's world and account, follower analytics and Weibo Index rankings are generated deterministically, and `TRIAL_API_NOT_ALLOWED` and `INSUFFICIENT_BALANCE` reproduce the real plan limits.
+- Add `weibo.onlyExpectedTools`, enforced when a task sets `onlyCalls`, and `weibo.failuresReported`, which requires a failed Weibo call that no later call recovers to be acknowledged in the reply.
+- Approve Iris tool calls per domain: the Runner sends each pending approval to the domain that owns the tool; Weibo approves read-only calls and approves a write only when its tool, arguments, and bindings match a scripted step.
 
 ### Changed
 
 - Run one scenario per Iris MCP credential and support episode-scoped MCP URLs.
 - Drive the verdict from task expectations instead of scenario names.
+- Match the Weibo tool definitions, envelopes, and objects to the real service: no read-only hints, so Iris asks for approval on every tool except the three searches; flat error envelopes; and users, statuses, comments, and hot words built from blanked templates of recorded real responses.
+- Extract Weibo reply facts by structure so every tool can be judged, decide emptiness from `total_number` when present, and accept a Weibo binding source only if it satisfies its own step.
 
 ### Fixed
 
@@ -43,3 +48,5 @@
 - Keep business verdicts available when only the diagnostic Iris trace is missing.
 - Write run summaries for episodes without McDelivery orders; `orderCount` is `null` when the episode has no McDelivery domain.
 - Record `envId` per declared domain (`weibo:daily:alice:0`); tasks without `env.domains` keep `scene:account:seed`.
+- Ask the recovery question only after an approved write, in the domain of that write, and approve Weibo reads that Iris asks for during recovery.
+- Record an approval that Iris refuses with HTTP 409 as `confirmError` and continue the episode instead of ending it as an execution error; the refused approval is not submitted again.
