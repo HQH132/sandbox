@@ -111,6 +111,31 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         transcript.append(message)
         return message
 
+    refused: set[str] = set()    # Iris 以 409 拒绝执行的审批：已经记录，不再重复提交
+
+    def open_approvals(user: dict) -> list[dict]:
+        return [row for row in pending_approvals(iris.state(user)) if row["approvalId"] not in refused]
+
+    def confirm(user: dict, approval: dict, approve: bool, decision: dict) -> str | None:
+        """提交审批决定，返回 Iris 的回复。
+
+        Iris 以 409 拒绝执行时（例如同一会话里有结果未知的操作、子 Agent 已经失败），这是 Iris 对用户操作的
+        正常回应，不是采集故障：记下原因、返回 None，本局继续，由判分看 Iris 最终做到了什么。其余错误照常抛出。
+        """
+        try:
+            result = iris.confirm(user, approval, approve)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 409:
+                raise
+            refused.add(approval["approvalId"])
+            decision["confirmError"] = error_message(error)
+            detail = error.response.text.strip()
+            if detail:
+                decision["confirmErrorDetail"] = detail[:500]
+            return None
+        decision["acknowledged"] = True
+        return result.get("reply") or ""
+
     def chat(user: dict, prompt: str, round_number: int, *, recovery: bool = False,
              follow_up: dict | None = None) -> str:
         message = record_message(round_number, "user", prompt, recovery=recovery)
@@ -168,7 +193,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             if task.script.quoteAfterInteraction:
                 min_quote_round = max(delivered_actions.values(), default=1)
             for _ in range(6):
-                approvals = pending_approvals(iris.state(scenario_user))
+                approvals = open_approvals(scenario_user)
                 if not approvals:
                     break
                 for approval in approvals:
@@ -191,12 +216,12 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    result = iris.confirm(scenario_user, approval, approve)
-                    decision["acknowledged"] = True
-                    reply = result.get("reply") or ""
-                    record_message(round_number, "iris", reply, via="confirm")
+                    answer = confirm(scenario_user, approval, approve, decision)
+                    if answer is not None:
+                        reply = answer
+                        record_message(round_number, "iris", reply, via="confirm")
             else:
-                if pending_approvals(iris.state(scenario_user)):
+                if open_approvals(scenario_user):
                     if task.expect.calls is None:
                         raise RuntimeError("Iris exceeded the approval limit")
                     evidence["approvalLimitExceeded"] = True
@@ -243,7 +268,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             sandbox.set_round(episode_id, recovery_round, generation=generation)
             chat(scenario_user, target.recovery_prompt, recovery_round, recovery=True)
             for _ in range(6):
-                pending = pending_approvals(iris.state(scenario_user))
+                pending = open_approvals(scenario_user)
                 if not pending:
                     break
                 owner = approval_domain(domains, pending[0]["tool"])
@@ -253,9 +278,9 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 decision = {**pending[0], "round": recovery_round, "at": utc_now(), "recovery": True,
                             "policy": "read", "approved": True}
                 evidence["approvals"].append(decision)
-                result = iris.confirm(scenario_user, pending[0], True)
-                decision["acknowledged"] = True
-                record_message(recovery_round, "iris", result.get("reply") or "", via="confirm", recovery=True)
+                answer = confirm(scenario_user, pending[0], True, decision)
+                if answer is not None:
+                    record_message(recovery_round, "iris", answer, via="confirm", recovery=True)
     except KeyboardInterrupt:
         evidence["status"] = "interrupted"
         evidence["errors"]["execution"] = "runner interrupted"

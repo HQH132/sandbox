@@ -350,3 +350,55 @@ def test_recovery_approves_only_weibo_reads():
     assert get_domain("weibo").approves_in_recovery("statuses_user_timeline_biz")
     assert not get_domain("weibo").approves_in_recovery("statuses_update")
     assert not get_domain("mcd").approves_in_recovery("query-order")
+
+
+class DuplicateApprovalIris(FakeWeiboIris):
+    """复现真实 Iris 的一种情况：主 Agent 重复委派，同一次查询留下两条待审批。
+
+    先确认的那条执行并回复；另一条再确认时 Iris 返回 409（同一会话里已有结果未知的操作）。
+    keep_pending 为真时，被拒的审批仍显示为待审批，检验 Runner 不会反复提交。
+    """
+
+    def __init__(self, sandbox, name, *, keep_pending=False, **kwargs):
+        super().__init__(sandbox, name, **kwargs)
+        self.keep_pending = keep_pending
+        self.approvals = {}
+        self.executed = False
+
+    def handle(self, request):
+        path = request.url.path
+        if path == "/api/chat" and "-preflight-" not in json.loads(request.content)["userId"]:
+            self.approvals = {f"call-{index}": {"id": f"approval-{index}", "tool": "users_show_biz", "arguments": {},
+                                                "status": "PENDING"} for index in (1, 2)}
+            return httpx.Response(200, text="微博助手需要你确认后才能查询账号。")
+        if path == "/api/agent/state":
+            return httpx.Response(200, json={"tasks": [
+                {"taskId": "task", "content": {"approvals": self.approvals, "operations": {}}}]})
+        if path == "/api/agent/confirm":
+            data = json.loads(request.content)
+            self.confirmations.append(data["approvalId"])
+            approval = next(row for row in self.approvals.values() if row["id"] == data["approvalId"])
+            if self.executed:
+                if not self.keep_pending:
+                    approval["status"] = "APPROVED"
+                return httpx.Response(409, text="存在结果未知的操作，请先核查回执")
+            approval["status"] = "APPROVED"
+            self.executed = True
+            me = self.call("users_show_biz")
+            return httpx.Response(200, json={"reply": f"你的账号是 {me['screen_name']}，粉丝 {me['followers_count']}。"})
+        return super().handle(request)
+
+
+@pytest.mark.parametrize("keep_pending", [False, True], ids=["resolved", "still-pending"])
+def test_confirm_refused_by_iris_is_recorded_and_the_episode_continues(client, sandbox_client, keep_pending):
+    fake = DuplicateApprovalIris(client, "s0-wb-me", keep_pending=keep_pending)
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(TASKS["s0-wb-me"], Iris(http), sandbox_client)
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert fake.confirmations == ["approval-1", "approval-2"]          # 被拒的那条不会再次提交
+    first, second = evidence["approvals"]
+    assert first["acknowledged"] is True and "confirmError" not in first
+    assert "HTTP 409" in second["confirmError"] and "存在结果未知的操作" in second["confirmErrorDetail"]
+    assert "acknowledged" not in second
+    assert not evidence.get("approvalLimitExceeded")
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
