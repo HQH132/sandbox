@@ -260,9 +260,21 @@ def covers(segment: str, original: str, threshold: float = 0.5) -> bool:
     return sum(pair in target for pair in pairs) / len(pairs) >= threshold
 
 
+BLOCKS = re.compile(r"\n\s*\n")
+
+
+def blocks(text: str) -> list[str]:
+    """按空行分隔的块。"""
+    return [part for part in BLOCKS.split(text) if part.strip()]
+
+
 def reports_pair(text: str, author: str, content: str) -> bool:
-    """回复里同一段同时提到了作者和这条内容（允许转述）。"""
-    return any(author in part and covers(part, content) for part in segments(text))
+    """回复里同一段同时提到了作者和这条内容（允许转述）。
+
+    先按行和句子找；没找到时再按空行分隔的块找一次，因为列表里常把作者和内容写在相邻两行
+    （“评论者：…”下一行“内容：…”）。
+    """
+    return any(author in part and covers(part, content) for part in segments(text) + blocks(text))
 
 
 # ---------- 检查 ----------

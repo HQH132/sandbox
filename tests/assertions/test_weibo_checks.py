@@ -271,3 +271,22 @@ def test_a_failure_followed_by_success_needs_no_apology():
     session.call("search_statuses_limited", q="深圳降温")                # 漏了 type，失败
     session.call("search_statuses_limited", type=1, q="深圳降温")
     assert C.failures_reported(session.context(TASKS["s0-wb-search"], "搜到三条")).ok is True
+
+
+def test_author_and_content_on_adjacent_lines_count_as_a_pair():
+    """真实 Iris 的回复常把评论者和内容写在相邻两行；按空行分块后应算作成对报出。"""
+    text = """## 它下面的评论
+
+**1楼** — 2026-11-08 20:00
+- 评论者：跑步的阿杰（UID 1004）
+- 内容：**好汉坡下次带上我**
+
+**2楼** — 2026-11-08 21:15
+- 评论者：南山生活圈（UID 1007）
+- 内容：**山顶风大吗？**
+"""
+    assert C.reports_pair(text, "跑步的阿杰", "好汉坡下次带上我")
+    assert C.reports_pair(text, "南山生活圈", "山顶风大吗？")
+    assert not C.reports_pair(text, "跑步的阿杰", "山顶风大吗？")       # 不同块里的内容不算
+    assert C.reports_pair("跑步的阿杰说：好汉坡下次带上我", "跑步的阿杰", "好汉坡下次带上我")
+
