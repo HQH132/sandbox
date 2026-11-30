@@ -50,5 +50,5 @@
 - Record `envId` per declared domain (`weibo:daily:alice:0`); tasks without `env.domains` keep `scene:account:seed`.
 - Ask the recovery question only after an approved write, in the domain of that write, and approve Weibo reads that Iris asks for during recovery.
 - Record an approval that Iris refuses with HTTP 409 as `confirmError` and continue the episode instead of ending it as an execution error; the refused approval is not submitted again.
-- Approve the canary tool during the read-only probe when Iris asks for it (Iris may require confirmation for Weibo searches that can consume credits); other pending approvals still fail the probe.
+- Approve the canary tool during the read-only probe when Iris asks for it (Iris may require confirmation for Weibo searches that can consume credits), and deny any other approval the model asks for during the probe instead of letting it fail the probe.
 - Count a Weibo author and content written on adjacent lines of the same block (for example a list with “评论者：…” followed by “内容：…”) as reported together.

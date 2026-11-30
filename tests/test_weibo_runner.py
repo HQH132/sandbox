@@ -405,7 +405,14 @@ def test_confirm_refused_by_iris_is_recorded_and_the_episode_continues(client, s
 
 
 class PaidSearchIris(GatedWeiboIris):
-    """像修复后的 Iris：可能扣积分的微博搜索要单独确认，探测也会先停在审批上。"""
+    """像修复后的 Iris：可能扣积分的微博搜索要单独确认，探测也会先停在审批上。
+
+    extra 为真时，批准搜索后模型又顺手调用一个要审批的工具，探测应把它拒绝掉。
+    """
+
+    def __init__(self, sandbox, name, *, extra=False, **kwargs):
+        super().__init__(sandbox, name, **kwargs)
+        self.extra = extra
 
     def handle(self, request):
         path = request.url.path
@@ -417,8 +424,15 @@ class PaidSearchIris(GatedWeiboIris):
         if path == "/api/agent/confirm" and self.pending and self.pending.get("probe"):
             data = json.loads(request.content)
             self.confirmations.append({"tool": self.pending["tool"], "approved": data["approved"]})
+            if self.pending.get("extra"):
+                self.pending = None
+                return httpx.Response(200, json={"reply": "已按你的决定处理。"})
             arguments, self.pending = self.pending["arguments"], None
             count = FakeWeiboIris.call(self, "search_statuses_limited", arguments)["total_number"]
+            if self.extra:
+                self.extra = False
+                self.pending = {"key": None, "probe": True, "extra": True, "callId": "probe-extra",
+                                "tool": "comments_show_batch_biz", "arguments": {}}
             return httpx.Response(200, json={"reply": f"搜到 {count} 条微博。"})
         return super().handle(request)
 
@@ -432,3 +446,18 @@ def test_probe_approves_the_canary_when_iris_asks(client, sandbox_client):
     assert [row["tool"] for row in evidence["preflight"]["approvals"]] == ["search_statuses_limited"]
     assert fake.confirmations[0] == {"tool": "search_statuses_limited", "approved": True}
     assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+def test_probe_denies_extra_approvals_after_the_canary(client, sandbox_client):
+    """探测时模型又顺手调用别的要审批的工具：批准探测工具、拒绝其余，探测照样通过。"""
+    fake = PaidSearchIris(client, "s0-wb-hot", extra=True)
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(TASKS["s0-wb-hot"], Iris(http), sandbox_client)
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["preflight"]["verified"] is True
+    assert [(row["tool"], row["approved"]) for row in evidence["preflight"]["approvals"]] == [
+        ("search_statuses_limited", True), ("comments_show_batch_biz", False)]
+    assert fake.confirmations[:2] == [{"tool": "search_statuses_limited", "approved": True},
+                                      {"tool": "comments_show_batch_biz", "approved": False}]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+

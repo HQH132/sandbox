@@ -165,26 +165,42 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         canary = identity(episode_id, "preflight")
         evidence["preflight"]["identity"] = canary
 
-        def approve_canary(profile) -> None:
-            """探测工具在 Iris 里也可能要审批（例如 Iris 把可能扣积分的微博搜索改为需要确认）。
+        probe_refused: set[str] = set()     # 探测时 Iris 以 409 拒绝执行的审批
+        canary_tools = {profile.canary_tool for profile in profiles}
 
-            只批准本领域的探测工具；其他待审批请求不处理，留给下面的检查判定探测失败。
+        def probe_pending() -> list[dict]:
+            return [row for row in pending_approvals(iris.state(canary)) if row["approvalId"] not in probe_refused]
+
+        def canary_done(profile) -> bool:
+            calls = sandbox.snapshot(episode_id, generation=generation)["calls"]
+            return any(call.get("round", 0) == 0 and call["request"]["tool"] == profile.canary_tool
+                       and call["business"]["success"] is True for call in calls)
+
+        def settle_probe_approvals() -> None:
+            """处理探测会话里的审批：批准探测工具，拒绝其他请求。
+
+            探测工具在 Iris 里也可能要审批（例如 Iris 把可能扣积分的微博搜索改为需要确认）。
+            模型探测时还可能顺手调用别的工具；探测只为确认 Iris 连上了本局，这些调用与题目无关，
+            一律拒绝，免得它们挂着让探测失败。探测会话用完即弃，拒绝不影响正式出题。
             """
-            for _ in range(3):
-                pending = [row for row in pending_approvals(iris.state(canary)) if row["tool"] == profile.canary_tool]
+            for _ in range(6):
+                pending = probe_pending()
                 if not pending:
                     return
-                record = {"domain": profile.name, "tool": pending[0]["tool"], "approvalId": pending[0]["approvalId"]}
+                row = pending[0]
+                approve = row["tool"] in canary_tools
+                record = {"tool": row["tool"], "approvalId": row["approvalId"], "approved": approve}
                 evidence["preflight"].setdefault("approvals", []).append(record)
                 try:
-                    record["reply"] = iris.confirm(canary, pending[0], True).get("reply") or ""
+                    record["reply"] = iris.confirm(canary, row, approve).get("reply") or ""
                 except httpx.HTTPStatusError as error:
                     if error.response.status_code != 409:
                         raise
                     record["confirmError"] = error_message(error)
-                    return
+                    probe_refused.add(row["approvalId"])
 
         # 每个领域探测一次。首个领域沿用 prompt/reply 字段，其余领域记在 probes 里。
+        # 探测工具已经成功的领域不去查审批，保持“先取快照、再查 Iris 状态”的原有顺序。
         for index, profile in enumerate(profiles):
             if index == 0:
                 evidence["preflight"]["prompt"] = profile.canary_prompt
@@ -193,10 +209,16 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 probes = evidence["preflight"].setdefault("probes", [])
                 probes.append({"domain": profile.name, "prompt": profile.canary_prompt})
                 probes[-1]["reply"] = iris.chat(canary, profile.canary_prompt)
-            approve_canary(profile)
+            if not canary_done(profile):
+                settle_probe_approvals()
         probe = sandbox.snapshot(episode_id, generation=generation)
         calls = probe["calls"]
-        verified = probe_succeeded(calls, domains) and not pending_approvals(iris.state(canary))
+        succeeded = probe_succeeded(calls, domains)
+        pending = probe_pending()
+        if succeeded and pending:
+            settle_probe_approvals()         # 探测已成功，模型多调的工具挂着审批：拒绝掉
+            pending = probe_pending()
+        verified = succeeded and not pending
         evidence["preflight"].update(verified=verified, generation=generation,
                                      requestIds=[call["requestId"] for call in calls])
         if not verified:
