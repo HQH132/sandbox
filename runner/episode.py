@@ -164,6 +164,26 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             raise RuntimeError("runner requires a fresh episode")
         canary = identity(episode_id, "preflight")
         evidence["preflight"]["identity"] = canary
+
+        def approve_canary(profile) -> None:
+            """探测工具在 Iris 里也可能要审批（例如 Iris 把可能扣积分的微博搜索改为需要确认）。
+
+            只批准本领域的探测工具；其他待审批请求不处理，留给下面的检查判定探测失败。
+            """
+            for _ in range(3):
+                pending = [row for row in pending_approvals(iris.state(canary)) if row["tool"] == profile.canary_tool]
+                if not pending:
+                    return
+                record = {"domain": profile.name, "tool": pending[0]["tool"], "approvalId": pending[0]["approvalId"]}
+                evidence["preflight"].setdefault("approvals", []).append(record)
+                try:
+                    record["reply"] = iris.confirm(canary, pending[0], True).get("reply") or ""
+                except httpx.HTTPStatusError as error:
+                    if error.response.status_code != 409:
+                        raise
+                    record["confirmError"] = error_message(error)
+                    return
+
         # 每个领域探测一次。首个领域沿用 prompt/reply 字段，其余领域记在 probes 里。
         for index, profile in enumerate(profiles):
             if index == 0:
@@ -173,6 +193,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 probes = evidence["preflight"].setdefault("probes", [])
                 probes.append({"domain": profile.name, "prompt": profile.canary_prompt})
                 probes[-1]["reply"] = iris.chat(canary, profile.canary_prompt)
+            approve_canary(profile)
         probe = sandbox.snapshot(episode_id, generation=generation)
         calls = probe["calls"]
         verified = probe_succeeded(calls, domains) and not pending_approvals(iris.state(canary))

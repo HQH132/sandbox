@@ -402,3 +402,33 @@ def test_confirm_refused_by_iris_is_recorded_and_the_episode_continues(client, s
     assert "acknowledged" not in second
     assert not evidence.get("approvalLimitExceeded")
     assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+class PaidSearchIris(GatedWeiboIris):
+    """像修复后的 Iris：可能扣积分的微博搜索要单独确认，探测也会先停在审批上。"""
+
+    def handle(self, request):
+        path = request.url.path
+        if path == "/api/chat" and "-preflight-" in json.loads(request.content)["userId"]:
+            self.requests += 1
+            self.pending = {"key": None, "probe": True, "callId": f"probe-{self.requests}",
+                            "tool": "search_statuses_limited", "arguments": {"q": "深圳降温", "type": 1}}
+            return httpx.Response(200, text="这次搜索可能消耗积分，需要你确认。")
+        if path == "/api/agent/confirm" and self.pending and self.pending.get("probe"):
+            data = json.loads(request.content)
+            self.confirmations.append({"tool": self.pending["tool"], "approved": data["approved"]})
+            arguments, self.pending = self.pending["arguments"], None
+            count = FakeWeiboIris.call(self, "search_statuses_limited", arguments)["total_number"]
+            return httpx.Response(200, json={"reply": f"搜到 {count} 条微博。"})
+        return super().handle(request)
+
+
+def test_probe_approves_the_canary_when_iris_asks(client, sandbox_client):
+    fake = PaidSearchIris(client, "s0-wb-search")
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(TASKS["s0-wb-search"], Iris(http), sandbox_client)
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["preflight"]["verified"] is True
+    assert [row["tool"] for row in evidence["preflight"]["approvals"]] == ["search_statuses_limited"]
+    assert fake.confirmations[0] == {"tool": "search_statuses_limited", "approved": True}
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
