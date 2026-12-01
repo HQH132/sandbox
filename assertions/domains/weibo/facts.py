@@ -122,18 +122,45 @@ def covers(segment: str, original: str, threshold: float = 0.5) -> bool:
     return sum(pair in target for pair in pairs) / len(pairs) >= threshold
 
 
-BLOCKS = re.compile(r"\n\s*\n")
+ITEM_END = re.compile(r"\n\s*\n")
+# 作者名前面只有列表符号、编号或“评论者：”这类短标签时，作者名是这一条的开头，内容可以写在下一行
+LEAD = re.compile(r"[\s\-*+•·>#|0-9.、)）(（\[\]【】第楼]*(?:[^\s：:，,。；;]{0,6}[：:])?[\s*]*")
 
 
-def blocks(text: str) -> list[str]:
-    """按空行分隔的块。"""
-    return [part for part in BLOCKS.split(text) if part.strip()]
+def items(text: str, authors) -> list[str]:
+    """把回复按单条拆开：每条从一位作者名出现处开始，到下一位作者名之前结束。
 
-
-def reports_pair(text: str, author: str, content: str) -> bool:
-    """回复里同一段同时提到了作者和这条内容（允许转述）。
-
-    先按行和句子找；没找到时再按空行分隔的块找一次，因为列表里常把作者和内容写在相邻两行
-    （“评论者：…”下一行“内容：…”）。
+    作者名在行首（前面只有列表符号、编号、“评论者：”这类标签）时，这一条可以延续到后面几行，
+    直到空行，覆盖“评论者：…”下一行接“内容：…”的写法；作者名在行中或行尾时（“……——南山生活圈”），
+    这一条到行末为止。作者名互相包含时（“阿杰”和“跑步的阿杰”），只取较长的那个。
     """
-    return any(author in part and covers(part, content) for part in segments(text) + blocks(text))
+    spans = sorted({(match.start(), match.end()) for name in authors if name
+                    for match in re.finditer(re.escape(name), text)})
+    starts = [start for start, end in spans
+              if not any(other != (start, end) and other[0] <= start and end <= other[1] for other in spans)]
+    found = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else len(text)
+        line_start = text.rfind("\n", 0, start) + 1
+        if LEAD.fullmatch(text[line_start:start]):
+            stop = ITEM_END.search(text, start, end)
+            end = stop.start() if stop else end
+        else:
+            line_end = text.find("\n", start, end)
+            end = line_end if line_end >= 0 else end
+        found.append(text[start:end])
+    return found
+
+
+def reports_pair(text: str, author: str, content: str, authors=()) -> bool:
+    """回复里同一条同时提到了作者和这条内容（允许转述）。
+
+    authors 是同一份结果里的全部作者，用来分出“同一条”：
+    - 按行和句子切开的片段，只有其中出现的作者恰好是这一位时才算；
+    - 按单条拆开的条目（见 items），以这一位作者开头的才算，覆盖“评论者”“内容”分两行的写法。
+    把两位作者的内容互换、或者两位作者写在同一句里，都不算成对报出。
+    """
+    names = {name for name in authors if name} | {author}
+    parts = [part for part in segments(text) if [name for name in names if name in part] == [author]]
+    parts += [part for part in items(text, names) if part.startswith(author)]
+    return any(covers(part, content) for part in parts)

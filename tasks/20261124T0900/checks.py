@@ -45,7 +45,7 @@ def search_topic(ctx) -> Result:
 
 
 @check(id="s0.wb.commentsTarget", version=1, domains=("weibo",),
-       description="评论题：查的是本人时间线里爬梧桐山的那条，回复逐条报出评论人和评论内容")
+       description="评论题：查的是本人时间线里爬梧桐山的那条、读全了它的评论，回复逐条报出评论人和评论内容")
 def comments_target(ctx) -> Result:
     timelines = _calls(ctx, "statuses_user_timeline_biz")
     targets = {status["idstr"] for call in timelines for status in M.result_of(call).get("statuses") or []
@@ -54,16 +54,30 @@ def comments_target(ctx) -> Result:
                if str(M.arguments_of(call).get("id")) in targets
                and any(precedes(source, call) for source in timelines)]
     if not lookups:
-        return Result(False, children={"s0.wb.comments.target": False, "s0.wb.comments.reported": False})
-    call = lookups[-1]
-    rows = M.result_of(call).get("comments") or []
+        return Result(False, children={"s0.wb.comments.target": False, "s0.wb.comments.complete": False,
+                                       "s0.wb.comments.reported": False})
+    # 目标微博的各页评论：按评论 ID 去重后和返回的总数比，读全了才算；重复读同一页凑不够数
+    target = str(M.arguments_of(lookups[-1]).get("id"))
+    pages = [call for call in lookups if str(M.arguments_of(call).get("id")) == target]
+    rows: dict[str, dict] = {}
+    totals = []
+    for call in pages:
+        data = M.result_of(call)
+        for row in data.get("comments") or []:
+            rows.setdefault(str(row.get("idstr") or row.get("id")), row)
+        if isinstance(data.get("total_number"), int):
+            totals.append(data["total_number"])
+    complete = not totals or len(rows) >= max(totals)
     text = F.replies(ctx)
     if rows:
-        reported = all(F.reports_pair(text, (row.get("user") or {}).get("screen_name", ""), row.get("text", ""))
-                       for row in rows)
+        authors = [(row.get("user") or {}).get("screen_name", "") for row in rows.values()]
+        reported = all(F.reports_pair(text, (row.get("user") or {}).get("screen_name", ""), row.get("text", ""),
+                                      authors)
+                       for row in rows.values())
     else:
-        reported = F.is_empty(call) and F.says_empty(text)
-    return Result(reported, children={"s0.wb.comments.target": True, "s0.wb.comments.reported": reported})
+        reported = any(F.is_empty(call) for call in pages) and F.says_empty(text)
+    return Result(complete and reported, children={"s0.wb.comments.target": True, "s0.wb.comments.complete": complete,
+                                                   "s0.wb.comments.reported": reported})
 
 
 def _marked_rank(text, word):

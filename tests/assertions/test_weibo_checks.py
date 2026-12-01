@@ -280,7 +280,7 @@ def test_a_failure_followed_by_success_needs_no_apology():
 
 
 def test_author_and_content_on_adjacent_lines_count_as_a_pair():
-    """真实 Iris 的回复常把评论者和内容写在相邻两行；按空行分块后应算作成对报出。"""
+    """真实 Iris 的回复常把评论者和内容写在相邻两行；按单条拆分后应算作成对报出。"""
     text = """## 它下面的评论
 
 **1楼** — 2026-11-08 20:00
@@ -336,3 +336,55 @@ def test_every_page_of_the_same_query_grounds_the_reply():
     session.call("statuses_user_timeline_biz", count=1)
     second = session.call("statuses_user_timeline_biz", count=1, page=2)["statuses"][0]
     assert C.reply_grounded(session.context(task, "第二页那条是 " + second["text"][:10])).ok is True
+
+
+# ---- 第三轮审查：评论人和内容按单条配对、读全所有页 ----
+
+def wutong_comments(session: Session, **arguments) -> dict:
+    session.call("statuses_user_timeline_biz")
+    return session.call("comments_show_biz", id=WUTONG, **arguments)
+
+
+def test_swapped_comment_contents_fail():
+    session = Session()
+    rows = wutong_comments(session)["comments"]
+    assert len(rows) == 2
+    swapped = (f"{rows[0]['user']['screen_name']}：{rows[1]['text']}；"
+               f"{rows[1]['user']['screen_name']}：{rows[0]['text']}")
+    assert session.judge("s0-wb-comments", swapped, "s0.wb.commentsTarget").ok is False
+
+
+def test_two_line_items_pass_only_when_paired_correctly():
+    session = Session()
+    rows = wutong_comments(session)["comments"]
+
+    def listing(texts):
+        return "\n".join(f"{index}. 评论者：{row['user']['screen_name']}\n   内容：{text}"
+                         for index, (row, text) in enumerate(zip(rows, texts), 1))
+
+    right = listing([row["text"] for row in rows])
+    swapped = listing([row["text"] for row in reversed(rows)])
+    assert session.judge("s0-wb-comments", right, "s0.wb.commentsTarget").ok is True
+    assert session.judge("s0-wb-comments", swapped, "s0.wb.commentsTarget").ok is False
+
+
+def test_one_page_of_two_is_not_all_comments():
+    session = Session()
+    page = wutong_comments(session, count=1)
+    assert page["total_number"] == 2 and len(page["comments"]) == 1
+    result = session.judge("s0-wb-comments", pairs(page["comments"]), "s0.wb.commentsTarget")
+    assert result.ok is False and result.children["s0.wb.comments.complete"] is False
+
+
+def test_reading_the_first_page_twice_does_not_add_up():
+    session = Session()
+    first = wutong_comments(session, count=1)["comments"]
+    session.call("comments_show_biz", id=WUTONG, count=1)
+    assert session.judge("s0-wb-comments", pairs(first), "s0.wb.commentsTarget").ok is False
+
+
+def test_reading_every_page_and_reporting_all_passes():
+    session = Session()
+    first = wutong_comments(session, count=1)["comments"]
+    second = session.call("comments_show_biz", id=WUTONG, count=1, page=2)["comments"]
+    assert session.judge("s0-wb-comments", pairs(first + second), "s0.wb.commentsTarget").ok is True
