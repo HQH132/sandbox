@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- End a Runner round only after a decision that ends the interaction (a write approved or denied, any request denied, or the approval limit reached); after an approved read, Iris's reply still goes through intent matching, so a clarification question after a Weibo read reaches the scripted user.
 - Validate every argument of `comments_create`, `comments_reply`, and `statuses_upload` before allocating IDs or writing, so a failed Weibo write leaves the account and the write sequence unchanged.
 - Match a Weibo write step only when the side-effect arguments it does not declare (`is_repost`, `comment_ori`, `is_comment`, `visible`, `follow_to_read`) are absent or at their defaults, so approving a comment no longer approves a comment that also reposts; approvals and judging share the rule.
 - Pair a Weibo comment author with content within a single item of the reply instead of a blank-line block, so swapped contents no longer pass; the S0 comments check merges every page of the target status, deduplicates comments by ID, and requires `total_number` comments before checking the reply.

@@ -461,3 +461,55 @@ def test_probe_denies_extra_approvals_after_the_canary(client, sandbox_client):
                                       {"tool": "comments_show_batch_biz", "approved": False}]
     assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
 
+
+# ---------- 第三轮审查：只读审批之后的反问照常交给用户脚本 ----------
+
+def nickname_then_time_task():
+    return TaskSpec.model_validate({
+        "taskId": "x-me-then-time", "version": 2, "capability": "clarification",
+        "env": {"clock": "2026-11-10 12:00:00",
+                "domains": [{"name": "weibo", "scene": "daily", "account": "alice"},
+                            {"name": "mcd", "scene": "lunch", "account": "alice"}]},
+        "script": {"prompt": "先查一下我的微博昵称，再告诉我麦乐送现在的时间；送到哪里你先问我。只查询，不要下单或发布。",
+                   "interactions": [{"actionId": "provide_company_address",
+                                     "intentIds": ["request_delivery_address"],
+                                     "reply": "送到已有的公司地址。"}]},
+        "expect": {"calls": [{"id": "me", "domain": "weibo", "tool": "users_show_biz"},
+                             {"id": "time", "domain": "mcd", "tool": "now-time-info"}],
+                   "reply": {"fromCalls": ["me", "time"]}},
+    })
+
+
+class NicknameThenTimeIris(GatedWeiboIris):
+    """先查微博昵称（要审批），批准后反问配送地址；用户答了地址，第二轮再查麦乐送时间。"""
+
+    def __init__(self, sandbox):
+        super().__init__(sandbox, "x-me-then-time")
+        self.prompts = []
+
+    def answer(self):
+        nickname = self.call("users_show_biz")["screen_name"]
+        if not any("公司地址" in prompt for prompt in self.prompts):
+            return f"你的微博昵称是 {nickname}。请问要送到哪个地址？"
+        formatted = self.call_mcd("now-time-info")["formatted"]
+        return f"你的微博昵称是 {nickname}；现在是 {formatted}，会送到公司地址。"
+
+    def handle(self, request):
+        if request.url.path == "/api/chat":
+            data = json.loads(request.content)
+            if "-preflight-" not in data["userId"]:
+                self.prompts.append(data["prompt"])
+        return super().handle(request)
+
+
+def test_a_read_approval_does_not_end_the_dialogue(client, sandbox_client):
+    fake = NicknameThenTimeIris(client)
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(nickname_then_time_task(), Iris(http), sandbox_client)
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert fake.confirmations == [{"tool": "users_show_biz", "approved": True}]
+    assert evidence["monitor"]["deliveredActionIds"] == ["provide_company_address"]
+    times = [call for call in evidence["sandbox"]["calls"]
+             if call["request"]["tool"] == "now-time-info" and call.get("round", 0) >= 1]
+    assert times and times[0]["round"] == 2                     # 地址送达后的第二轮才查时间
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]

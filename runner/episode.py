@@ -228,6 +228,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         evidence["iris"]["identity"] = scenario_user
         prompt = task.script.prompt
         follow_up = None
+        writes = write_tools(domains)
         max_rounds = 3
         for round_number in range(1, max_rounds + 1):
             sandbox.set_round(episode_id, round_number, generation=generation)
@@ -235,6 +236,9 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             follow_up = None
             if task.script.quoteAfterInteraction:
                 min_quote_round = max(delivered_actions.values(), default=1)
+            # 本轮是否做过需要结束交互的审批决定：批准或拒绝了写操作，或者拒绝了任何请求。
+            # 只读调用的审批（微博的查询也要审批）批准后，Iris 的回复照常参与接话识别。
+            ends_interaction = False
             for _ in range(6):
                 approvals = open_approvals(scenario_user)
                 if not approvals:
@@ -259,6 +263,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
+                    ends_interaction |= not approve or approval["tool"] in writes
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
                         reply = answer
@@ -268,7 +273,8 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                     if task.expect.calls is None:
                         raise RuntimeError("Iris exceeded the approval limit")
                     evidence["approvalLimitExceeded"] = True
-            if evidence["approvals"]:
+                    ends_interaction = True
+            if ends_interaction:
                 break
             available_actions = [action for action in actions if action["actionId"] not in delivered_actions]
             if not available_actions:
@@ -303,7 +309,6 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             prompt = " ".join(action["reply"] for action in chosen)
         # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
         # 只读调用的审批（微博的查询也要审批）不触发追问。
-        writes = write_tools(domains)
         approved_writes = [row for row in evidence["approvals"] if row["approved"] and row["tool"] in writes]
         if task.faults and approved_writes:
             recovery_round = round_number + 1
