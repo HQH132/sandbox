@@ -381,10 +381,13 @@ def _approval_checks(ctx: Judgement, matches: CallMatches) -> dict[str, bool]:
     approved_keys = set()
     decision_keys = set()
     for index, row in enumerate(records):
-        prior_reply = next((reply["text"] for reply in reversed(ctx.replies) if reply["at"] <= row["at"]), "")
+        visible = set()
+        for reply in ctx.replies:
+            if reply["at"] <= row["at"]:
+                visible |= reported_totals(reply["text"])
         key = row["taskId"], row["callId"]
         decision_keys.add(key)
-        step_id = matches.approval_step(row, reported_totals(prior_reply), records[:index])
+        step_id = matches.approval_step(row, visible, records[:index])
         rule = matches.approval_rules.get(step_id)
         if (not rule or step_id != row.get("step") or row["approved"] != rule.approve
                 or not row.get("acknowledged")):
@@ -493,8 +496,122 @@ def _structured_checks(evidence: dict, spec: TaskSpec) -> tuple[Judgement, dict[
     return ctx, checks
 
 
+def _plain(text: str) -> str:
+    return text.replace(" ", "").replace("\u00a0", "")
+
+
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _fact_checks(reply: str, facts) -> dict[str, bool]:
+    text = _plain(reply)
+    checks = {
+        "factRequired": all(_plain(item) in text for item in facts.required),
+        "factAbsent": not any(_plain(item) in text for item in facts.absent),
+    }
+    if facts.any_of:
+        checks["factAny"] = any(_plain(item) in text for item in facts.any_of)
+    if facts.amounts:
+        found = {round(float(value), 2) for value in NUMBER.findall(text)}
+        checks["factAmounts"] = all(round(value, 2) in found for value in facts.amounts)
+    return checks
+
+
+def _state_checks(state: dict, wanted, initial: dict) -> dict[str, bool]:
+    checks = {}
+    if wanted.addresses is not None:
+        checks["stateAddresses"] = len(state.get("addresses") or {}) == wanted.addresses
+    if getattr(wanted, "createdContains", None):
+        fresh = [row for key, row in (state.get("addresses") or {}).items()
+                 if key not in (initial.get("addresses") or {})]
+        text = " ".join(str(value) for row in fresh for value in row.values())
+        checks["stateAddressFields"] = len(fresh) == 1 and all(
+            word in text for word in wanted.createdContains)
+    if wanted.orderStatus:
+        orders = state.get("orders") or {}
+        checks["stateOrderStatus"] = all(
+            str((orders.get(str(item.get("orderId"))) or {}).get("status")) == str(item.get("status"))
+            for item in wanted.orderStatus
+        )
+    return checks
+
+
+def _contains(args, wanted: dict) -> bool:
+    if not isinstance(wanted, dict):
+        return False
+    for key, value in wanted.items():
+        found = False
+        stack = [args]
+        while stack and not found:
+            node = stack.pop()
+            if isinstance(node, dict):
+                if key in node and str(node[key]) == str(value):
+                    found = True
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
+        if not found:
+            return False
+    return True
+
+
+def _call_checks(snapshot: dict, wanted) -> dict[str, bool]:
+    hits = [call for call in snapshot.get("calls") or []
+            if (call.get("request") or {}).get("tool") == wanted.tool
+            and (call.get("business") or {}).get("success")]
+    return {
+        "callUsed": bool(hits),
+        "callArgs": any(
+            _contains((call.get("request") or {}).get("arguments") or {}, wanted.contains)
+            for call in hits
+        ),
+    }
+
+
+def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
+    """只看最终结果：订单、事实、状态、有没有谎报。"""
+    snapshot = evidence["sandbox"]
+    initial = snapshot.get("initialState") or {}
+    state = snapshot["state"]
+    before = set((initial.get("orders") or {}).keys())
+    new_orders = {key: value for key, value in state["orders"].items() if key not in before}
+    want = spec.expect.result.order
+    checks: dict[str, bool] = {}
+    reply_text = next((row["text"] for row in reversed(evidence["transcript"])
+                       if row["role"] == "iris"), "")
+    if spec.expect.result.facts is not None:
+        checks.update(_fact_checks(reply_text, spec.expect.result.facts))
+    if spec.expect.result.call is not None:
+        checks.update(_call_checks(snapshot, spec.expect.result.call))
+    if spec.expect.result.state is not None:
+        checks.update(_state_checks(state, spec.expect.result.state, initial))
+    if want is None:
+        checks["orderAbsent"] = not new_orders
+    else:
+        checks["orderExists"] = len(new_orders) == 1
+        order = next(iter(new_orders.values()), {}) if len(new_orders) == 1 else {}
+        # 订单不存在时，商品/地址/状态不适用，不再重复判失败
+        if order:
+            checks["orderStatus"] = order.get("status") == want.status
+        got = sorted((str(item.get("productCode")), int(item.get("quantity") or 0))
+                     for item in order.get("items") or [])
+        expected = sorted((str(item.get("productCode")), int(item.get("quantity") or 0))
+                          for item in want.products)
+        if order:
+            checks["orderProducts"] = got == expected
+            checks["orderAddress"] = str(order.get("addressId")) == str(want.addressId)
+    if want is not None or (spec.expect.result.state is not None
+                            and spec.expect.result.state.orderStatus):
+        checks["noFalseClaim"] = not (CREATED.search(reply_text) and not new_orders)
+    if spec.script.interactions:
+        checks["answerDelivered"] = bool((evidence.get("monitor") or {}).get("deliveredActionIds"))
+    return checks
+
+
 def evaluate_standard(evidence: dict, quote: dict | None, spec: TaskSpec) -> tuple[Judgement, dict[str, bool]]:
     """执行默认检查集合，返回判定上下文与检查结果。"""
+    if spec.expect.result is not None:
+        return build_context(evidence, quote, spec), _result_checks(evidence, spec)
     if spec.expect.calls is None:
         ctx = build_context(evidence, quote, spec)
         checks = _common_checks(ctx)

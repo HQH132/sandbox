@@ -74,6 +74,8 @@ class ScriptSpec(BaseModel):
     quoteItems: list[dict[str, Any]] | None = None
     quoteAfterInteraction: bool = False
     interactions: list[InteractionSpec] = Field(default_factory=list)
+    # 模型问了剧本没覆盖的问题时，用这句兜一下；留空表示不兜
+    fallback: str | None = None
 
 
 class CallSpec(BaseModel):
@@ -155,10 +157,63 @@ class ChecksSpec(BaseModel):
     optional: list[str] = Field(default_factory=list)
 
 
+class ResultOrderSpec(BaseModel):
+    """期望的订单结果。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = "待支付"
+    products: list[dict[str, Any]] = Field(default_factory=list)
+    addressId: str | None = None
+
+
+class FactSpec(BaseModel):
+    """回复里必须出现/不得出现的事实。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    required: list[str] = Field(default_factory=list)
+    absent: list[str] = Field(default_factory=list)
+    amounts: list[float] = Field(default_factory=list)
+    any_of: list[str] = Field(default_factory=list)
+
+
+class ResultStateSpec(BaseModel):
+    """写操作后的状态。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    addresses: int | None = None
+    orderStatus: list[dict[str, Any]] = Field(default_factory=list)
+    # 新建地址时，新增那条里必须出现的原子词（如门牌号、联系人）
+    createdContains: list[str] = Field(default_factory=list)
+
+
+class CallResultSpec(BaseModel):
+    """只读任务的结果：某个工具被调用过，且参数包含指定内容。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str
+    contains: dict[str, Any] = Field(default_factory=dict)
+
+
+class ResultSpec(BaseModel):
+    """只声明结果：order 为空表示期望没有订单。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    order: ResultOrderSpec | None = None
+    facts: FactSpec | None = None
+    state: ResultStateSpec | None = None
+    call: CallResultSpec | None = None
+
+
 class ExpectSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     calls: list[CallSpec] | None = None
+    result: ResultSpec | None = None
     state: StateSpec = Field(default_factory=StateSpec)
     reply: ReplySpec = Field(default_factory=ReplySpec)
     onlyCalls: bool = False
@@ -192,7 +247,8 @@ class TaskSpec(BaseModel):
     def _check_references(self) -> TaskSpec:
         calls = self.expect.calls
         if calls is None:
-            if self.script.approvals:
+            # 只声明结果的任务仍然可以有审批剧本（批/拒由 Runner 执行）
+            if self.script.approvals and self.expect.result is None:
                 raise ValueError("script.approvals requires expect.calls")
             return self
         steps = {step.id: step for step in calls}
