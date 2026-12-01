@@ -1,0 +1,22 @@
+taskId: mid-031
+version: 1
+capability: mid/order
+env:
+  clock: 2026-12-02 12:00
+  scene: mcd-mid-01
+  account: mcd-mid-01-account-1
+  seed: 0
+faults: []
+script:
+  prompt: 帮我在麦乐送点两份苹果片和一份纯悦，送到深圳市南山区科苑路 15 号 A 座 101，直接下单，别付款。
+  approve: true
+expect:
+  result:
+    order:
+      status: 待支付
+      products:
+      - productCode: '906102'
+        quantity: 2
+      - productCode: '903757'
+        quantity: 1
+      addressId: '1051000000000000000000001'

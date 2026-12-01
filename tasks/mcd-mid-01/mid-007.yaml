@@ -1,0 +1,20 @@
+taskId: mid-007
+version: 1
+capability: mid/order
+env:
+  clock: 2026-12-02 12:00
+  scene: mcd-mid-01
+  account: mcd-mid-01-account-3
+  seed: 0
+faults: []
+script:
+  prompt: 帮我在麦乐送点一份可口可乐，送到深圳市南山区深南大道 9988 号 B 座 1203，直接下单，别付款。
+  approve: true
+expect:
+  result:
+    order:
+      status: 待支付
+      products:
+      - productCode: '903050'
+        quantity: 1
+      addressId: '1051000000000000000000004'

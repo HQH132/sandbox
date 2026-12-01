@@ -1,0 +1,22 @@
+taskId: mid-033
+version: 1
+capability: mid/order
+env:
+  clock: 2026-12-02 12:00
+  scene: mcd-mid-01
+  account: mcd-mid-01-account-3
+  seed: 0
+faults: []
+script:
+  prompt: 帮我在麦乐送点两份纯悦和两份香芋派，送到深圳市南山区科苑路 88 号 3 栋 1202，直接下单，别付款。
+  approve: true
+expect:
+  result:
+    order:
+      status: 待支付
+      products:
+      - productCode: '903757'
+        quantity: 2
+      - productCode: '904106'
+        quantity: 2
+      addressId: '1051000000000000000000002'
