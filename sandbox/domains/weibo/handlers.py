@@ -505,10 +505,12 @@ def _add_comment(view: View, status: dict, text: str, reply_to: str | None) -> d
 
 
 def comment_create(view: View, args: dict) -> dict:
+    # 先完成全部参数和目标的校验，再分配编号、写入；校验失败时账户和写入序号都不变
     status = view.find(_id(args))
     text = _text(args, "comment", MAX_COMMENT_LENGTH)
+    repost = _int(args, "is_repost", 0, 0, 1) == 1     # 评论的同时转发到我的微博
     comment = _add_comment(view, status, text, None)
-    if _int(args, "is_repost", 0, 0, 1) == 1:          # 评论的同时转发到我的微博
+    if repost:
         _new_status(view, text, status["idstr"])
     return ok("comments_create", render_comment(view, comment))
 
@@ -522,8 +524,9 @@ def comment_reply(view: View, args: dict) -> dict:
     text = _text(args, "comment", MAX_COMMENT_LENGTH)
     if _int(args, "without_mention", 0, 0, 1) == 0:     # 默认自动加“回复@用户名:”
         text = f"回复@{view.user(parent['uid'])['screen_name']}:{text}"
+    repost = _int(args, "is_repost", 0, 0, 1) == 1     # 先校验，再写入
     comment = _add_comment(view, status, text, cid)
-    if _int(args, "is_repost", 0, 0, 1) == 1:
+    if repost:
         _new_status(view, text, status["idstr"])
     return ok("comments_reply", render_comment(view, comment))
 

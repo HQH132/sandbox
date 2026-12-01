@@ -441,10 +441,12 @@ def _status_text(args: dict) -> str:
 
 
 def upload(view: View, args: dict) -> dict:
+    # 先校验图片、正文和可见性，再一并登记图片与微博；校验失败时账户不变
     pid = _picture(args)
     text = _text(args, "status", LONG_TEXT_LIMIT)
+    visible = _int(args, "visible", 0, 0, 3)
     view.account["pictures"].append(pid)
-    status = _new_status(view, text, None, _int(args, "visible", 0, 0, 3), [pid])
+    status = _new_status(view, text, None, visible, [pid])
     return ok("statuses_upload", render_status(view, status))
 
 

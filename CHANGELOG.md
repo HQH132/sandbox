@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Validate every argument of `comments_create`, `comments_reply`, and `statuses_upload` before allocating IDs or writing, so a failed Weibo write leaves the account and the write sequence unchanged.
 - Match a Weibo write step only when the side-effect arguments it does not declare (`is_repost`, `comment_ori`, `is_comment`, `visible`, `follow_to_read`) are absent or at their defaults, so approving a comment no longer approves a comment that also reposts; approvals and judging share the rule.
 - Pair a Weibo comment author with content within a single item of the reply instead of a blank-line block, so swapped contents no longer pass; the S0 comments check merges every page of the target status, deduplicates comments by ID, and requires `total_number` comments before checking the reply.
 - Declare `type=1` and the keyword on the Weibo S0 search step and share that filter between `weibo.standard` and `s0.wb.searchTopic`: an empty search of comments no longer proves there are no statuses, and a corrected search is judged on the corrected call. Reply grounding now uses every qualifying call of a step (corrections, pages, retries), and argument values are compared ignoring whitespace.

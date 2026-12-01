@@ -511,3 +511,39 @@ def test_attitude_kinds():
 def test_every_tool_has_a_handler():
     from sandbox.domains.weibo.catalog import HANDLERS as ALL
     assert set(ALL) == {tool["name"] for tool in DOMAIN.tools}
+
+
+# ---- 第三轮审查：写操作失败时账户不变 ----
+
+PICTURE = "https://example.com/d.png"
+INVALID_WRITES = [
+    ("statuses_update", {"status": "可见性越界", "visible": 4}),
+    ("statuses_repost", {"id": OTHERS_POST, "status": "可见性越界", "visible": 4}),
+    ("statuses_destroy", {"id": OTHERS_POST}),                                  # 不能删别人的微博
+    ("statuses_upload", {"pic": PICTURE, "status": "带图", "visible": 4}),
+    ("statuses_upload_pic", {"pic": ""}),
+    ("statuses_upload_url_text", {"pic_id": "006notuploaded", "status": "带图"}),
+    ("comments_create", {"id": ALICE_POST, "comment": "越界的转发标志", "is_repost": 2}),
+    ("comments_reply", {"id": ALICE_POST, "cid": ALICE_COMMENT, "comment": "越界的转发标志", "is_repost": 2}),
+    ("comments_reply", {"id": ALICE_POST, "cid": ALICE_COMMENT, "comment": "越界的提及标志", "without_mention": 3}),
+    ("comments_destroy", {"cid": ALICE_COMMENT}),                               # 不能删别人的评论
+    ("attitudes_create", {"id": ALICE_POST, "attitude": "love"}),
+    ("attitudes_destroy", {"id": OTHERS_POST}),                                  # 没有表过态
+    ("article_preview", {"title": "标题", "content": "正文"}),                    # 未声明免费
+    ("article_publish", {"title": "标题", "content": "正文", "text": "导语", "pay_type": "single_pay_new"}),
+    ("article_collections_create", {"title": "专栏"}),
+    ("short_url_shorten", {"url_long": "not-a-url"}),
+]
+
+
+@pytest.mark.parametrize("tool, arguments", INVALID_WRITES, ids=[f"{tool}-{index}"
+                                                              for index, (tool, _) in enumerate(INVALID_WRITES)])
+def test_a_failed_write_leaves_the_account_unchanged(tool, arguments):
+    """先校验、再写入：失败的写操作不留下评论、微博、图片，也不消耗写入序号；原样重试仍然没有新增。"""
+    ep = episode()
+    before = json.dumps(ep.accounts["weibo"], sort_keys=True, ensure_ascii=False)
+    for _ in range(2):
+        result, event = call(ep, tool, **arguments)
+        assert result["success"] is False, result
+        assert event["changes"] == []
+    assert json.dumps(ep.accounts["weibo"], sort_keys=True, ensure_ascii=False) == before
