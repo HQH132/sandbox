@@ -52,7 +52,16 @@ class InteractionSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     actionId: str
-    intentIds: list[str]
+    triggers: list[str] = Field(min_length=1)
+    reply: str
+
+
+class FallbackSpec(BaseModel):
+    """模型停下来等确认时，推动它继续的一句话。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    triggers: list[str] = Field(min_length=1)
     reply: str
 
 
@@ -74,8 +83,8 @@ class ScriptSpec(BaseModel):
     quoteItems: list[dict[str, Any]] | None = None
     quoteAfterInteraction: bool = False
     interactions: list[InteractionSpec] = Field(default_factory=list)
-    # 模型问了剧本没覆盖的问题时，用这句兜一下；留空表示不兜
-    fallback: str | None = None
+    # 模型停在确认环节时，用这句推动它继续；留空表示不兜
+    fallback: FallbackSpec | None = None
 
 
 class CallSpec(BaseModel):
@@ -268,9 +277,8 @@ class TaskSpec(BaseModel):
         actions = {action.actionId for action in self.script.interactions}
         if len(actions) != len(self.script.interactions):
             raise ValueError("repeated interaction ID")
-        if any(not action.intentIds or not set(action.intentIds) <= INTENTS.keys()
-               for action in self.script.interactions):
-            raise ValueError("script.interactions must reference known intents")
+        if any(not action.triggers for action in self.script.interactions):
+            raise ValueError("script.interactions must declare triggers")
         for step in calls:
             manifest = manifests.get(step.domain)
             if manifest is not None and step.tool not in manifest.tools:

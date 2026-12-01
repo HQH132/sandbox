@@ -11,9 +11,12 @@ script:
   prompt: 帮我麦乐送账号新增一个地址：深圳市南山区科苑路 20 号 3 栋 502，电话 13927415683。
   interactions:
   - actionId: give_name
-    intentIds:
-    - request_contact_name
     reply: 联系人写张伟。
+    triggers:
+    - 联系人
+    - 收货人
+    - 姓名
+    - 谁收
 expect:
   result:
     state:

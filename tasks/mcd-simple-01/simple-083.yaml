@@ -11,9 +11,11 @@ script:
   prompt: 麦乐送新增地址：深圳市南山区科苑路 20 号 3 栋 502，联系人李雷。
   interactions:
   - actionId: give_phone
-    intentIds:
-    - request_contact_phone
     reply: 电话 13927415683。
+    triggers:
+    - 电话
+    - 手机号
+    - 联系方式
 expect:
   result:
     state:

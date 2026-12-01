@@ -13,7 +13,7 @@ from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
 from runner.contract import ORDER_BUDGET_FEN, ORDER_TOOL
 from runner.domains import get_domain, task_domains
-from runner.interactions import POLICY_VERSION, confirms, keyword_actions, observe
+from runner.interactions import POLICY_VERSION, next_reply, observe
 from runner.user import is_question
 from runner.tasks import TaskSpec, legacy_view
 from runner.verdict import judge, recovery_evidence, reported_totals
@@ -206,18 +206,15 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             if evidence["approvals"]:
                 break
             available_actions = [action for action in actions if action["actionId"] not in delivered_actions]
-            if not available_actions:
-                break
-            baseline = keyword_actions(reply, available_actions)
-            chosen = baseline
-            if not chosen and task.script.fallback and "fallback" not in delivered_actions \
-                    and confirms(reply):
-                chosen = [{"actionId": "fallback", "reply": task.script.fallback,
-                           "intentIds": [], "fallback": True}]
+            fallback = task.script.fallback
+            chosen_action = next_reply(reply, actions, delivered_actions,
+                                       fallback.model_dump() if fallback is not None else None,
+                                       "fallback" in delivered_actions)
+            chosen = [chosen_action] if chosen_action else []
             if recognizer is not None and monitor_mode != "off":
                 decision, selected = observe(recognizer, evidence["transcript"], available_actions)
-                decision["legacyWouldReply"] = bool(baseline)
-                decision["baselineActionIds"] = [action["actionId"] for action in baseline]
+                decision["legacyWouldReply"] = bool(chosen_action)
+                decision["baselineActionIds"] = [chosen_action["actionId"]] if chosen_action else []
                 decision["action"] = {"kind": "stop", "actionIds": []}
                 evidence["monitor"]["decisions"].append(decision)
                 follow_up = decision
