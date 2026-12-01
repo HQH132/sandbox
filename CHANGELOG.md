@@ -25,6 +25,7 @@
 
 ### Changed
 
+- Split Weibo step matching (`assertions/domains/weibo/matches.py`) and reply facts (`facts.py`) out of `checks.py`, following the McDelivery layout; the Runner imports `approval_step` from `matches`.
 - Run one scenario per Iris MCP credential and support episode-scoped MCP URLs.
 - Drive the verdict from task expectations instead of scenario names.
 - Match the Weibo tool definitions, envelopes, and objects to the real service: no read-only hints, so Iris asks for approval on every tool except the three searches; flat error envelopes; and users, statuses, comments, and hot words built from blanked templates of recorded real responses.

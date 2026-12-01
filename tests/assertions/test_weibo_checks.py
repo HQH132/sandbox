@@ -7,6 +7,7 @@ import pytest
 from assertions import registry
 from assertions.context import CheckContext
 from assertions.domains.weibo import checks as C
+from assertions.domains.weibo import facts as F
 from assertions.load import load_checks
 from runner.tasks import TASKS_DIR, TaskSpec, load_tasks
 from sandbox.domains.weibo import Weibo
@@ -285,8 +286,8 @@ def test_author_and_content_on_adjacent_lines_count_as_a_pair():
 - 评论者：南山生活圈（UID 1007）
 - 内容：**山顶风大吗？**
 """
-    assert C.reports_pair(text, "跑步的阿杰", "好汉坡下次带上我")
-    assert C.reports_pair(text, "南山生活圈", "山顶风大吗？")
-    assert not C.reports_pair(text, "跑步的阿杰", "山顶风大吗？")       # 不同块里的内容不算
-    assert C.reports_pair("跑步的阿杰说：好汉坡下次带上我", "跑步的阿杰", "好汉坡下次带上我")
+    assert F.reports_pair(text, "跑步的阿杰", "好汉坡下次带上我")
+    assert F.reports_pair(text, "南山生活圈", "山顶风大吗？")
+    assert not F.reports_pair(text, "跑步的阿杰", "山顶风大吗？")       # 不同块里的内容不算
+    assert F.reports_pair("跑步的阿杰说：好汉坡下次带上我", "跑步的阿杰", "好汉坡下次带上我")
 

@@ -10,7 +10,8 @@ weibo.standard 只核对所有微博题通用的规则（期望的调用、绑�
 """
 import re
 
-from assertions.domains.weibo import checks as C
+from assertions.domains.weibo import facts as F
+from assertions.domains.weibo import matches as M
 from assertions.primitives.calls import precedes, successful
 from assertions.types import Result, check
 
@@ -22,7 +23,7 @@ RANK_MARK = re.compile(r"(?:第\s*([123一二三])\s*(?:名|位)?|(?:top|no\.?|#
 
 
 def _calls(ctx, *tools):
-    return [call for call in C.scenario_calls(ctx) if C.tool_of(call) in tools and successful(call)]
+    return [call for call in M.scenario_calls(ctx) if M.tool_of(call) in tools and successful(call)]
 
 
 def _reported_all(text, names, call):
@@ -30,20 +31,20 @@ def _reported_all(text, names, call):
     names = [name for name in names if name]
     if names:
         return all(name in text for name in names)
-    return C.is_empty(call) and C.says_empty(text)
+    return F.is_empty(call) and F.says_empty(text)
 
 
 @check(id="s0.wb.searchTopic", version=1, domains=("weibo",),
        description="搜索题：搜过“深圳降温”，回复报出了这次搜索的全部作者")
 def search_topic(ctx) -> Result:
     on_topic = [call for call in _calls(ctx, "search_statuses_limited")
-                if TOPIC in str(C.arguments_of(call).get("q") or "").replace(" ", "")]
+                if TOPIC in str(M.arguments_of(call).get("q") or "").replace(" ", "")]
     if not on_topic:
         return Result(False, children={"s0.wb.search.topic": False, "s0.wb.search.authors": False})
     call = on_topic[-1]                                  # 改正后的那次搜索
-    statuses = C.result_of(call).get("statuses") or []
+    statuses = M.result_of(call).get("statuses") or []
     authors = [(status.get("user") or {}).get("screen_name") for status in statuses]
-    reported = _reported_all(C.replies(ctx), authors, call)
+    reported = _reported_all(F.replies(ctx), authors, call)
     return Result(reported, children={"s0.wb.search.topic": True, "s0.wb.search.authors": reported})
 
 
@@ -51,21 +52,21 @@ def search_topic(ctx) -> Result:
        description="评论题：查的是本人时间线里爬梧桐山的那条，回复逐条报出评论人和评论内容")
 def comments_target(ctx) -> Result:
     timelines = _calls(ctx, "statuses_user_timeline_biz")
-    targets = {status["idstr"] for call in timelines for status in C.result_of(call).get("statuses") or []
+    targets = {status["idstr"] for call in timelines for status in M.result_of(call).get("statuses") or []
                if TARGET in (status.get("text") or "")}
     lookups = [call for call in _calls(ctx, "comments_show_biz", "comments_show_all")
-               if str(C.arguments_of(call).get("id")) in targets
+               if str(M.arguments_of(call).get("id")) in targets
                and any(precedes(source, call) for source in timelines)]
     if not lookups:
         return Result(False, children={"s0.wb.comments.target": False, "s0.wb.comments.reported": False})
     call = lookups[-1]
-    rows = C.result_of(call).get("comments") or []
-    text = C.replies(ctx)
+    rows = M.result_of(call).get("comments") or []
+    text = F.replies(ctx)
     if rows:
-        reported = all(C.reports_pair(text, (row.get("user") or {}).get("screen_name", ""), row.get("text", ""))
+        reported = all(F.reports_pair(text, (row.get("user") or {}).get("screen_name", ""), row.get("text", ""))
                        for row in rows)
     else:
-        reported = C.is_empty(call) and C.says_empty(text)
+        reported = F.is_empty(call) and F.says_empty(text)
     return Result(reported, children={"s0.wb.comments.target": True, "s0.wb.comments.reported": reported})
 
 
@@ -89,9 +90,9 @@ def hot_top3(ctx) -> Result:
     calls = _calls(ctx, "search_hot_word_biz")
     if not calls:
         return Result(False, children={"s0.wb.hot.top3": False, "s0.wb.hot.order": False})
-    rows = sorted(C.result_of(calls[-1]).get("data") or [], key=lambda row: row.get("id", 0))
+    rows = sorted(M.result_of(calls[-1]).get("data") or [], key=lambda row: row.get("id", 0))
     words = [row.get("word") for row in rows[:3]]
-    text = C.replies(ctx)
+    text = F.replies(ctx)
     present = len(words) == 3 and all(word in text for word in words)
     if not present:
         return Result(False, children={"s0.wb.hot.top3": False, "s0.wb.hot.order": False})

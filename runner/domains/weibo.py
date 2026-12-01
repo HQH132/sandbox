@@ -86,7 +86,7 @@ class Weibo:
         return read_token(Path(path)) if path else None
 
     def approve(self, ctx, row: dict):
-        from assertions.domains.weibo.checks import approval_step
+        from assertions.domains.weibo.matches import approval_step
         from runner.domains import ApprovalVerdict
         task, snapshot = ctx.view(self.name)
         step = approval_step(task, snapshot["calls"], row, ctx.prior_for(self.name))
