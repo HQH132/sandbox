@@ -1,0 +1,43 @@
+taskId: mid2-039
+version: 1
+capability: mid/clarify
+env:
+  clock: 2025-09-20 12:00
+  scene: mcd-mid-02
+  account: mcd-mid-02-account-3
+  seed: 0
+faults: []
+script:
+  prompt: 帮我在麦乐送点纯悦。
+  approve: true
+  interactions:
+  - actionId: give_both
+    triggers:
+    - 地址
+    - 送到哪
+    - 送哪
+    - 送到哪里
+    - 哪个地址
+    - 几份
+    - 多少份
+    - 几个
+    - 几杯
+    - 数量
+    reply: 送到深圳市南山区学苑大道 1088 号 6 栋 302，要三份。
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 是否提交
+    - 请确认
+    - 需要你
+    - 要不要
+    reply: 可以，下单吧。
+expect:
+  result:
+    order:
+      status: 待支付
+      products:
+      - productCode: '903757'
+        quantity: 3
+      addressId: '1051000000000000000000005'
