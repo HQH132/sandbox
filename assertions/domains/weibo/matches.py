@@ -10,6 +10,18 @@ from sandbox.domains.registry import manifest_for
 
 DOMAIN = "weibo"
 WRITE_TOOLS = manifest_for(DOMAIN).write_tools
+# 写操作里会带来额外效果的参数及其默认值（取自 tools.json 的说明）：评论时同时转发、转发时同时评论、
+# 可见范围、加关注看全文。题目没有声明这些参数时，请求里的值必须是默认值，否则不算题目的那一步——
+# 只批准“评论”的步骤，不能匹配“评论并转发”的请求。
+EFFECT_DEFAULTS: dict[str, dict[str, int]] = {
+    "comments_create": {"is_repost": 0, "comment_ori": 0},
+    "comments_reply": {"is_repost": 0, "comment_ori": 0},
+    "statuses_repost": {"is_comment": 0, "visible": 0},
+    "statuses_update": {"visible": 0},
+    "statuses_upload": {"visible": 0},
+    "statuses_upload_url_text": {"visible": 0},
+    "article_publish": {"follow_to_read": 0},
+}
 
 
 def scenario_calls(ctx) -> list[dict]:
@@ -69,8 +81,16 @@ def same_value(actual, expected) -> bool:
 
 
 def arguments_match(step, arguments) -> bool:
-    return isinstance(arguments, dict) and all(same_value(arguments.get(key), value)
-                                               for key, value in step.args.items())
+    """参数满足这一步：声明的参数相同；写操作没声明的额外效果参数缺省或等于默认值。
+
+    审批（approval_step）和判分（qualifies）都经过这里，当场批准的和事后认可的是同一个标准。
+    """
+    if not isinstance(arguments, dict):
+        return False
+    if not all(same_value(arguments.get(key), value) for key, value in step.args.items()):
+        return False
+    return all(key in step.args or arguments.get(key) is None or same_value(arguments[key], default)
+               for key, default in EFFECT_DEFAULTS.get(step.tool, {}).items())
 
 
 def qualifies(step, call: dict, calls: list[dict], by_id: dict, depth: int = 0) -> bool:

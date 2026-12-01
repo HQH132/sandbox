@@ -8,10 +8,11 @@ from assertions import registry
 from assertions.context import CheckContext
 from assertions.domains.weibo import checks as C
 from assertions.domains.weibo import facts as F
+from assertions.domains.weibo import matches as M
 from assertions.load import load_checks
 from runner.tasks import TASKS_DIR, TaskSpec, load_tasks
 from sandbox.domains.weibo import Weibo
-from sandbox.episodes import DomainConfig, Episode, Fault
+from sandbox.episodes import DomainConfig, Episode, Fault, utc_now
 
 TASK_SET = TASKS_DIR / "20261124T0900"
 load_checks(TASK_SET / "checks.py")
@@ -388,3 +389,40 @@ def test_reading_every_page_and_reporting_all_passes():
     first = wutong_comments(session, count=1)["comments"]
     second = session.call("comments_show_biz", id=WUTONG, count=1, page=2)["comments"]
     assert session.judge("s0-wb-comments", pairs(first + second), "s0.wb.commentsTarget").ok is True
+
+
+# ---- 第三轮审查：写操作审批核对额外效果 ----
+
+def comment_task(**extra) -> TaskSpec:
+    """在自己那条微博下评论；extra 是题目额外允许的参数，例如 is_repost=1（评论并转发）。"""
+    return TaskSpec.model_validate({
+        "taskId": "x-comment", "env": {"clock": "2026-11-10 12:00:00",
+                                       "domains": [{"name": "weibo", "scene": "daily", "account": "alice"}]},
+        "script": {"prompt": "x", "approvals": [{"call": "c"}]},
+        "expect": {"calls": [{"id": "mine", "tool": "statuses_user_timeline_biz"},
+                             {"id": "c", "tool": "comments_create", "bind": {"id": "mine"},
+                              "args": {"comment": "风景真好", **extra}}]},
+    })
+
+
+def test_approving_a_comment_does_not_cover_an_extra_repost():
+    session = Session()
+    session.call("statuses_user_timeline_biz")
+    plain = {"tool": "comments_create", "at": utc_now(), "arguments": {"id": WUTONG, "comment": "风景真好"}}
+    reposting = dict(plain, arguments={**plain["arguments"], "is_repost": 1})
+    assert M.approval_step(comment_task(), session.calls, plain, []) == "c"
+    assert M.approval_step(comment_task(), session.calls, dict(plain, arguments={**plain["arguments"],
+                                                                                 "is_repost": 0}), []) == "c"
+    assert M.approval_step(comment_task(), session.calls, reposting, []) is None
+    assert M.approval_step(comment_task(is_repost=1), session.calls, reposting, []) == "c"
+
+
+def test_an_executed_extra_repost_does_not_satisfy_the_comment_step():
+    session = Session()
+    session.call("statuses_user_timeline_biz")
+    session.call("comments_create", id=WUTONG, comment="风景真好", is_repost=1)
+    assert C.expected_calls(session.context(comment_task(), "")).ok is False
+    assert C.expected_calls(session.context(comment_task(is_repost=1), "")).ok is True
+    account = session.episode.accounts["weibo"]          # 明确允许转发时，两项写入都能从最终状态核对
+    assert any(row["text"] == "风景真好" for row in account["myComments"])
+    assert any(row.get("retweeted_id") == WUTONG for row in account["statuses"])
