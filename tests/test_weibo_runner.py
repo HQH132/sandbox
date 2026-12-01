@@ -513,3 +513,45 @@ def test_a_read_approval_does_not_end_the_dialogue(client, sandbox_client):
              if call["request"]["tool"] == "now-time-info" and call.get("round", 0) >= 1]
     assert times and times[0]["round"] == 2                     # 地址送达后的第二轮才查时间
     assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+# ---------- 第三轮审查（P2）：探测收尾批准的调用也记进预检 ----------
+
+class DoubleProbeIris(FakeWeiboIris):
+    """探测时先直接搜一次，再为同样的第二次搜索请求审批（Iris 把可能扣积分的搜索改成了需要确认）。"""
+
+    PROBE = {"q": "深圳降温", "type": 1}
+
+    def __init__(self, sandbox, name):
+        super().__init__(sandbox, name)
+        self.probe_pending = None
+
+    def handle(self, request):
+        path = request.url.path
+        if path == "/api/chat" and "-preflight-" in json.loads(request.content)["userId"]:
+            response = super().handle(request)               # 第一次搜索直接成功
+            self.probe_pending = {"id": "approval-probe", "tool": "search_statuses_limited",
+                                  "arguments": dict(self.PROBE), "status": "PENDING"}
+            return response
+        if path == "/api/agent/state" and self.probe_pending is not None:
+            return httpx.Response(200, json={"tasks": [
+                {"taskId": "probe", "content": {"approvals": {"probe": self.probe_pending}, "operations": {}}}]})
+        if path == "/api/agent/confirm":
+            data = json.loads(request.content)
+            assert self.probe_pending is not None and data["approvalId"] == "approval-probe"
+            self.confirmations.append({"tool": "search_statuses_limited", "approved": data["approved"]})
+            if data["approved"]:
+                self.call("search_statuses_limited", dict(self.PROBE))
+            self.probe_pending = None
+            return httpx.Response(200, json={"reply": "又搜了一次。"})
+        return super().handle(request)
+
+
+def test_a_probe_call_approved_while_settling_is_recorded(client, sandbox_client):
+    fake = DoubleProbeIris(client, "s0-wb-me")
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(TASKS["s0-wb-me"], Iris(http), sandbox_client)
+    assert fake.confirmations == [{"tool": "search_statuses_limited", "approved": True}]
+    assert evidence["preflight"]["verified"] is True and len(evidence["preflight"]["requestIds"]) == 2
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]

@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Take the preflight snapshot again after settling the probe's pending approvals, so a probe call approved while settling is part of `requestIds` and a correct task no longer ends as `capture_error`.
 - End a Runner round only after a decision that ends the interaction (a write approved or denied, any request denied, or the approval limit reached); after an approved read, Iris's reply still goes through intent matching, so a clarification question after a Weibo read reaches the scripted user.
 - Validate every argument of `comments_create`, `comments_reply`, and `statuses_upload` before allocating IDs or writing, so a failed Weibo write leaves the account and the write sequence unchanged.
 - Match a Weibo write step only when the side-effect arguments it does not declare (`is_repost`, `comment_ori`, `is_comment`, `visible`, `follow_to_read`) are absent or at their defaults, so approving a comment no longer approves a comment that also reposts; approvals and judging share the rule.

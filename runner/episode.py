@@ -212,12 +212,16 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             if not canary_done(profile):
                 settle_probe_approvals()
         probe = sandbox.snapshot(episode_id, generation=generation)
-        calls = probe["calls"]
-        succeeded = probe_succeeded(calls, domains)
+        succeeded = probe_succeeded(probe["calls"], domains)
         pending = probe_pending()
         if succeeded and pending:
-            settle_probe_approvals()         # 探测已成功，模型多调的工具挂着审批：拒绝掉
+            # 探测已成功，模型多调的工具挂着审批：探测工具批准、其他拒绝。批准的那次会在沙箱里执行，
+            # 所以收尾后重新取快照，verified 和 requestIds 都按这份最终快照计算，与关局快照一致。
+            settle_probe_approvals()
             pending = probe_pending()
+            probe = sandbox.snapshot(episode_id, generation=generation)
+            succeeded = probe_succeeded(probe["calls"], domains)
+        calls = probe["calls"]
         verified = succeeded and not pending
         evidence["preflight"].update(verified=verified, generation=generation,
                                      requestIds=[call["requestId"] for call in calls])
