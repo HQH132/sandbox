@@ -8,7 +8,8 @@ from __future__ import annotations
 from collections import Counter
 
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
-from assertions.domains.weibo.matches import WRITE_TOOLS, failed, matches, scenario_calls, steps, tool_of
+from assertions.domains.weibo.matches import (WRITE_TOOLS, candidates, failed, matches, scenario_calls, steps,
+                                              tool_of)
 from assertions.primitives.calls import successful
 from assertions.types import Result
 
@@ -42,23 +43,25 @@ def only_expected_tools(ctx) -> Result:
 def reply_grounded(ctx) -> Result:
     """回复里至少出现一条来自对应调用返回的事实；确实没有结果时，回复必须如实说明没有。
 
-    只核对指向微博步骤的引用；其他领域的引用由各自领域的检查负责。
+    依据是这一步所有合格的调用（参数、绑定都满足题目声明），先查错再改正、同一查询翻页都算；
+    不满足题目参数的调用不能充当依据。只核对指向微博步骤的引用；其他领域的引用由各自领域的检查负责。
     只读到空的一页（total_number 大于 0）不算“没有结果”。
     """
     text = replies(ctx)
     bound = matches(ctx)
+    pool = candidates(ctx)
     children: dict[str, bool] = {}
     for ref in ctx.spec.expect.reply.fromCalls:
         if ref not in bound:
             continue
-        call = bound[ref]
-        if call is None:
+        if bound[ref] is None:
             children[f"weibo.reply.{ref}"] = False
             continue
-        candidates = facts(call)
-        if candidates:
-            children[f"weibo.reply.{ref}"] = any(item in text for item in candidates)
-        elif is_empty(call):
+        calls = pool[ref]                                   # 这一步所有合格的调用：改正后的查询、各页都算
+        found = [item for call in calls for item in facts(call)]
+        if found:
+            children[f"weibo.reply.{ref}"] = any(item in text for item in found)
+        elif any(is_empty(call) for call in calls):
             children[f"weibo.reply.{ref}"] = says_empty(text)
         else:
             children[f"weibo.reply.{ref}"] = False          # 有结果却没有一条能核对的事实：读了空页或没报内容

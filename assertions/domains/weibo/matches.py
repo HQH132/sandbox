@@ -63,8 +63,13 @@ def ids_in(value) -> set[str]:
 
 # ---------- 期望的调用：参数、绑定、先后 ----------
 
+def same_value(actual, expected) -> bool:
+    """参数值相同：按字符串比较，忽略空白（模型常把“深圳降温”写成“深圳 降温”）。"""
+    return "".join(str(actual).split()) == "".join(str(expected).split())
+
+
 def arguments_match(step, arguments) -> bool:
-    return isinstance(arguments, dict) and all(str(arguments.get(key)) == str(value)
+    return isinstance(arguments, dict) and all(same_value(arguments.get(key), value)
                                                for key, value in step.args.items())
 
 
@@ -142,3 +147,21 @@ def matches(ctx) -> dict[str, dict | None]:
                 break
     ctx.cache["weibo.matches"] = bound
     return bound
+
+
+def candidates(ctx) -> dict[str, list[dict]]:
+    """每一步所有合格的调用，按发生顺序；结果在一次判定里共用。
+
+    matches() 为每一步取第一个合格调用，用来判断步骤有没有发生；回复依据和题目检查要看全部合格调用：
+    先查错再改正时，改正后的那次也合格；同一查询翻页、重试时，每一页都合格。
+    合格的条件（工具、参数、成功与否、绑定来源）和 matches()、approval_step() 完全相同。
+    """
+    cached = ctx.cache.get("weibo.candidates")
+    if cached is not None:
+        return cached
+    calls = scenario_calls(ctx)
+    expected = steps(ctx)
+    by_id = {step.id: step for step in expected}
+    found = {step.id: [call for call in calls if qualifies(step, call, calls, by_id)] for step in expected}
+    ctx.cache["weibo.candidates"] = found
+    return found

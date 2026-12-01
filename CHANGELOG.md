@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Declare `type=1` and the keyword on the Weibo S0 search step and share that filter between `weibo.standard` and `s0.wb.searchTopic`: an empty search of comments no longer proves there are no statuses, and a corrected search is judged on the corrected call. Reply grounding now uses every qualifying call of a step (corrections, pages, retries), and argument values are compared ignoring whitespace.
 - Reject timeout outcomes for Weibo tools at task load until Weibo timeout judging is implemented.
 - Keep a persistent `STATUS_DELETED` fault applicable on every call, skip IDs already used by inline data when allocating new Weibo IDs, start the `daily` window at 10:00 after all seed content, and write the Weibo credentials file only after `weibo_cli --open` succeeds.
 - Reject an empty task set in regression runs, compute the McDelivery quote only for tasks that involve McDelivery, and include `SANDBOX_EPISODE_ID` in the `runner.connect` output.

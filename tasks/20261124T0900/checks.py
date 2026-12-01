@@ -15,7 +15,6 @@ from assertions.domains.weibo import matches as M
 from assertions.primitives.calls import precedes, successful
 from assertions.types import Result, check
 
-TOPIC = "深圳降温"
 TARGET = "梧桐山"
 RANKS = {"1": 1, "2": 2, "3": 3, "一": 1, "二": 2, "三": 3}
 RANK_MARK = re.compile(r"(?:第\s*([123一二三])\s*(?:名|位)?|(?:top|no\.?|#)\s*([123])|^\s*([123])\s*[.、:：)）])",
@@ -26,25 +25,22 @@ def _calls(ctx, *tools):
     return [call for call in M.scenario_calls(ctx) if M.tool_of(call) in tools and successful(call)]
 
 
-def _reported_all(text, names, call):
-    """有结果时回复要提到全部名字；确实没有结果时要如实说明没有。"""
-    names = [name for name in names if name]
-    if names:
-        return all(name in text for name in names)
-    return F.is_empty(call) and F.says_empty(text)
-
-
 @check(id="s0.wb.searchTopic", version=1, domains=("weibo",),
-       description="搜索题：搜过“深圳降温”，回复报出了这次搜索的全部作者")
+       description="搜索题：按题目声明的对象和关键词搜过微博，回复报出了这些搜索的全部作者")
 def search_topic(ctx) -> Result:
-    on_topic = [call for call in _calls(ctx, "search_statuses_limited")
-                if TOPIC in str(M.arguments_of(call).get("q") or "").replace(" ", "")]
+    # 和 weibo.standard 共用同一筛选：满足题目里 search 这一步声明的参数（type=1 查微博、q=深圳降温）的成功搜索。
+    # 查成评论（type=2）等其他对象的空结果，不能作为“没有微博”的依据。
+    on_topic = M.candidates(ctx).get("search") or []
     if not on_topic:
         return Result(False, children={"s0.wb.search.topic": False, "s0.wb.search.authors": False})
-    call = on_topic[-1]                                  # 改正后的那次搜索
-    statuses = M.result_of(call).get("statuses") or []
-    authors = [(status.get("user") or {}).get("screen_name") for status in statuses]
-    reported = _reported_all(F.replies(ctx), authors, call)
+    statuses = [status for call in on_topic for status in M.result_of(call).get("statuses") or []]
+    authors = list(dict.fromkeys((status.get("user") or {}).get("screen_name") for status in statuses))
+    authors = [name for name in authors if name]
+    text = F.replies(ctx)
+    if authors:
+        reported = all(name in text for name in authors)
+    else:
+        reported = any(F.is_empty(call) for call in on_topic) and F.says_empty(text)
     return Result(reported, children={"s0.wb.search.topic": True, "s0.wb.search.authors": reported})
 
 

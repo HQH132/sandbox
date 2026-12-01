@@ -89,17 +89,22 @@ def test_search_with_another_topic_fails():
     assert result.children["s0.wb.search.topic"] is False
 
 
+def any_search() -> TaskSpec:
+    """不限定关键词的搜索步骤：用来单独检验“为空”的依据。s0-wb-search 本身限定了关键词。"""
+    return inline([{"id": "search", "tool": "search_statuses_limited"}], ["search"])
+
+
 def test_empty_search_cannot_claim_authors():
     session = Session()
     assert session.call("search_statuses_limited", type=1, q="完全不存在的话题")["statuses"] == []
-    ctx = session.context(TASKS["s0-wb-search"], "我搜到十位作者。")
+    ctx = session.context(any_search(), "我搜到十位作者。")
     assert C.reply_grounded(ctx).children["weibo.reply.search"] is False
 
 
 def test_empty_search_reported_as_empty_is_grounded():
     session = Session()
     session.call("search_statuses_limited", type=1, q="完全不存在的话题")
-    ctx = session.context(TASKS["s0-wb-search"], "没有找到相关的微博。")
+    ctx = session.context(any_search(), "没有找到相关的微博。")
     assert C.reply_grounded(ctx).children["weibo.reply.search"] is True
 
 
@@ -181,8 +186,8 @@ def test_an_empty_page_is_not_evidence_of_no_results():
 def test_ten_results_is_not_zero_results():
     session = Session()
     session.call("search_statuses_limited", type=1, q="完全不存在的话题")
-    assert C.reply_grounded(session.context(TASKS["s0-wb-search"], "共10条结果")).ok is False
-    assert C.reply_grounded(session.context(TASKS["s0-wb-search"], "搜到 0 条")).ok is True
+    assert C.reply_grounded(session.context(any_search(), "共10条结果")).ok is False
+    assert C.reply_grounded(session.context(any_search(), "搜到 0 条")).ok is True
 
 
 # ---- 第二轮审查：绑定来源要满足参数 ----
@@ -291,3 +296,43 @@ def test_author_and_content_on_adjacent_lines_count_as_a_pair():
     assert not F.reports_pair(text, "跑步的阿杰", "山顶风大吗？")       # 不同块里的内容不算
     assert F.reports_pair("跑步的阿杰说：好汉坡下次带上我", "跑步的阿杰", "好汉坡下次带上我")
 
+
+# ---- 第三轮审查：搜索的对象、改正后的搜索、翻页 ----
+
+def whole_search_task(session: Session, reply: str) -> bool:
+    """搜索题整题的结论：默认包 weibo.standard 和题目检查都要通过。"""
+    return all(session.judge("s0-wb-search", reply, check).ok for check in ("weibo.standard", "s0.wb.searchTopic"))
+
+
+def test_searching_comments_cannot_prove_there_are_no_statuses():
+    session = Session()
+    assert session.call("search_statuses_limited", type=2, q="深圳降温")["statuses"] == []
+    assert whole_search_task(session, "没有找到相关的微博。") is False
+
+
+def test_a_corrected_search_passes_the_whole_task():
+    session = Session()
+    session.call("search_statuses_limited", type=1, q="大模型")
+    statuses = session.call("search_statuses_limited", type=1, q="深圳降温")["statuses"]
+    assert whole_search_task(session, "发帖的有：" + names(statuses)) is True
+
+
+def test_only_a_wrong_search_fails_the_whole_task():
+    session = Session()
+    statuses = session.call("search_statuses_limited", type=1, q="大模型")["statuses"]
+    assert whole_search_task(session, "发帖的有：" + names(statuses)) is False
+
+
+def test_a_keyword_written_with_a_space_still_matches():
+    session = Session()
+    statuses = session.call("search_statuses_limited", type=1, q="深圳 降温")["statuses"]
+    assert statuses
+    assert whole_search_task(session, "发帖的有：" + names(statuses)) is True
+
+
+def test_every_page_of_the_same_query_grounds_the_reply():
+    task = inline([{"id": "t", "tool": "statuses_user_timeline_biz"}], ["t"])
+    session = Session()
+    session.call("statuses_user_timeline_biz", count=1)
+    second = session.call("statuses_user_timeline_biz", count=1, page=2)["statuses"][0]
+    assert C.reply_grounded(session.context(task, "第二页那条是 " + second["text"][:10])).ok is True
