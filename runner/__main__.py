@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+from collections.abc import Mapping
 from contextlib import nullcontext
 from pathlib import Path
 from uuid import uuid4
@@ -44,7 +45,9 @@ def source_revision() -> dict | None:
 
 
 def run_case(task: TaskSpec, *, iris_url: str, sandbox_url: str, admin_token: str, mcp_token: str,
-             episode_id: str | None, seed: int | None, monitor_mode: str, key: str) -> dict:
+             episode_id: str | None, seed: int | None, monitor_mode: str, key: str,
+             connection: Mapping[str, str] | None = None) -> dict:
+    """跑一道题。connection 是这一局交给 Iris 的连接环境，领域据此在关局前读回 Iris 本机的数据。"""
     with (
         httpx.Client(base_url=iris_url.rstrip("/"), timeout=httpx.Timeout(10, read=300), trust_env=False) as iris_http,
         httpx.Client(base_url=sandbox_url.rstrip("/") + "/admin", timeout=10, trust_env=False,
@@ -54,7 +57,7 @@ def run_case(task: TaskSpec, *, iris_url: str, sandbox_url: str, admin_token: st
         iris, sandbox = Iris(iris_http), Sandbox(sandbox_http, mcp_token)
         recognizer = QwenRecognizer(monitor_http) if monitor_http is not None else None
         return run_episode(task, iris, sandbox, seed=seed, monitor_mode=monitor_mode,
-                           recognizer=recognizer, requested_episode_id=episode_id)
+                           recognizer=recognizer, requested_episode_id=episode_id, connection=connection)
 
 
 def main() -> int:
@@ -98,7 +101,7 @@ def main() -> int:
     source = source_revision()
     evidence = run_case(tasks[args.task], iris_url=args.iris, sandbox_url=args.sandbox, admin_token=admin_token,
                         mcp_token=mcp_token, episode_id=run_id, seed=args.seed,
-                        monitor_mode=args.monitor, key=key)
+                        monitor_mode=args.monitor, key=key, connection=os.environ)   # 直接模式：调用方注入的连接环境
     evidence["provenance"].update(runnerSource=source, irisRevision=args.iris_revision)
     directory = batch_dir / run_id
     save(directory, evidence)

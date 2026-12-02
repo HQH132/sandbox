@@ -109,6 +109,10 @@ class RunnerDomain(Protocol):
         """
         ...
 
+    # 可选成员 collect_local(connection, token) -> dict：关局前从 Iris 本机读回本领域的数据
+    # （例如打车的选点、常用地址），放进证据的 local.<领域>。connection 是这一局交给 Iris 的连接环境，
+    # token 是本局令牌。只有工具会改 Iris 本机文件的领域需要实现；没实现的领域证据不变。
+
 
 def task_domains(task) -> list[str]:
     """任务涉及的领域，按声明顺序；没有声明 env.domains 的旧任务只涉及 mcd。"""

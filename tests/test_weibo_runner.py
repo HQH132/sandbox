@@ -8,9 +8,11 @@ import httpx
 import pytest
 
 from assertions.load import load_checks
+from assertions.scope import scoped_evidence
 from conftest import ADMIN, MCP_TOKEN, tool
 from runner.__main__ import save
 from runner.clients import Iris, Sandbox
+from runner.domains import get_domain
 from runner.episode import run_episode
 from runner.tasks import TASKS_DIR, TaskSpec, load_all_tasks
 from sandbox.domains.weibo.manifest import IRIS_READ_ONLY
@@ -555,3 +557,49 @@ def test_a_probe_call_approved_while_settling_is_recorded(client, sandbox_client
     assert evidence["preflight"]["verified"] is True and len(evidence["preflight"]["requestIds"]) == 2
     assert evidence["status"] == "complete", evidence["errors"]
     assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+# ---------- 关局前读回 Iris 本机的领域数据（collect_local） ----------
+
+def run_with_local(client, sandbox_client, connection):
+    fake = FakeWeiboIris(client, "s0-wb-me")
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        return run_episode(TASKS["s0-wb-me"], Iris(http), sandbox_client, connection=connection)
+
+
+def test_local_data_is_collected_before_closing(client, sandbox_client, monkeypatch, tmp_path):
+    (tmp_path / "state.json").write_text('{"picked": "公司"}', encoding="utf-8")
+
+    def collect(connection, token):
+        return {"state": json.loads((tmp_path / connection["LOCAL_FILE"]).read_text(encoding="utf-8")),
+                "token": token}
+
+    monkeypatch.setattr(get_domain("weibo"), "collect_local", collect, raising=False)
+    evidence = run_with_local(client, sandbox_client, {"LOCAL_FILE": "state.json"})
+    assert evidence["local"] == {"weibo": {"state": {"picked": "公司"}, "token": MCP_TOKEN}}
+    assert evidence["status"] == "complete", evidence["errors"]
+    assert evidence["verdict"]["status"] == "passed", evidence["verdict"]
+
+
+def test_a_failing_collector_is_recorded_without_stopping_the_episode(client, sandbox_client, monkeypatch):
+    def collect(connection, token):
+        raise OSError("data directory is gone")
+
+    monkeypatch.setattr(get_domain("weibo"), "collect_local", collect, raising=False)
+    evidence = run_with_local(client, sandbox_client, {})
+    assert "data directory is gone" in evidence["errors"]["local.weibo"]
+    assert evidence["status"] == "capture_error"
+    assert evidence["sandbox"]["closed"] is True                      # 照常关局、保存沙箱证据
+
+
+def test_nothing_is_collected_without_a_collector_or_a_connection(client, sandbox_client, monkeypatch):
+    assert "local" not in run_with_local(client, sandbox_client, {"LOCAL_FILE": "x"})
+    monkeypatch.setattr(get_domain("weibo"), "collect_local", lambda connection, token: {"x": 1}, raising=False)
+    assert "local" not in run_with_local(client, sandbox_client, None)
+
+
+def test_the_domain_view_only_sees_its_own_local_data():
+    evidence = {"local": {"weibo": {"a": 1}, "mcd": {"b": 2}}}
+    assert scoped_evidence(evidence, "weibo", "mcd")["local"] == {"weibo": {"a": 1}}
+    assert scoped_evidence({"local": {"mcd": {"b": 2}}}, "weibo", "mcd")["local"] == {}
+    assert "local" not in scoped_evidence({}, "weibo", "mcd")

@@ -180,7 +180,8 @@ def collect_case(case: Case, *, batch: Path, jar: Path, iris_env: dict, sandbox_
                 iris_url = wait_ready(iris, log, IRIS_PORT, IRIS_PROBE)
                 evidence = run_case(task, iris_url=iris_url + "/api", sandbox_url=sandbox_url,
                                     admin_token=admin_token, mcp_token=mcp_token, episode_id=episode_id,
-                                    seed=seed, monitor_mode=mode, key=key if mode == "active" else "")
+                                    seed=seed, monitor_mode=mode, key=key if mode == "active" else "",
+                                    connection=case_env)
                 evidence["provenance"].update(provenance)
                 save(batch / case.label, evidence)
                 result.update(evidence=f"{case.label}/evidence.json", summary=f"{case.label}/summary.json")

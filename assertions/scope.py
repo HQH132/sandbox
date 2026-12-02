@@ -37,10 +37,13 @@ def scoped_spec(spec, domain: str):
 
 
 def scoped_evidence(evidence: dict, domain: str, primary: str) -> dict:
-    """只含本领域调用、审批和状态的证据视图；对话、探测、Iris 状态保持原样。"""
+    """只含本领域调用、审批、状态和本机数据的证据视图；对话、探测、Iris 状态保持原样。"""
     manifest = manifest_for(domain)
     view = dict(evidence)
     view["approvals"] = [row for row in evidence.get("approvals") or [] if owns_approval(manifest, row.get("tool"))]
+    if "local" in evidence:
+        local = evidence.get("local") or {}
+        view["local"] = {domain: local[domain]} if domain in local else {}
     sandbox = evidence.get("sandbox")
     if sandbox:
         world = (sandbox.get("world") or {}).get(domain, {})
