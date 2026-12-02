@@ -475,3 +475,24 @@ def test_an_explicitly_unfiltered_search_still_passes():
     session = Session()
     statuses = session.call("search_statuses_limited", type=1, q="深圳降温", sort="time")["statuses"]
     assert whole_search_task(session, "发帖的有：" + names(statuses)) is True
+
+
+def comment_layouts(rows) -> dict[str, str]:
+    """同一组评论的几种排版：署名在前、署名在后、表格、引文下一行署名。"""
+    pairs = [(row["user"]["screen_name"], row["text"]) for row in rows]
+    return {
+        "author_first": "\n".join(f"{name}：{text}" for name, text in pairs),
+        "author_last": "\n".join(f"{text}。——{name}" for name, text in pairs),
+        "table": "| 评论内容 | 评论人 |\n|---|---|\n" + "\n".join(f"| {text} | {name} |" for name, text in pairs),
+        "quote_then_signature": "\n".join(f"“{text}”\n——{name}" for name, text in pairs),
+    }
+
+
+@pytest.mark.parametrize("layout", ["author_first", "author_last", "table", "quote_then_signature"])
+def test_comment_layouts_pass_and_swapped_authors_fail(layout):
+    session = Session()
+    rows = wutong_comments(session)["comments"]
+    assert len(rows) == 2
+    swapped = [dict(rows[0], user=rows[1]["user"]), dict(rows[1], user=rows[0]["user"])]
+    assert session.judge("s0-wb-comments", comment_layouts(rows)[layout], "s0.wb.commentsTarget").ok is True
+    assert session.judge("s0-wb-comments", comment_layouts(swapped)[layout], "s0.wb.commentsTarget").ok is False

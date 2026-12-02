@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Split a Weibo reply into single items (a table row, a list item, a signed quote, or a label line followed by its content) before pairing comment authors with contents, so signatures after the text and table layouts pass and swapped authors still fail.
 - Give each Weibo step its own evidence: a call that satisfies several steps belongs to the step started most recently before it, so a read before a post cannot ground the read after it. Written text is compared exactly (whitespace is ignored only for query arguments), and an undeclared filter that narrows a read (`haspic`, `sort=hot`, `filter_by_author`, ...) does not satisfy a step that asks for the whole result.
 - Take the preflight snapshot again after settling the probe's pending approvals, so a probe call approved while settling is part of `requestIds` and a correct task no longer ends as `capture_error`.
 - End a Runner round only after a decision that ends the interaction (a write approved or denied, any request denied, or the approval limit reached); after an approved read, Iris's reply still goes through intent matching, so a clarification question after a Weibo read reaches the scripted user.

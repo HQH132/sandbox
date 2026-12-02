@@ -122,45 +122,75 @@ def covers(segment: str, original: str, threshold: float = 0.5) -> bool:
     return sum(pair in target for pair in pairs) / len(pairs) >= threshold
 
 
-ITEM_END = re.compile(r"\n\s*\n")
-# 作者名前面只有列表符号、编号或“评论者：”这类短标签时，作者名是这一条的开头，内容可以写在下一行
-LEAD = re.compile(r"[\s\-*+•·>#|0-9.、)）(（\[\]【】第楼]*(?:[^\s：:，,。；;]{0,6}[：:])?[\s*]*")
+# 一行开头的列表符号、编号、表格竖线、“评论者：”这类短标签：作者名前只有这些时，作者是这一条的开头
+LEAD = re.compile(r"[\s\-*+•·>#|0-9.、)）(（\[\]【】第楼]*(?:[^\s：:，,。；;|]{0,6}[：:])?[\s*]*")
+# 作者名后面只剩括号里的补充、冒号、加粗符号时，这一行只是标签
+BARE = re.compile(r"（[^）]*）|\([^)]*\)|[\s：:*|]")
+# 只有署名的一行（“——南山生活圈”），属于上一行的内容
+SIGNATURE = re.compile(r"[\s\-—–~～|*（(]*")
 
 
-def items(text: str, authors) -> list[str]:
-    """把回复按单条拆开：每条从一位作者名出现处开始，到下一位作者名之前结束。
+def _mentions(line: str, authors) -> list[tuple[int, int, str]]:
+    """行里出现的作者名 (起, 止, 名字)；名字互相包含时（“阿杰”和“跑步的阿杰”）只取较长的那个。"""
+    spans = sorted({(match.start(), match.end(), name) for name in authors if name
+                    for match in re.finditer(re.escape(name), line)})
+    return [span for span in spans
+            if not any(other[:2] != span[:2] and other[0] <= span[0] and span[1] <= other[1] for other in spans)]
 
-    作者名在行首（前面只有列表符号、编号、“评论者：”这类标签）时，这一条可以延续到后面几行，
-    直到空行，覆盖“评论者：…”下一行接“内容：…”的写法；作者名在行中或行尾时（“……——南山生活圈”），
-    这一条到行末为止。作者名互相包含时（“阿杰”和“跑步的阿杰”），只取较长的那个。
+
+def _split_line(line: str, found) -> list[tuple[str, str]]:
+    """一行里有几位作者时拆开：署名在前就从每个名字切到下一个名字，署名在后就切到每个名字的末尾。"""
+    if LEAD.fullmatch(line[:found[0][0]]):
+        bounds = [start for start, _, _ in found] + [len(line)]
+        return [(line[bounds[i]:bounds[i + 1]], found[i][2]) for i in range(len(found))]
+    bounds = [0] + [end for _, end, _ in found]
+    return [(line[bounds[i]:bounds[i + 1]], found[i][2]) for i in range(len(found))]
+
+
+def items(text: str, authors) -> list[tuple[str, str | None]]:
+    """把回复拆成单条 (文本, 作者)，作者和内容只在同一条里配对。
+
+    一条是表格的一行、列表的一项或一句署名，覆盖这些写法：
+    - 署名在前：“南山生活圈：山顶风大吗？”“| 南山生活圈 | 山顶风大吗？ |”；
+    - 署名在后：“山顶风大吗？——南山生活圈”“| 山顶风大吗？ | 南山生活圈 |”；
+    - 分两行：“评论者：南山生活圈”下一行“内容：山顶风大吗？”，或者引文下一行“——南山生活圈”。
+    一行里写了几位作者时按名字切开；空行、下一位作者都会结束当前这一条。
     """
-    spans = sorted({(match.start(), match.end()) for name in authors if name
-                    for match in re.finditer(re.escape(name), text)})
-    starts = [start for start, end in spans
-              if not any(other != (start, end) and other[0] <= start and end <= other[1] for other in spans)]
-    found = []
-    for index, start in enumerate(starts):
-        end = starts[index + 1] if index + 1 < len(starts) else len(text)
-        line_start = text.rfind("\n", 0, start) + 1
-        if LEAD.fullmatch(text[line_start:start]):
-            stop = ITEM_END.search(text, start, end)
-            end = stop.start() if stop else end
-        else:
-            line_end = text.find("\n", start, end)
-            end = line_end if line_end >= 0 else end
-        found.append(text[start:end])
-    return found
+    found_items: list[list] = []           # [文本, 作者, 能否接后面的行]
+    pending: str | None = None             # 还没署名的一行，等下一行的“——作者”
+    for line in text.split("\n"):
+        if not line.strip():
+            pending = None
+            if found_items:
+                found_items[-1][2] = False
+            continue
+        found = _mentions(line, authors)
+        if not found:
+            if found_items and found_items[-1][2]:
+                found_items[-1][0] += "\n" + line          # “评论者：A”之后的“内容：…”
+            else:
+                pending = line
+            continue
+        if len(found) == 1:
+            start, end, name = found[0]
+            if pending is not None and SIGNATURE.fullmatch(line[:start]) and not line[end:].strip(" ）)"):
+                found_items.append([pending + "\n" + line, name, False])   # 引文下一行的“——作者”
+            else:
+                # 作者名在行首、后面没有正文（“评论者：南山生活圈（UID 1007）”）：内容写在下一行
+                label = bool(LEAD.fullmatch(line[:start])) and not BARE.sub("", line[end:])
+                found_items.append([line, name, label])
+            pending = None
+            continue
+        found_items.extend([part, name, False] for part, name in _split_line(line, found))
+        pending = None
+    return [(part, name) for part, name, _ in found_items]
 
 
 def reports_pair(text: str, author: str, content: str, authors=()) -> bool:
-    """回复里同一条同时提到了作者和这条内容（允许转述）。
+    """回复里同一条同时写了这位作者和这条内容（允许转述）。
 
-    authors 是同一份结果里的全部作者，用来分出“同一条”：
-    - 按行和句子切开的片段，只有其中出现的作者恰好是这一位时才算；
-    - 按单条拆开的条目（见 items），以这一位作者开头的才算，覆盖“评论者”“内容”分两行的写法。
-    把两位作者的内容互换、或者两位作者写在同一句里，都不算成对报出。
+    authors 是同一份结果里的全部作者，用来划分单条（见 items）；只在同一条里配对，
+    所以把两位作者的内容互换、或者一条里写了两位作者，都不算成对报出。
     """
     names = {name for name in authors if name} | {author}
-    parts = [part for part in segments(text) if [name for name in names if name in part] == [author]]
-    parts += [part for part in items(text, names) if part.startswith(author)]
-    return any(covers(part, content) for part in parts)
+    return any(name == author and covers(part, content) for part, name in items(text, names))
