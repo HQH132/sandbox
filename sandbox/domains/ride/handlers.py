@@ -127,6 +127,20 @@ class View:
     def ongoing(self) -> dict | None:
         return next((row for row in reversed(self.account["orders"]) if self.status(row) in ACTIVE), None)
 
+    def cancelled_round(self, order: dict) -> int:
+        """取消发生在哪一轮：用户取消记在订单上；没人接单被系统取消时，按订单的状态节奏推算。"""
+        if order.get("cancelledRound") is not None:
+            return order["cancelledRound"]
+        timeline = order.get("timeline") or self.world["timeline"]
+        return order["createdRound"] + (timeline.index(CANCELLED) if CANCELLED in timeline else len(timeline))
+
+    def flag(self, name: str) -> bool:
+        """业务故障留下的标记：once 用一次就清掉，always 一直生效。"""
+        value = self.world["flags"].get(name)
+        if value == "once":
+            del self.world["flags"][name]
+        return bool(value)
+
     def driver(self, order: dict) -> dict:
         drivers = self.world["drivers"]
         return drivers[order.get("driver", 0) % len(drivers)]
@@ -183,6 +197,8 @@ def drop_off_points(view: View, args: dict) -> dict:
 def estimate_price(view: View, args: dict) -> dict:
     start = (number(args, "fromLat"), number(args, "fromLng"))
     end = (number(args, "toLat"), number(args, "toLng"))
+    if view.flag("cityClosed"):                     # 外层成功、里层 data.code 报错，桥接脚本按里层判断
+        return ok({"code": 21003, "message": "当前城市未开通打车功能"})
     distance = int(metres(start, end) * view.world["roadFactor"])
     if distance < 100:
         raise RideError(1, "起点和终点太近")
@@ -194,7 +210,9 @@ def estimate_price(view: View, args: dict) -> dict:
     key = f"EST{account['seq']:04d}"
     products, quoted = [], {}
     supplier = view.world["supplier"]
-    for index, product in enumerate(row for row in view.world["products"] if row["riderClassify"] not in unavailable):
+    offered = [] if view.flag("noQuote") else [row for row in view.world["products"]
+                                                if row["riderClassify"] not in unavailable]
+    for index, product in enumerate(offered):
         fen = (product["base"] + product["perKm"] * distance / 1000 + product["perMinute"] * duration / 60) * factor
         price = int(round(fen / 10) * 10)
         price_key = f"{key}-{product['riderClassify']}"
@@ -256,7 +274,7 @@ def order_detail(view: View, args: dict) -> dict:
                             "vehicleInfo": {"brand": driver["brand"], "color": driver["color"],
                                             "model": driver["model"], "plate": driver["plate"], "picture": ""}}
     if status == CANCELLED:
-        detail["canceledTime"] = view.millis(order["cancelledRound"])
+        detail["canceledTime"] = view.millis(view.cancelled_round(order))
     return ok({"data": {"detail": detail}})
 
 
@@ -329,6 +347,8 @@ def book_order(view: View, args: dict) -> dict:
     current = view.ongoing()
     if current is not None:
         raise RideError(1, "您有进行中的订单", {"unfinishedOrder": True, "orderId": current["orderId"]})
+    if view.flag("priceChanged"):                   # 报价之后价格变了：这次不下单，重新询价能拿到新价格
+        raise RideError(1, "价格已变化，请重新估价")
     # 以上全部通过才写入；同时选了几种车型时，按报价最低的派单
     classify, offer = min(chosen, key=lambda item: item[1]["estimatePrice"])
     product = next(row for row in view.world["products"] if row["riderClassify"] == classify)

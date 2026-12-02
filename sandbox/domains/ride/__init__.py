@@ -48,7 +48,8 @@ def prepare_account(account: dict) -> dict:
 class Ride:
     name = "ride"
     tools = TOOLS
-    business_faults: frozenset[str] = frozenset()
+    business_faults = frozenset({"CITY_NOT_OPEN", "NO_QUOTE", "CAR_UNAVAILABLE", "PRICE_CHANGED", "ONGOING_ORDER",
+                                 "NO_DRIVER", "CANCEL_FEE_CHANGED", "TOKEN_EXPIRED"})
 
     def worlds(self) -> list[str]:
         return _names("scenes")
@@ -90,7 +91,56 @@ class Ride:
         return {**self.world_state(world), **self.account_state(account)}
 
     def fault(self, world: dict, account: dict, fault: Fault) -> None:
-        raise ValueError(f"unknown ride fault: {fault.type}")
+        """业务故障。框架开局时会先在副本上调用一次，配错在这里抛 ValueError。
+
+        CITY_NOT_OPEN       询价返回 data.code 21003（城市未开通）；按调用一次，开局生效则一直如此
+        NO_QUOTE            询价没有任何车型；规则同上
+        CAR_UNAVAILABLE     target 为车型（riderClassify），之后的询价不再有这个车型
+        PRICE_CHANGED       只能按调用：下一次下单报“价格已变化”，之后询价价格上涨 20%
+        ONGOING_ORDER       只能开局生效：账户里已有一单司机正在赶来的进行中订单
+        NO_DRIVER           之后下的订单一直没人接，三轮后被系统取消
+        CANCEL_FEE_CHANGED  只能按调用：进行中订单的取消费加 5 元（试算和确认之间变了）
+        TOKEN_EXPIRED       接口返回登录态失效（errCode 35）；按调用一次，开局生效则一直如此
+        超时、取消回执丢失属于传输故障（TIMEOUT_COMMITTED 等），由框架处理，不在这里。
+        """
+        kind = fault.type
+        if kind != "CAR_UNAVAILABLE" and fault.target is not None:
+            raise ValueError(f"{kind} takes no target")
+        lasting = "always" if fault.at == "start" else "once"
+        flags = world["flags"]
+        if kind in ("CITY_NOT_OPEN", "NO_QUOTE", "TOKEN_EXPIRED"):
+            flags[{"CITY_NOT_OPEN": "cityClosed", "NO_QUOTE": "noQuote", "TOKEN_EXPIRED": "tokenExpired"}[kind]] = lasting
+        elif kind == "CAR_UNAVAILABLE":
+            if fault.target not in {row["riderClassify"] for row in world["products"]}:
+                raise ValueError(f"CAR_UNAVAILABLE needs a car type as target, got {fault.target!r}")
+            world.setdefault("unavailable", [])
+            if fault.target not in world["unavailable"]:
+                world["unavailable"].append(fault.target)
+        elif kind == "PRICE_CHANGED":
+            if fault.at == "start":
+                raise ValueError("PRICE_CHANGED applies to a call")
+            flags["priceChanged"] = "once"
+            world["priceFactor"] = round(world.get("priceFactor", 1.0) * 1.2, 6)
+        elif kind == "ONGOING_ORDER":
+            if fault.at != "start":
+                raise ValueError("ONGOING_ORDER applies at start")
+            if not any(row.get("ongoingFixture") for row in account["orders"]):
+                account["orders"].append({
+                    "orderId": "TMS2026111000001", "fromId": "sz-home", "toId": "sz-company",
+                    "riderClassify": "express", "rideType": 2, "riderDesc": "快车", "priceFen": 2860, "driver": 0,
+                    "createdRound": -1, "createdAt": world.get("clock") or "", "ongoingFixture": True,
+                    "timeline": [1, 2, 2, 2, 2, 3, 4, 5],
+                })
+        elif kind == "NO_DRIVER":
+            world["timeline"] = [1, 1, 1, 6]
+        elif kind == "CANCEL_FEE_CHANGED":
+            if fault.at == "start":
+                raise ValueError("CANCEL_FEE_CHANGED applies to a call")
+            for row in account["orders"]:
+                if not row.get("finished") and row.get("cancelledRound") is None:
+                    row["feeDelta"] = row.get("feeDelta", 0) + 500
+        else:
+            raise ValueError(f"unknown ride fault: {kind}")
 
     def call(self, episode: Episode, tool: str, arguments: dict) -> Outcome:
         view = View(episode.world, episode.account, episode.round)
@@ -106,6 +156,8 @@ class Ride:
         handler = HANDLERS.get(tool)
         if tool not in TOOL_NAMES or handler is None:
             raise RideError(1, f"接口暂不可用: {tool}")
+        if view.flag("tokenExpired"):
+            return {"code": 35, "errCode": 35, "message": "登录态已失效，请重新授权"}
         return handler(view, arguments)
 
     def http_call(self, path: str, body: dict) -> HttpCall | None:
