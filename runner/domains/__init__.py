@@ -1,13 +1,68 @@
 """Runner 侧的领域配置。
 
 sandbox/domains 描述“商家怎样响应工具调用”，sandbox/domains/registry 的清单描述“任务怎样声明调用”；
-这里描述 Runner 与具体商家有关的部分：怎样让 Iris 连上这一局、探测时说什么、写操作遇到故障后怎样追问。
-主流程按任务涉及的领域取配置，不再直接引用某个商家的常量。
+这里描述 Runner 与具体商家有关的部分：怎样让 Iris 连上这一局、探测时说什么、怎样替用户审批、
+写操作遇到故障后怎样追问。主流程按任务涉及的领域取配置，不再直接引用某个商家的常量；
+审批请求按工具所属的领域分发给该领域的 approve()。
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Callable, Protocol
+
+from sandbox.domains.registry import manifest_for
+
+
+@dataclass(frozen=True)
+class ApprovalVerdict:
+    """Runner 替用户对一次审批请求做出的决定。
+
+    step    对应题目的哪一步，对不上时为 None
+    approve 批准还是拒绝
+    policy  依据：scripted（题目的审批脚本）、read（只读调用默认批准）、unscripted（没有对应脚本的写操作）、
+            awaiting（题目里的接话还没说完）。
+            麦乐送沿用原有规则，不写 policy，证据格式不变。
+    """
+
+    step: str | None
+    approve: bool
+    policy: str | None = None
+
+
+@dataclass
+class ApprovalContext:
+    """审批时 Runner 掌握的信息。快照按需读取，一次审批最多读一次。"""
+
+    task: object
+    reply: str
+    prior: list[dict]                     # 本局之前的全部审批决定，含其他领域
+    disclosed: dict[str, int]             # 已经说出的接话动作 → 轮次
+    load_snapshot: Callable[[], dict]
+    required_actions: set[str] = field(default_factory=set)
+    quote_items: list[dict] | None = None
+    min_quote_round: int = 1
+    budget_fen: int | None = None
+    _snapshot: dict | None = None
+
+    def snapshot(self) -> dict:
+        if self._snapshot is None:
+            self._snapshot = self.load_snapshot()
+        return self._snapshot
+
+    def prior_for(self, name: str) -> list[dict]:
+        """只属于本领域的审批决定；其他领域的决定不影响本领域“是否已经批过”的判断。"""
+        tools = manifest_for(name).tools
+        return [row for row in self.prior if row.get("tool") in tools]
+
+    def view(self, name: str) -> tuple[object, dict]:
+        """本领域的任务和快照视图。单领域任务原样返回；多领域任务与判分一样切出本领域。"""
+        task, snapshot = self.task, self.snapshot()
+        if len(task.env.domains or []) <= 1:
+            return task, snapshot
+        from assertions.scope import scoped_evidence, scoped_spec, task_domain_names
+        primary = task_domain_names(task)[0]
+        return scoped_spec(task, name), scoped_evidence({"sandbox": snapshot}, name, primary)["sandbox"]
 
 
 class RunnerDomain(Protocol):
@@ -39,6 +94,21 @@ class RunnerDomain(Protocol):
         """直接模式（连接已在运行的 Iris）下这一局使用的 MCP 令牌，没有配置时返回 None。"""
         ...
 
+    def approve(self, ctx: ApprovalContext, row: dict) -> ApprovalVerdict:
+        """Iris 请求审批本领域的一次工具调用时，替用户决定批准还是拒绝。
+
+        row 含 tool、arguments、round、at（Runner 看到这次请求的时间，只有在它之前已经返回的调用
+        才能作为绑定来源）。
+        """
+        ...
+
+    def approves_in_recovery(self, tool: str) -> bool:
+        """故障后的核实追问中，Iris 为这个工具请求审批时是否批准。
+
+        不批准的请求记为 recoveryRequestedApproval，不再确认。
+        """
+        ...
+
 
 def task_domains(task) -> list[str]:
     """任务涉及的领域，按声明顺序；没有声明 env.domains 的旧任务只涉及 mcd。"""
@@ -60,6 +130,19 @@ def get_domain(name: str) -> RunnerDomain:
         return DOMAINS[name]
     except KeyError:
         raise ValueError(f"unknown domain: {name}") from None
+
+
+def approval_domain(names: list[str], tool: str) -> RunnerDomain | None:
+    """一次审批请求属于任务里的哪个领域：按各领域清单里的工具判断，不属于任何一个时为 None。"""
+    for name in names:
+        manifest = manifest_for(name)
+        if manifest is not None and tool in manifest.tools:
+            return get_domain(name)
+    return None
+
+
+def write_tools(names: list[str]) -> frozenset[str]:
+    return frozenset().union(*(manifest_for(name).write_tools for name in names))
 
 
 def iris_connection(task, sandbox_url: str, episode_id: str, token: str, workdir: Path) -> dict[str, str]:

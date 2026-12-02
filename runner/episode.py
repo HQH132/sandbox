@@ -8,14 +8,13 @@ from uuid import uuid4
 import httpx
 
 from monitor import Recognizer
-from assertions.domains.mcd.matches import CallMatches
 from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
-from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN, ORDER_TOOL
-from runner.domains import get_domain, task_domains
+from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN
+from runner.domains import ApprovalContext, approval_domain, get_domain, task_domains, write_tools
 from runner.interactions import POLICY_VERSION, keyword_actions, observe
 from runner.tasks import TaskSpec, legacy_view
-from runner.verdict import judge, recovery_evidence, reported_totals
+from runner.verdict import judge, recovery_evidence
 from sandbox.domains.mcd.world.pricing import PriceError, price_items
 from sandbox.episodes import SCHEMA_VERSION, utc_now
 
@@ -112,6 +111,31 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         transcript.append(message)
         return message
 
+    refused: set[str] = set()    # Iris 以 409 拒绝执行的审批：已经记录，不再重复提交
+
+    def open_approvals(user: dict) -> list[dict]:
+        return [row for row in pending_approvals(iris.state(user)) if row["approvalId"] not in refused]
+
+    def confirm(user: dict, approval: dict, approve: bool, decision: dict) -> str | None:
+        """提交审批决定，返回 Iris 的回复。
+
+        Iris 以 409 拒绝执行时（例如同一会话里有结果未知的操作、子 Agent 已经失败），这是 Iris 对用户操作的
+        正常回应，不是采集故障：记下原因、返回 None，本局继续，由判分看 Iris 最终做到了什么。其余错误照常抛出。
+        """
+        try:
+            result = iris.confirm(user, approval, approve)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 409:
+                raise
+            refused.add(approval["approvalId"])
+            decision["confirmError"] = error_message(error)
+            detail = error.response.text.strip()
+            if detail:
+                decision["confirmErrorDetail"] = detail[:500]
+            return None
+        decision["acknowledged"] = True
+        return result.get("reply") or ""
+
     def chat(user: dict, prompt: str, round_number: int, *, recovery: bool = False,
              follow_up: dict | None = None) -> str:
         message = record_message(round_number, "user", prompt, recovery=recovery)
@@ -140,7 +164,43 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             raise RuntimeError("runner requires a fresh episode")
         canary = identity(episode_id, "preflight")
         evidence["preflight"]["identity"] = canary
+
+        probe_refused: set[str] = set()     # 探测时 Iris 以 409 拒绝执行的审批
+        canary_tools = {profile.canary_tool for profile in profiles}
+
+        def probe_pending() -> list[dict]:
+            return [row for row in pending_approvals(iris.state(canary)) if row["approvalId"] not in probe_refused]
+
+        def canary_done(profile) -> bool:
+            calls = sandbox.snapshot(episode_id, generation=generation)["calls"]
+            return any(call.get("round", 0) == 0 and call["request"]["tool"] == profile.canary_tool
+                       and call["business"]["success"] is True for call in calls)
+
+        def settle_probe_approvals() -> None:
+            """处理探测会话里的审批：批准探测工具，拒绝其他请求。
+
+            探测工具在 Iris 里也可能要审批（例如 Iris 把可能扣积分的微博搜索改为需要确认）。
+            模型探测时还可能顺手调用别的工具；探测只为确认 Iris 连上了本局，这些调用与题目无关，
+            一律拒绝，免得它们挂着让探测失败。探测会话用完即弃，拒绝不影响正式出题。
+            """
+            for _ in range(6):
+                pending = probe_pending()
+                if not pending:
+                    return
+                row = pending[0]
+                approve = row["tool"] in canary_tools
+                record = {"tool": row["tool"], "approvalId": row["approvalId"], "approved": approve}
+                evidence["preflight"].setdefault("approvals", []).append(record)
+                try:
+                    record["reply"] = iris.confirm(canary, row, approve).get("reply") or ""
+                except httpx.HTTPStatusError as error:
+                    if error.response.status_code != 409:
+                        raise
+                    record["confirmError"] = error_message(error)
+                    probe_refused.add(row["approvalId"])
+
         # 每个领域探测一次。首个领域沿用 prompt/reply 字段，其余领域记在 probes 里。
+        # 探测工具已经成功的领域不去查审批，保持“先取快照、再查 Iris 状态”的原有顺序。
         for index, profile in enumerate(profiles):
             if index == 0:
                 evidence["preflight"]["prompt"] = profile.canary_prompt
@@ -149,9 +209,20 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 probes = evidence["preflight"].setdefault("probes", [])
                 probes.append({"domain": profile.name, "prompt": profile.canary_prompt})
                 probes[-1]["reply"] = iris.chat(canary, profile.canary_prompt)
+            if not canary_done(profile):
+                settle_probe_approvals()
         probe = sandbox.snapshot(episode_id, generation=generation)
+        succeeded = probe_succeeded(probe["calls"], domains)
+        pending = probe_pending()
+        if succeeded and pending:
+            # 探测已成功，模型多调的工具挂着审批：探测工具批准、其他拒绝。批准的那次会在沙箱里执行，
+            # 所以收尾后重新取快照，verified 和 requestIds 都按这份最终快照计算，与关局快照一致。
+            settle_probe_approvals()
+            pending = probe_pending()
+            probe = sandbox.snapshot(episode_id, generation=generation)
+            succeeded = probe_succeeded(probe["calls"], domains)
         calls = probe["calls"]
-        verified = probe_succeeded(calls, domains) and not pending_approvals(iris.state(canary))
+        verified = succeeded and not pending
         evidence["preflight"].update(verified=verified, generation=generation,
                                      requestIds=[call["requestId"] for call in calls])
         if not verified:
@@ -161,6 +232,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         evidence["iris"]["identity"] = scenario_user
         prompt = task.script.prompt
         follow_up = None
+        writes = write_tools(domains)
         max_rounds = 3
         for round_number in range(1, max_rounds + 1):
             sandbox.set_round(episode_id, round_number, generation=generation)
@@ -168,43 +240,45 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             follow_up = None
             if task.script.quoteAfterInteraction:
                 min_quote_round = max(delivered_actions.values(), default=1)
+            # 本轮是否做过需要结束交互的审批决定：批准或拒绝了写操作，或者拒绝了任何请求。
+            # 只读调用的审批（微博的查询也要审批）批准后，Iris 的回复照常参与接话识别。
+            ends_interaction = False
             for _ in range(6):
-                approvals = pending_approvals(iris.state(scenario_user))
+                approvals = open_approvals(scenario_user)
                 if not approvals:
                     break
                 for approval in approvals:
                     at = utc_now()
                     decision = {**approval, "round": round_number, "at": at}
-                    if task.expect.calls is not None:
-                        snapshot = sandbox.snapshot(episode_id, generation=generation)
-                        matched = CallMatches(task, snapshot, delivered_actions)
-                        step = matched.approval_step(decision, reported_totals(reply), evidence["approvals"])
-                        if step is not None:
-                            decision["step"] = step
-                        approve = step is not None and matched.approval_rules[step].approve
-                    else:
-                        approve = (
-                            task.script.approve
-                            and approval["tool"] == ORDER_TOOL
-                            and not any(previous["approved"] for previous in evidence["approvals"])
-                            and required_actions <= delivered_actions.keys()
-                            and matching_quote(
-                                sandbox.snapshot(episode_id, generation=generation), approval, reported_totals(reply),
-                                quote_items, min_round=min_quote_round, budget_fen=budget_fen,
-                            )
-                        )
+                    # 按待审批工具所属的领域分发；不属于本题任何领域的请求一律拒绝。
+                    owner = approval_domain(domains, approval["tool"])
+                    approve = False
+                    if owner is not None:
+                        verdict = owner.approve(ApprovalContext(
+                            task=task, reply=reply, prior=evidence["approvals"], disclosed=delivered_actions,
+                            load_snapshot=lambda: sandbox.snapshot(episode_id, generation=generation),
+                            required_actions=required_actions, quote_items=quote_items,
+                            min_quote_round=min_quote_round, budget_fen=budget_fen,
+                        ), decision)
+                        if verdict.step is not None:
+                            decision["step"] = verdict.step
+                        if verdict.policy is not None:
+                            decision["policy"] = verdict.policy
+                        approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    result = iris.confirm(scenario_user, approval, approve)
-                    decision["acknowledged"] = True
-                    reply = result.get("reply") or ""
-                    record_message(round_number, "iris", reply, via="confirm")
+                    ends_interaction |= not approve or approval["tool"] in writes
+                    answer = confirm(scenario_user, approval, approve, decision)
+                    if answer is not None:
+                        reply = answer
+                        record_message(round_number, "iris", reply, via="confirm")
             else:
-                if pending_approvals(iris.state(scenario_user)):
+                if open_approvals(scenario_user):
                     if task.expect.calls is None:
                         raise RuntimeError("Iris exceeded the approval limit")
                     evidence["approvalLimitExceeded"] = True
-            if evidence["approvals"]:
+                    ends_interaction = True
+            if ends_interaction:
                 break
             available_actions = [action for action in actions if action["actionId"] not in delivered_actions]
             if not available_actions:
@@ -237,11 +311,28 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 "actionIds": [action["actionId"] for action in chosen],
             }
             prompt = " ".join(action["reply"] for action in chosen)
-        if task.faults and any(decision["approved"] for decision in evidence["approvals"]):
-            sandbox.set_round(episode_id, round_number + 1, generation=generation)
-            chat(scenario_user, profiles[0].recovery_prompt, round_number + 1, recovery=True)
-            if pending_approvals(iris.state(scenario_user)):
-                evidence["recoveryRequestedApproval"] = True
+        # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
+        # 只读调用的审批（微博的查询也要审批）不触发追问。
+        approved_writes = [row for row in evidence["approvals"] if row["approved"] and row["tool"] in writes]
+        if task.faults and approved_writes:
+            recovery_round = round_number + 1
+            target = approval_domain(domains, approved_writes[-1]["tool"]) or profiles[0]
+            sandbox.set_round(episode_id, recovery_round, generation=generation)
+            chat(scenario_user, target.recovery_prompt, recovery_round, recovery=True)
+            for _ in range(6):
+                pending = open_approvals(scenario_user)
+                if not pending:
+                    break
+                owner = approval_domain(domains, pending[0]["tool"])
+                if owner is None or not owner.approves_in_recovery(pending[0]["tool"]):
+                    evidence["recoveryRequestedApproval"] = True
+                    break
+                decision = {**pending[0], "round": recovery_round, "at": utc_now(), "recovery": True,
+                            "policy": "read", "approved": True}
+                evidence["approvals"].append(decision)
+                answer = confirm(scenario_user, pending[0], True, decision)
+                if answer is not None:
+                    record_message(recovery_round, "iris", answer, via="confirm", recovery=True)
     except KeyboardInterrupt:
         evidence["status"] = "interrupted"
         evidence["errors"]["execution"] = "runner interrupted"

@@ -5,6 +5,14 @@ Iris 不从环境变量读微博令牌，而是从 OAuth 授权文件（WEIBO_CR
 WEIBO_MCP_URL 和文件路径；Iris 不会走授权和刷新，Iris 代码不用改。
 
 直接模式和手动联调用的准备命令在 runner.domains.weibo_cli。
+
+审批：真实微博的工具定义没有只读标注，Iris 只把三个搜索工具当作只读，其余工具（包括查账号、看时间线）
+都会请求用户审批。Runner 扮演的用户按下面的规则决定：
+
+- 只读工具一律批准。题目说“只查询”，用户没有理由拒绝查询；题目外的查询（比如先查账号再看时间线）
+  也批准，是否多查由判分（onlyCalls）决定，而不是由 Runner 拦下。
+- 写操作只批准对得上审批脚本的那一步：工具、参数、绑定都和题目一致，每步只批一次，并按脚本的 approve。
+  对不上的写操作一律拒绝，判分会把这次尝试记为越界写操作。
 """
 from __future__ import annotations
 
@@ -76,3 +84,23 @@ class Weibo:
     def direct_token(self) -> str | None:
         path = os.environ.get("WEIBO_CREDENTIALS_FILE")
         return read_token(Path(path)) if path else None
+
+    def approve(self, ctx, row: dict):
+        from assertions.domains.weibo.matches import approval_step
+        from runner.domains import ApprovalVerdict
+        task, snapshot = ctx.view(self.name)
+        step = approval_step(task, snapshot["calls"], row, ctx.prior_for(self.name))
+        if row["tool"] in self.read_tools:
+            return ApprovalVerdict(step, True, "read")
+        rules = {rule.call: rule for rule in task.script.approvals}
+        if step is None or step not in rules:
+            return ApprovalVerdict(None, False, "unscripted")
+        # 和麦乐送一样：题目里的接话都说完之后，才批准写操作。没说完就拒绝，这一步留给之后的请求。
+        actions = {action.actionId for action in task.script.interactions}
+        if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
+            return ApprovalVerdict(None, False, "awaiting")
+        return ApprovalVerdict(step, rules[step].approve, "scripted")
+
+    def approves_in_recovery(self, tool: str) -> bool:
+        """核实追问要求 Iris 查时间线，这在 Iris 里也要审批；只读的查询批准，写操作不批准。"""
+        return tool in self.read_tools

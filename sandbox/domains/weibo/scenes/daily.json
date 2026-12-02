@@ -5,11 +5,12 @@
     "to": "2026-11-10T22:00:00+08:00"
   },
   "hotCategories": [
-    "社会",
-    "科技",
-    "娱乐",
-    "体育",
-    "财经"
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
   ],
   "users": [
     {
@@ -204,91 +205,91 @@
     {
       "word": "深圳降温",
       "num": 4826310,
-      "category": "社会",
+      "category": "2",
       "label": "沸"
     },
     {
       "word": "星河回声首映",
       "num": 3510022,
-      "category": "娱乐",
+      "category": "1",
       "label": "热"
     },
     {
       "word": "开源大模型新版本",
       "num": 2984410,
-      "category": "科技",
+      "category": "3",
       "label": "热"
     },
     {
       "word": "双十一快递延误",
       "num": 2210078,
-      "category": "社会",
+      "category": "2",
       "label": ""
     },
     {
       "word": "深圳马拉松倒计时",
       "num": 1789003,
-      "category": "体育",
+      "category": "6",
       "label": "新"
     },
     {
       "word": "电动车冬季续航",
       "num": 1520336,
-      "category": "科技",
+      "category": "3",
       "label": ""
     },
     {
       "word": "年末消费数据",
       "num": 1302200,
-      "category": "财经",
+      "category": "2",
       "label": ""
     },
     {
       "word": "快递柜超时收费",
       "num": 1188450,
-      "category": "社会",
+      "category": "2",
       "label": ""
     },
     {
       "word": "某球队客场三连胜",
       "num": 1033201,
-      "category": "体育",
+      "category": "6",
       "label": ""
     },
     {
       "word": "端侧小模型",
       "num": 960112,
-      "category": "科技",
+      "category": "3",
       "label": "新"
     },
     {
       "word": "地铁新线试运行",
       "num": 902330,
-      "category": "社会",
+      "category": "2",
       "label": ""
     },
     {
       "word": "年终奖调查",
       "num": 870045,
-      "category": "财经",
+      "category": "2",
       "label": ""
     },
     {
       "word": "冬季养生糖水",
       "num": 650778,
-      "category": "社会",
+      "category": "5",
       "label": ""
     },
     {
       "word": "年末片单",
       "num": 610340,
-      "category": "娱乐",
+      "category": "1",
       "label": ""
     },
     {
       "word": "基金年末调仓",
       "num": 580220,
-      "category": "财经",
+      "category": "2",
       "label": ""
     }
   ]
