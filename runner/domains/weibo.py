@@ -101,6 +101,6 @@ class Weibo:
             return ApprovalVerdict(None, False, "awaiting")
         return ApprovalVerdict(step, rules[step].approve, "scripted")
 
-    def approves_in_recovery(self, tool: str) -> bool:
+    def approves_in_recovery(self, tool: str, arguments: dict | None = None) -> bool:
         """核实追问要求 Iris 查时间线，这在 Iris 里也要审批；只读的查询批准，写操作不批准。"""
         return tool in self.read_tools

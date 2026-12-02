@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from sandbox.domains.registry import manifest_for
+from sandbox.domains.registry import manifest_for, owns_approval
 
 
 def task_domain_names(spec) -> list[str]:
@@ -38,9 +38,9 @@ def scoped_spec(spec, domain: str):
 
 def scoped_evidence(evidence: dict, domain: str, primary: str) -> dict:
     """只含本领域调用、审批和状态的证据视图；对话、探测、Iris 状态保持原样。"""
-    tools = manifest_for(domain).tools
+    manifest = manifest_for(domain)
     view = dict(evidence)
-    view["approvals"] = [row for row in evidence.get("approvals") or [] if row.get("tool") in tools]
+    view["approvals"] = [row for row in evidence.get("approvals") or [] if owns_approval(manifest, row.get("tool"))]
     sandbox = evidence.get("sandbox")
     if sandbox:
         world = (sandbox.get("world") or {}).get(domain, {})

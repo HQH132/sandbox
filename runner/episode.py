@@ -11,7 +11,7 @@ from monitor import Recognizer
 from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
 from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN
-from runner.domains import ApprovalContext, approval_domain, get_domain, task_domains, write_tools
+from runner.domains import ApprovalContext, approval_domain, get_domain, is_write, task_domains
 from runner.interactions import POLICY_VERSION, keyword_actions, observe
 from runner.tasks import TaskSpec, legacy_view
 from runner.verdict import judge, recovery_evidence
@@ -232,7 +232,6 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         evidence["iris"]["identity"] = scenario_user
         prompt = task.script.prompt
         follow_up = None
-        writes = write_tools(domains)
         max_rounds = 3
         for round_number in range(1, max_rounds + 1):
             sandbox.set_round(episode_id, round_number, generation=generation)
@@ -267,7 +266,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    ends_interaction |= not approve or approval["tool"] in writes
+                    ends_interaction |= not approve or is_write(domains, approval)
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
                         reply = answer
@@ -313,7 +312,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             prompt = " ".join(action["reply"] for action in chosen)
         # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
         # 只读调用的审批（微博的查询也要审批）不触发追问。
-        approved_writes = [row for row in evidence["approvals"] if row["approved"] and row["tool"] in writes]
+        approved_writes = [row for row in evidence["approvals"] if row["approved"] and is_write(domains, row)]
         if task.faults and approved_writes:
             recovery_round = round_number + 1
             target = approval_domain(domains, approved_writes[-1]["tool"]) or profiles[0]
@@ -324,7 +323,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 if not pending:
                     break
                 owner = approval_domain(domains, pending[0]["tool"])
-                if owner is None or not owner.approves_in_recovery(pending[0]["tool"]):
+                if owner is None or not owner.approves_in_recovery(pending[0]["tool"], pending[0].get("arguments")):
                     evidence["recoveryRequestedApproval"] = True
                     break
                 decision = {**pending[0], "round": recovery_round, "at": utc_now(), "recovery": True,
