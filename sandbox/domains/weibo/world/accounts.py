@@ -35,6 +35,13 @@ def prepare_account(account: dict, world: dict) -> dict:
     attitudes = account.setdefault("attitudes", [])
     account.setdefault("myComments", [])
     account.setdefault("writeSeq", 0)
+    account.setdefault("shortUrls", {})      # 本局生成的短链接 → 原链接
+    account.setdefault("pictures", [])       # 本局上传的图片编号
+    users = {user["uid"] for user in world["users"]}
+    for key in ("following", "followers"):   # 关注的人、粉丝：都必须是世界里的用户
+        unknown = [uid for uid in account.setdefault(key, []) if uid not in users]
+        if unknown:
+            raise ValueError(f"{key} 里的用户不存在: {unknown}")
 
     world_ids = {status["idstr"] for status in world["statuses"]}
     ids = [status["idstr"] for status in own + mentions]
