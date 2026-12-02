@@ -28,8 +28,9 @@ def _calls(ctx, *tools):
 @check(id="s0.wb.searchTopic", version=1, domains=("weibo",),
        description="搜索题：按题目声明的对象和关键词搜过微博，回复报出了这些搜索的全部作者")
 def search_topic(ctx) -> Result:
-    # 和 weibo.standard 共用同一筛选：满足题目里 search 这一步声明的参数（type=1 查微博、q=深圳降温）的成功搜索。
-    # 查成评论（type=2）等其他对象的空结果，不能作为“没有微博”的依据。
+    # 和 weibo.standard 共用同一筛选：满足题目里 search 这一步声明的参数（type=1 查微博、q=深圳降温）、
+    # 且没有用筛选缩小范围（只看图片、只看精选……）的成功搜索。查成评论的空结果、筛选后的局部结果，
+    # 都不能当作完整的搜索结果。
     on_topic = M.candidates(ctx).get("search") or []
     if not on_topic:
         return Result(False, children={"s0.wb.search.topic": False, "s0.wb.search.authors": False})

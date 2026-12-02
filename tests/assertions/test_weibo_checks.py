@@ -426,3 +426,52 @@ def test_an_executed_extra_repost_does_not_satisfy_the_comment_step():
     account = session.episode.accounts["weibo"]          # 明确允许转发时，两项写入都能从最终状态核对
     assert any(row["text"] == "风景真好" for row in account["myComments"])
     assert any(row.get("retweeted_id") == WUTONG for row in account["statuses"])
+
+
+# ---- 第四轮审查：两步不共用依据、正文逐字比较、筛选后的局部结果、署名在后与表格 ----
+
+def read_post_read_task() -> TaskSpec:
+    """发布前后各读一次时间线，回复要依据发布后的那次。"""
+    return TaskSpec.model_validate({
+        "taskId": "x-read-post-read", "env": {"clock": "2026-11-10 12:00:00",
+                                              "domains": [{"name": "weibo", "scene": "daily", "account": "alice"}]},
+        "script": {"prompt": "x", "approvals": [{"call": "post"}]},
+        "expect": {"calls": [{"id": "before", "tool": "statuses_user_timeline_biz"},
+                             {"id": "post", "tool": "statuses_update", "args": {"status": "沙箱测试：今天天气不错"}},
+                             {"id": "after", "tool": "statuses_user_timeline_biz"}],
+                   "reply": {"fromCalls": ["after"]}},
+    })
+
+
+def test_a_read_before_the_post_cannot_ground_the_read_after_it():
+    session = Session()
+    old = session.call("statuses_user_timeline_biz", count=1)["statuses"][0]["text"]
+    session.call("statuses_update", status="沙箱测试：今天天气不错")
+    new = session.call("statuses_user_timeline_biz", count=1)["statuses"][0]["text"]
+    assert old != new
+    assert C.reply_grounded(session.context(read_post_read_task(), "最新一条是：" + old)).ok is False
+    assert C.reply_grounded(session.context(read_post_read_task(), "最新一条是：" + new)).ok is True
+
+
+def test_written_text_must_match_exactly():
+    session = Session()
+    row = {"tool": "statuses_update", "at": utc_now(), "arguments": {"status": "沙箱测试：今天天气不错"}}
+    spaced = dict(row, arguments={"status": "沙箱测试：今天 天气不错"})
+    assert M.approval_step(read_post_read_task(), session.calls, row, []) == "post"
+    assert M.approval_step(read_post_read_task(), session.calls, spaced, []) is None
+
+
+def test_a_filtered_search_is_not_the_whole_result():
+    session = Session()
+    assert session.call("search_statuses_limited", type=1, q="深圳降温", haspic=1)["statuses"] == []
+    assert whole_search_task(session, "没有找到相关的微博。") is False
+
+    session = Session()
+    featured = session.call("search_statuses_limited", type=1, q="深圳降温", sort="hot")["statuses"]
+    assert whole_search_task(session, "发帖的有：" + names(featured)) is False
+
+
+def test_an_explicitly_unfiltered_search_still_passes():
+    session = Session()
+    statuses = session.call("search_statuses_limited", type=1, q="深圳降温", sort="time")["statuses"]
+    assert whole_search_task(session, "发帖的有：" + names(statuses)) is True
