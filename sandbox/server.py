@@ -29,7 +29,8 @@ from starlette.routing import Mount, Route
 from sandbox.config import load_local_env
 from sandbox.domains.mcd import McDelivery
 from sandbox.domains.weibo import Weibo
-from sandbox.episodes import Domain, DomainConfig, EpisodeConflict, EpisodeStore, Fault, HTTP_FAULTS
+from sandbox.episodes import (Domain, DomainConfig, EpisodeConflict, EpisodeStore, Fault, HTTP_FAULTS,
+                              speaks_http)
 
 log = logging.getLogger(__name__)
 
@@ -82,8 +83,9 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
         scope = server.request_context.request.scope
         episode = scope["sandbox.episode"]
         name = scope.get("sandbox.domain")
-        entries = (episode.domains[name].tools if name is not None
-                   else [tool for domain in episode.domains.values() for tool in domain.tools])
+        domains = [episode.domains[name]] if name is not None else list(episode.domains.values())
+        # HTTP 领域只走 /http 入口，它的工具不出现在 MCP 的工具列表里
+        entries = [tool for domain in domains if not speaks_http(domain) for tool in domain.tools]
         return [types.Tool.model_validate(tool) for tool in entries]
 
     @server.call_tool(validate_input=False)
@@ -92,7 +94,8 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
         scope = context.request.scope
         episode = scope["sandbox.episode"]
         endpoint = scope.get("sandbox.domain")
-        if endpoint is not None and episode.tool_domains.get(name) != endpoint:
+        owner = episode.tool_domains.get(name)
+        if (endpoint is not None and owner != endpoint) or (owner is not None and speaks_http(episode.domains[owner])):
             return types.CallToolResult(content=[types.TextContent(
                 type="text", text="Tool is not available on this endpoint",
             )], isError=True)
@@ -217,6 +220,53 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
                     episode.finish(event, status, b"".join(parts).decode("utf-8") if parts else None, state)
                 if admitted:
                     episode.in_flight -= 1
+
+    async def http_endpoint(request: Request) -> Response:
+        """HTTP 领域的入口：POST /http/{局号}/{领域}/{代次}/{接口路径}。
+
+        与 MCP 入口共用局、令牌、故障和调用记录：领域把路径和请求体翻译成一次工具调用，
+        之后和 MCP 一样经过 Episode.invoke()；业务结果原样作为响应体返回。
+        """
+        params = request.path_params
+        episode_id, name, generation = params["episode_id"], params["domain"], params["generation"]
+        domain = registry.get(name)
+        if not re.fullmatch(r"[0-9a-f]{32}", episode_id) or domain is None or not speaks_http(domain):
+            return JSONResponse({"error": "not found"}, status_code=404)
+        try:
+            body = json.loads(await request.body() or b"{}")
+        except ValueError:
+            return JSONResponse({"error": "invalid json"}, status_code=400)
+        call = domain.http_call("/" + params["path"], body) if isinstance(body, dict) else None
+        if call is None:
+            return JSONResponse({"error": "not found"}, status_code=404)
+        admitted_at = monotonic_ns()
+        episode = store.admit(call.token, (episode_id, generation))
+        if episode is None:
+            return JSONResponse({"error": "no active episode for token"}, status_code=401)
+        try:
+            if name not in episode.domains or episode.tool_domains.get(call.tool) != name:
+                return JSONResponse({"error": "unknown domain or tool"}, status_code=404)
+            try:
+                event, fault = episode.invoke(call.tool, call.arguments, body.get("seqId"), None,
+                                              admitted_at=admitted_at)
+            except EpisodeConflict as error:
+                return JSONResponse({"error": str(error)}, status_code=409)
+            if fault is not None:
+                await anyio.sleep(fault.delaySeconds)
+                status, text = HTTP_FAULTS[fault.type], None
+            else:
+                text = event["business"].get("text")
+                status = 200 if text is not None else 500
+            if await request.is_disconnected():          # 客户端已超时断开：记下来，不再回包
+                episode.finish(event, status, text, "disconnected")
+                return Response(status_code=status)
+            episode.finish(event, status, text, "emitted")
+            if text is None:
+                return Response(status_code=status)
+            return Response(text, status_code=status, media_type="application/json")
+        finally:
+            with episode.lock:
+                episode.in_flight -= 1
 
     def admin_authenticated(request: Request) -> bool:
         return compare_digest(bearer(request.headers).encode(), admin_token.encode())
@@ -349,6 +399,7 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
             Route("/admin/episodes", open_episode, methods=["GET", "POST"]),
             Route("/admin/episodes/{episode_id}", episode_action, methods=["DELETE"]),
             Route("/admin/episodes/{episode_id}/{action}", episode_action, methods=["GET", "POST"]),
+            Route("/http/{episode_id}/{domain}/{generation:int}/{path:path}", http_endpoint, methods=["POST"]),
             Mount("/", app=mcp_endpoint),
         ],
         lifespan=lifespan,
