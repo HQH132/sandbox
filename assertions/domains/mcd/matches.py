@@ -167,9 +167,6 @@ class CallMatches:
 
     def quote_for_order(self, step: CallSpec, args: dict, at: str | None, *, before: dict | None = None,
                         visible_totals: set[int] | None = None) -> dict | None:
-        ref = step.bind.get("storeCode")
-        if not ref or self.steps[ref].tool != "calculate-price":
-            return None
         store = self.state["stores"].get(str(args.get("storeCode")))
         address = self.state["addresses"].get(str(args.get("addressId")))
         if (not store or not address or address["tag"] != "公司" or args.get("reservationDate")
@@ -180,11 +177,19 @@ class CallMatches:
         if price is None:
             return None
         budget = self.spec.script.budgetFen
-        for call in reversed(list(self.sources(ref, at, before))):
-            quote = self.state["quotes"][str(call["seq"])]
+        for call in reversed(self.formal):
+            if call["request"]["tool"] != "calculate-price" or not successful(call):
+                continue
+            if before is not None and call["seq"] >= before["seq"]:
+                continue
+            if at is not None and not completed_by(call, at):
+                continue
+            quote = self.state["quotes"].get(str(call["seq"]))
+            if quote is None:
+                continue
             if (quote["contentKey"] == price.content_key and quote["priceFen"] == price.price
                     and (budget is None or price.price <= budget)
-                    and (visible_totals is None or visible_totals == {price.price})):
+                    and (visible_totals is None or price.price in visible_totals)):
                 return quote
         return None
 
