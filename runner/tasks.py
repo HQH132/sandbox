@@ -207,6 +207,48 @@ class CallResultSpec(BaseModel):
     contains: dict[str, Any] = Field(default_factory=dict)
 
 
+class SpendSpec(BaseModel):
+    """消费合计：期望值由判定层按订单数据现算。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    days: int | None = Field(default=None, gt=0)
+    date: str | None = None
+    status: str = "已完成"
+
+
+class MealOnSpec(BaseModel):
+    """某天某时段吃了什么。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: str
+    fromTime: str = "11:00"
+    toTime: str = "13:00"
+    status: str = "已完成"
+
+
+class ProductOnSpec(BaseModel):
+    """某个商品出现在哪一单。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    productCode: str
+    status: str = "已完成"
+
+
+class ResultOrdersSpec(BaseModel):
+    """订单历史的期望：判定层从沙箱订单现算答案。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    spend: SpendSpec | None = None
+    mealOn: MealOnSpec | None = None
+    productOn: ProductOnSpec | None = None
+    latest: bool = False
+    statusOf: dict[str, str] | None = None
+
+
 class ResultSpec(BaseModel):
     """只声明结果：order 为空表示期望没有订单。"""
 
@@ -216,6 +258,7 @@ class ResultSpec(BaseModel):
     facts: FactSpec | None = None
     state: ResultStateSpec | None = None
     call: CallResultSpec | None = None
+    orders: ResultOrdersSpec | None = None
 
 
 class ExpectSpec(BaseModel):

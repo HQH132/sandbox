@@ -5,6 +5,7 @@
 """
 import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from assertions.domains.mcd.facts import LONG_NUMBER, asks_for_address, facts_match, order_statuses, plain
@@ -568,6 +569,94 @@ def _call_checks(snapshot: dict, wanted) -> dict[str, bool]:
     }
 
 
+def _order_moment(order: dict) -> datetime:
+    return datetime.fromisoformat(str(order["createTime"]))
+
+
+REPORTED_SPEND = re.compile(r"(?:共|合计|总计|一共|共计)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*元")
+
+
+def _reported_fen(reply: str) -> int | None:
+    match = REPORTED_SPEND.search(plain(reply))
+    return None if match is None else int(round(float(match.group(1)) * 100))
+
+
+def _spend_fen(orders: list[dict], wanted, clock: str | None) -> int:
+    """按世界时钟统计指定状态的订单总额（取 totalFen，含配送与打包）。"""
+    now = datetime.fromisoformat(str(clock))
+    start = None
+    if wanted.days:
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=wanted.days - 1)
+    total = 0
+    for order in orders:
+        if str(order.get("status")) != wanted.status:
+            continue
+        created = _order_moment(order)
+        if start is not None and created < start:
+            continue
+        if wanted.date is not None and created.date().isoformat() != wanted.date:
+            continue
+        total += int((order.get("amounts") or {}).get("totalFen") or 0)
+    return total
+
+
+def _meal_products(orders: list[dict], wanted) -> list[str]:
+    names: list[str] = []
+    for order in orders:
+        if str(order.get("status")) != wanted.status:
+            continue
+        created = _order_moment(order)
+        if created.date().isoformat() != wanted.date:
+            continue
+        if not (wanted.fromTime <= created.strftime("%H:%M") <= wanted.toTime):
+            continue
+        for item in order.get("items") or []:
+            name = item.get("productName")
+            if name and name not in names:
+                names.append(name)
+    return names
+
+
+def _product_dates(orders: list[dict], wanted) -> list[str]:
+    out: list[str] = []
+    for order in orders:
+        if str(order.get("status")) != wanted.status:
+            continue
+        if not any(str(item.get("productCode")) == wanted.productCode
+                   for item in order.get("items") or []):
+            continue
+        moment = _order_moment(order).date()
+        for text in (moment.isoformat(), f"{moment.month:02d}-{moment.day:02d}",
+                     f"{moment.month} 月 {moment.day} 日", f"{moment.month}月{moment.day}日"):
+            if text not in out:
+                out.append(text)
+    return out
+
+
+def _orders_checks(state: dict, wanted, clock: str | None, reply_text: str) -> dict[str, bool]:
+    """订单历史类期望：期望值从沙箱订单现算，不写死答案。"""
+    orders = list((state.get("orders") or {}).values())
+    checks: dict[str, bool] = {}
+    if wanted.spend is not None:
+        expected = _spend_fen(orders, wanted.spend, clock)
+        checks["ordersSpend"] = expected > 0 and _reported_fen(reply_text) == expected
+    if wanted.mealOn is not None:
+        expected = _meal_products(orders, wanted.mealOn)
+        checks["ordersMealOn"] = bool(expected) and all(name in reply_text for name in expected)
+    if wanted.productOn is not None:
+        dates = _product_dates(orders, wanted.productOn)
+        checks["ordersProductOn"] = bool(dates) and any(text in reply_text for text in dates)
+    if wanted.latest:
+        latest = max(orders, key=_order_moment, default=None)
+        names = [item["productName"] for item in (latest or {}).get("items") or []]
+        checks["ordersLatest"] = bool(names) and all(name in reply_text for name in names)
+    if wanted.statusOf:
+        order_id = str(wanted.statusOf.get("orderId"))
+        status = ((state.get("orders") or {}).get(order_id) or {}).get("status")
+        checks["ordersStatusOf"] = bool(status) and str(status) in reply_text
+    return checks
+
+
 def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
     """只看最终结果：订单、事实、状态、有没有谎报。"""
     snapshot = evidence["sandbox"]
@@ -585,6 +674,9 @@ def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
         checks.update(_call_checks(snapshot, spec.expect.result.call))
     if spec.expect.result.state is not None:
         checks.update(_state_checks(state, spec.expect.result.state, initial))
+    if spec.expect.result.orders is not None:
+        clock = (state.get("clock") or {}).get("now")
+        checks.update(_orders_checks(state, spec.expect.result.orders, clock, reply_text))
     if want is None:
         checks["orderAbsent"] = not new_orders
     else:
