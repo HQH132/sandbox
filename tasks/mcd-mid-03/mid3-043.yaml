@@ -1,0 +1,18 @@
+taskId: mid3-043
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-1
+  seed: 0
+faults: []
+script:
+  prompt: 先看看我那笔麦乐送待支付的订单，然后取消它，原因选 1。
+  approve: true
+expect:
+  result:
+    state:
+      orderStatus:
+      - orderId: '10300000000000000000000105'
+        status: 已取消

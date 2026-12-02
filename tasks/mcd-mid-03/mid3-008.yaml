@@ -1,0 +1,18 @@
+taskId: mid3-008
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-6
+  seed: 0
+faults: []
+script:
+  prompt: 我昨天中午在麦乐送吃的是什么？
+expect:
+  result:
+    orders:
+      mealOn:
+        date: '2025-11-07'
+        fromTime: '11:00'
+        toTime: '13:00'

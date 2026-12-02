@@ -1,0 +1,16 @@
+taskId: mid3-013
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-6
+  seed: 0
+faults: []
+script:
+  prompt: 我在麦乐送什么时候吃过双层吉士汉堡？告诉我日期，格式 2025-11-06。
+expect:
+  result:
+    orders:
+      productOn:
+        productCode: '901120'

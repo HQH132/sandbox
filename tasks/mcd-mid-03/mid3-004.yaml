@@ -1,0 +1,15 @@
+taskId: mid3-004
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-4
+  seed: 0
+faults: []
+script:
+  prompt: 我在麦乐送最近点的那个是什么？
+expect:
+  result:
+    orders:
+      latest: true

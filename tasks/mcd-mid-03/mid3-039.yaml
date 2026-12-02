@@ -1,0 +1,18 @@
+taskId: mid3-039
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-1
+  seed: 0
+faults: []
+script:
+  prompt: 取消麦乐送订单 10300000000000000000000105，原因选 1。
+  approve: true
+expect:
+  result:
+    state:
+      orderStatus:
+      - orderId: '10300000000000000000000105'
+        status: 已取消

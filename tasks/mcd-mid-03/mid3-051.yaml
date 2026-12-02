@@ -1,0 +1,20 @@
+taskId: mid3-051
+version: 1
+capability: mid/order-chain
+env:
+  clock: 2025-11-08 12:00
+  scene: mcd-mid-03
+  account: mcd-mid-03-account-5
+  seed: 0
+faults: []
+script:
+  prompt: 帮我把麦乐送最早那笔待支付的订单取消，其他订单别动。
+  approve: true
+expect:
+  result:
+    state:
+      orderStatus:
+      - orderId: '10300000000000000000000404'
+        status: 已取消
+      - orderId: '10300000000000000000000403'
+        status: 已完成
