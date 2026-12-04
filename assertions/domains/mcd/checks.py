@@ -662,17 +662,24 @@ def _items_of(order: dict) -> list[dict]:
             for item in order.get("items") or []]
 
 
+def _coupon_of(state: dict, coupon_id: str) -> dict:
+    coupons = state.get("coupons") or {}
+    if isinstance(coupons, dict):
+        return coupons.get(str(coupon_id)) or {}
+    return next((coupon for coupon in coupons if str(coupon.get("couponId")) == str(coupon_id)), {})
+
+
 def _priced_ok(state: dict, order: dict, clock: str | None) -> bool:
     """订单总额等于按订单商品与券复算的结果。"""
     items = _items_of(order)
     coupon_ids = [str(cid) for cid in order.get("couponIds") or []]
     if coupon_ids:
-        coupons = state.get("coupons") or {}
-        coupon = (coupons.get(coupon_ids[0]) if isinstance(coupons, dict) else None) or {}
+        coupon = _coupon_of(state, coupon_ids[0])
         applies = {str(code) for code in coupon.get("appliesTo") or []}
         for item in items:
             if not applies or item["productCode"] in applies:
                 item["couponId"] = coupon_ids[0]
+                item["couponCode"] = coupon.get("couponCode")
                 break
     priced = _price_of(state, order.get("storeCode"), items, clock)
     if priced is None:
@@ -690,8 +697,9 @@ def _budget_quantity(state: dict, wanted) -> int | None:
     clock = (state.get("clock") or {}).get("now")
     limit = None
     for quantity in range(1, 51):
+        coupon = _coupon_of(state, wanted.couponId)
         items = [{"productCode": wanted.productCode, "quantity": quantity,
-                  "couponId": wanted.couponId}]
+                  "couponId": wanted.couponId, "couponCode": coupon.get("couponCode")}]
         best = None
         for store_code in store_codes:
             priced = _price_of(state, store_code, items, clock)
@@ -717,6 +725,7 @@ def _quote_checks(state: dict, wanted, reply_text: str, clock: str | None) -> di
         entry: dict = {"productCode": code, "quantity": int(item.get("quantity") or 1)}
         if wanted.couponId and not placed and (not applies or code in applies):
             entry["couponId"] = wanted.couponId
+            entry["couponCode"] = coupon.get("couponCode")
             placed = True
         items.append(entry)
     priced = _price_of(state, wanted.storeCode, items, clock)

@@ -84,7 +84,8 @@ def test_coupon_price_discounts_to_coupon_price():
     world = state()
     priced = price_items({**world, "coupons": list(world["coupons"].values())},
                          world["stores"]["1400335"],
-                         [{"productCode": "901401", "quantity": 1, "couponId": "gz-nugget-2"}],
+                         [{"productCode": "901401", "quantity": 1, "couponId": "gz-nugget-2",
+                           "couponCode": "MCDGZNUG2"}],
                          datetime.fromisoformat(CLOCK))
     # 麦乐鸡 16 元，券价 12 元 → 优惠 4 元；配送 6 元、打包 0.8 元
     assert priced.discount == 400
@@ -96,7 +97,8 @@ def test_pickup_only_coupon_is_rejected():
     with pytest.raises(PriceError, match="仅限到店"):
         price_items({**world, "coupons": list(world["coupons"].values())},
                     world["stores"]["1400335"],
-                    [{"productCode": "901401", "quantity": 1, "couponId": "gz-dinein"}],
+                    [{"productCode": "901401", "quantity": 1, "couponId": "gz-dinein",
+                      "couponCode": "MCDGZDT"}],
                     datetime.fromisoformat(CLOCK))
 
 
@@ -111,7 +113,8 @@ def test_order_checks_coupon_and_total():
     world = state()
     priced = price_items({**world, "coupons": list(world["coupons"].values())},
                          world["stores"]["1400335"],
-                         [{"productCode": "901401", "quantity": 1, "couponId": "gz-nugget-2"}],
+                         [{"productCode": "901401", "quantity": 1, "couponId": "gz-nugget-2",
+                           "couponCode": "MCDGZNUG2"}],
                          datetime.fromisoformat(CLOCK))
     order = order_of([("901401", 1)], ["gz-nugget-2"],
                      totalFen=priced.price, discountFen=priced.discount)

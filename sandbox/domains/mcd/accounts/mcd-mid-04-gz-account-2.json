@@ -15,6 +15,7 @@
     {
       "couponId": "gz-nugget-1",
       "couponCode": "MCDGZNUG1",
+      "promotionId": "900100001",
       "title": "麦乐鸡立减券",
       "appliesTo": [
         "901401"
@@ -27,6 +28,7 @@
     {
       "couponId": "gz-nugget-2",
       "couponCode": "MCDGZNUG2",
+      "promotionId": "900100002",
       "title": "麦乐鸡超值券",
       "appliesTo": [
         "901401"
@@ -39,6 +41,7 @@
     {
       "couponId": "gz-cola",
       "couponCode": "MCDGZCOLA",
+      "promotionId": "900100003",
       "title": "可乐立减券",
       "appliesTo": [
         "903050"
@@ -51,6 +54,7 @@
     {
       "couponId": "gz-burger",
       "couponCode": "MCDGZBURG",
+      "promotionId": "900100004",
       "title": "双层吉士券",
       "appliesTo": [
         "901120"
@@ -63,6 +67,7 @@
     {
       "couponId": "gz-pie",
       "couponCode": "MCDGZPIE",
+      "promotionId": "900100005",
       "title": "香芋派立减券",
       "appliesTo": [
         "904106"
@@ -75,6 +80,7 @@
     {
       "couponId": "gz-ice",
       "couponCode": "MCDGZICE",
+      "promotionId": "900100006",
       "title": "麦旋风立减券",
       "appliesTo": [
         "902373"
@@ -87,6 +93,7 @@
     {
       "couponId": "gz-dinein",
       "couponCode": "MCDGZDT",
+      "promotionId": "900100007",
       "title": "到店专用麦乐鸡券",
       "appliesTo": [
         "901401"
@@ -102,6 +109,7 @@
     {
       "couponId": "gz-breakfast",
       "couponCode": "MCDGZAM",
+      "promotionId": "900100008",
       "title": "早餐麦乐鸡券",
       "appliesTo": [
         "901401"

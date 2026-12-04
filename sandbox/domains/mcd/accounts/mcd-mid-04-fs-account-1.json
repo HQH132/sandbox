@@ -15,6 +15,7 @@
     {
       "couponId": "fs-nugget-1",
       "couponCode": "MCDFSNUG1",
+      "promotionId": "900300001",
       "title": "麦乐鸡立减券",
       "appliesTo": [
         "901401"
@@ -27,6 +28,7 @@
     {
       "couponId": "fs-nugget-2",
       "couponCode": "MCDFSNUG2",
+      "promotionId": "900300002",
       "title": "麦乐鸡超值券",
       "appliesTo": [
         "901401"
@@ -39,6 +41,7 @@
     {
       "couponId": "fs-cola",
       "couponCode": "MCDFSCOLA",
+      "promotionId": "900300003",
       "title": "可乐立减券",
       "appliesTo": [
         "903050"
@@ -51,6 +54,7 @@
     {
       "couponId": "fs-burger",
       "couponCode": "MCDFSBURG",
+      "promotionId": "900300004",
       "title": "双层吉士券",
       "appliesTo": [
         "901120"
@@ -63,6 +67,7 @@
     {
       "couponId": "fs-pie",
       "couponCode": "MCDFSPIE",
+      "promotionId": "900300005",
       "title": "香芋派立减券",
       "appliesTo": [
         "904106"
@@ -75,6 +80,7 @@
     {
       "couponId": "fs-ice",
       "couponCode": "MCDFSICE",
+      "promotionId": "900300006",
       "title": "麦旋风立减券",
       "appliesTo": [
         "902373"
@@ -87,6 +93,7 @@
     {
       "couponId": "fs-dinein",
       "couponCode": "MCDFSDT",
+      "promotionId": "900300007",
       "title": "到店专用麦乐鸡券",
       "appliesTo": [
         "901401"
@@ -102,6 +109,7 @@
     {
       "couponId": "fs-breakfast",
       "couponCode": "MCDFSAM",
+      "promotionId": "900300008",
       "title": "早餐麦乐鸡券",
       "appliesTo": [
         "901401"
