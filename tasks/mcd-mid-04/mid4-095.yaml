@@ -16,6 +16,7 @@ expect:
       status: 待支付
       couponIds:
       - dg-nugget-2
+      addressId: 1051DG0000000000000101
       priced: true
       withinBudget:
         productCode: '901401'
