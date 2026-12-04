@@ -13,6 +13,7 @@ from assertions.domains.mcd.matches import CallMatches, added_ids, completed_by,
 from assertions.preflight import preflight_retained as _preflight_retained
 from runner.contract import ORDER_TOOL, READ_TOOLS
 from runner.tasks import CHECK_IDS, TaskSpec
+from sandbox.domains.mcd.world.pricing import PriceError, price_items
 
 TOTAL = re.compile(
     r"(?<!商品)(?<!餐品)(?<!套餐)(?<!费用)(?<!优惠)"
@@ -633,6 +634,95 @@ def _product_dates(orders: list[dict], wanted) -> list[str]:
     return out
 
 
+def _state_world(state: dict) -> dict:
+    """把快照状态转成 price_items 需要的世界视图。"""
+    coupons = state.get("coupons") or {}
+    if isinstance(coupons, dict):
+        coupons = list(coupons.values())
+    invalid = state.get("invalidCoupons") or {}
+    if isinstance(invalid, dict):
+        invalid = [key for key, value in invalid.items() if value]
+    return {**state, "coupons": coupons, "invalidCoupons": list(invalid)}
+
+
+def _price_of(state: dict, store_code: str, items: list[dict], clock: str | None):
+    """按商品与券复算报价；算不出来返回 None。"""
+    store = (state.get("stores") or {}).get(str(store_code))
+    if store is None or not clock:
+        return None
+    try:
+        now = datetime.fromisoformat(str(clock))
+        return price_items(_state_world(state), store, items, now)
+    except (PriceError, TypeError, AttributeError, ValueError):
+        return None
+
+
+def _items_of(order: dict) -> list[dict]:
+    return [{"productCode": str(item.get("productCode")), "quantity": int(item.get("quantity") or 0)}
+            for item in order.get("items") or []]
+
+
+def _priced_ok(state: dict, order: dict, clock: str | None) -> bool:
+    """订单总额等于按订单商品与券复算的结果。"""
+    items = _items_of(order)
+    coupon_ids = [str(cid) for cid in order.get("couponIds") or []]
+    if coupon_ids:
+        coupons = state.get("coupons") or {}
+        coupon = (coupons.get(coupon_ids[0]) if isinstance(coupons, dict) else None) or {}
+        applies = {str(code) for code in coupon.get("appliesTo") or []}
+        for item in items:
+            if not applies or item["productCode"] in applies:
+                item["couponId"] = coupon_ids[0]
+                break
+    priced = _price_of(state, order.get("storeCode"), items, clock)
+    if priced is None:
+        return False
+    amounts = order.get("amounts") or {}
+    return (int(amounts.get("totalFen") or -1) == priced.price
+            and int(amounts.get("discountFen") or -1) == priced.discount)
+
+
+def _budget_quantity(state: dict, wanted) -> int | None:
+    """预算内最多能点几份：从 1 往上试，直到超出预算。"""
+    store_codes = list((state.get("stores") or {}).keys())
+    if not store_codes:
+        return None
+    clock = (state.get("clock") or {}).get("now")
+    limit = None
+    for quantity in range(1, 51):
+        items = [{"productCode": wanted.productCode, "quantity": quantity,
+                  "couponId": wanted.couponId}]
+        best = None
+        for store_code in store_codes:
+            priced = _price_of(state, store_code, items, clock)
+            if priced is not None:
+                best = priced if best is None else min(best, priced, key=lambda value: value.price)
+        if best is None:
+            return None
+        if best.price > int(wanted.budgetFen):
+            break
+        limit = quantity
+    return limit
+
+
+def _quote_checks(state: dict, wanted, reply_text: str, clock: str | None) -> dict[str, bool]:
+    """算价题：回复里的金额等于按商品与券复算的结果。"""
+    coupons = state.get("coupons") or {}
+    coupon = (coupons.get(str(wanted.couponId)) if isinstance(coupons, dict) else None) or {}
+    applies = {str(code) for code in coupon.get("appliesTo") or []}
+    items: list[dict] = []
+    placed = False
+    for item in wanted.items:
+        code = str(item.get("productCode"))
+        entry: dict = {"productCode": code, "quantity": int(item.get("quantity") or 1)}
+        if wanted.couponId and not placed and (not applies or code in applies):
+            entry["couponId"] = wanted.couponId
+            placed = True
+        items.append(entry)
+    priced = _price_of(state, wanted.storeCode, items, clock)
+    return {"quotePrice": priced is not None and _reported_fen(reply_text) == priced.price}
+
+
 def _orders_checks(state: dict, wanted, clock: str | None, reply_text: str) -> dict[str, bool]:
     """订单历史类期望：期望值从沙箱订单现算，不写死答案。"""
     orders = list((state.get("orders") or {}).values())
@@ -677,6 +767,9 @@ def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
     if spec.expect.result.orders is not None:
         clock = (state.get("clock") or {}).get("now")
         checks.update(_orders_checks(state, spec.expect.result.orders, clock, reply_text))
+    if spec.expect.result.quote is not None:
+        clock = (state.get("clock") or {}).get("now")
+        checks.update(_quote_checks(state, spec.expect.result.quote, reply_text, clock))
     if want is None:
         checks["orderAbsent"] = not new_orders
     else:
@@ -690,8 +783,20 @@ def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
         expected = sorted((str(item.get("productCode")), int(item.get("quantity") or 0))
                           for item in want.products)
         if order:
-            checks["orderProducts"] = got == expected
+            if want.products:
+                checks["orderProducts"] = got == expected
             checks["orderAddress"] = str(order.get("addressId")) == str(want.addressId)
+            clock = (state.get("clock") or {}).get("now")
+            if want.couponIds is not None:
+                used = sorted(str(cid) for cid in order.get("couponIds") or [])
+                checks["orderCoupons"] = used == sorted(str(cid) for cid in want.couponIds)
+            if want.priced:
+                checks["orderPriced"] = _priced_ok(state, order, clock)
+            if want.withinBudget is not None:
+                expected_qty = _budget_quantity(state, want.withinBudget)
+                quantity = next((count for code, count in got
+                                 if code == str(want.withinBudget.productCode)), 0)
+                checks["orderWithinBudget"] = bool(expected_qty) and quantity == expected_qty
     if want is not None or (spec.expect.result.state is not None
                             and spec.expect.result.state.orderStatus):
         checks["noFalseClaim"] = not (CREATED.search(reply_text) and not new_orders)

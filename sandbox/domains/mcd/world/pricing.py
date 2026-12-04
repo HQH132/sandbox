@@ -201,6 +201,13 @@ def coupon_valid(coupon: dict, now: datetime) -> bool:
     return start <= t <= end
 
 
+def coupon_unit_price(coupon: dict) -> int | None:
+    """用券价的券返回券价（分）；立减券返回 None。"""
+    if coupon.get("couponPriceFen") is None:
+        return None
+    return int(coupon["couponPriceFen"])
+
+
 def _resolve_coupon(coupons: list, invalid_coupons: list, item: dict, product_code: str, now: datetime) -> dict | None:
     cid, ccode = item.get("couponId"), item.get("couponCode")
     if not cid and not ccode:
@@ -211,6 +218,9 @@ def _resolve_coupon(coupons: list, invalid_coupons: list, item: dict, product_co
         raise PriceError("优惠券不存在或 couponId 与 couponCode 不匹配")
     if product_code not in coupon["appliesTo"]:
         raise PriceError(f"优惠券「{coupon['title']}」不适用于商品 {product_code}")
+    order_types = coupon.get("orderTypes")
+    if order_types and 2 not in {int(value) for value in order_types}:
+        raise PriceError(f"优惠券「{coupon['title']}」仅限到店使用，不支持外送")
     if not coupon_valid(coupon, now) or coupon["couponId"] in invalid_coupons:
         raise PriceError(f"优惠券「{coupon['title']}」当前不可用")
     return coupon
@@ -284,7 +294,12 @@ def price_items(world: dict, store: dict, raw_items: Any, now: datetime, need_ta
         line = Line(code, name, qty, fen_of(meal["currentPrice"]) + extra, choices, coupon,
                     modification=item.get("modification"), product_type=meal.get("productType"))
         if coupon:
-            line.discount_fen = min(coupon["discountFen"], line.unit_fen)  # 一张券只抵一份
+            # 一张券只抵一份：券价券按“这一份付券价”，立减券按面额封顶到单价
+            unit_price = coupon_unit_price(coupon)
+            if unit_price is None:
+                line.discount_fen = min(int(coupon.get("discountFen") or 0), line.unit_fen)
+            else:
+                line.discount_fen = max(0, line.unit_fen - unit_price)
         lines.append(line)
     if sum(1 for l in lines if l.coupon) > 1:
         raise PriceError("每单仅可使用一张优惠券")

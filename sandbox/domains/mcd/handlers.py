@@ -156,6 +156,9 @@ def query_store_coupons(ep: Episode, args: dict) -> Result:
     for c in ep.account.get("coupons", []):
         if not coupon_valid(c, now) or c["couponId"] in ep.account.get("invalidCoupons", []):
             continue
+        order_types = c.get("orderTypes")
+        if order_types and 2 not in {int(value) for value in order_types}:
+            continue  # 只列外送可用的券
         products = [{"productCode": p, "productName": meals[p]["name"]} for p in c["appliesTo"]
                     if p in meals and W.meal_available(menu, p, now)]
         if products:
@@ -177,8 +180,11 @@ def query_my_coupons(ep: Episode, args: dict) -> Result:
     day = ep.world["clock"][:10]
     lines = ["# 您的优惠券列表", f"共 {len(coupons)} 张可用优惠券"]
     for c in coupons:
+        price = c.get("couponPriceFen")
+        discount = (f"¥{yuan(int(price))} (用券价格)" if price is not None
+                    else f"立减¥{yuan(int(c.get('discountFen') or 0))}")
         lines += [f"## {c['title']}",
-                  f"- **优惠**: 立减¥{yuan(c['discountFen'])}",
+                  f"- **优惠**: {discount}",
                   f"- **有效期**: {day} {c['validFrom']}-{day} {c['validTo']}",
                   "- **领取时间**: 今日收到",
                   "- **标签**: 外送专用"]

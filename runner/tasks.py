@@ -166,6 +166,26 @@ class ChecksSpec(BaseModel):
     optional: list[str] = Field(default_factory=list)
 
 
+class BudgetSpec(BaseModel):
+    """预算约束：在 budgetFen 内最多能点几份 productCode。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    productCode: str
+    budgetFen: int = Field(gt=0)
+    couponId: str | None = None
+
+
+class QuoteSpec(BaseModel):
+    """算价期望：判定层按商品与券复算金额。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    storeCode: str
+    items: list[dict[str, Any]]
+    couponId: str | None = None
+
+
 class ResultOrderSpec(BaseModel):
     """期望的订单结果。"""
 
@@ -174,6 +194,9 @@ class ResultOrderSpec(BaseModel):
     status: str = "待支付"
     products: list[dict[str, Any]] = Field(default_factory=list)
     addressId: str | None = None
+    couponIds: list[str] | None = None
+    priced: bool = False
+    withinBudget: BudgetSpec | None = None
 
 
 class FactSpec(BaseModel):
@@ -259,6 +282,7 @@ class ResultSpec(BaseModel):
     state: ResultStateSpec | None = None
     call: CallResultSpec | None = None
     orders: ResultOrdersSpec | None = None
+    quote: QuoteSpec | None = None
 
 
 class ExpectSpec(BaseModel):
