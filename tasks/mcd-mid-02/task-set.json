@@ -1,12 +1,10 @@
 {
   "taskSetId": "mcd-mid-02",
-  "count": 60,
-  "accounts": [
-    "mcd-mid-02-account-1",
-    "mcd-mid-02-account-2",
-    "mcd-mid-02-account-3",
-    "mcd-mid-02-account-4",
-    "mcd-mid-02-account-5",
-    "mcd-mid-02-account-6"
+  "count": 200,
+  "cities": [
+    "广州",
+    "深圳",
+    "佛山",
+    "东莞"
   ]
 }
