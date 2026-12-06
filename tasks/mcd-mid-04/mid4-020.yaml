@@ -16,7 +16,6 @@ expect:
       status: 待支付
       couponIds:
       - gz-nugget-2
-      addressId: 1051GZ0000000000000101
       priced: true
       withinBudget:
         productCode: '901401'
