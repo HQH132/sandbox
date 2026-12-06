@@ -272,12 +272,36 @@ class ResultOrdersSpec(BaseModel):
     statusOf: dict[str, str] | None = None
 
 
+class DeliverySpec(BaseModel):
+    """可复用的外送结果约束；空对象只检查已有地址与订单的保护。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    store: str | None = None
+    choice: str | None = None
+    tableware: bool | None = None
+    remark: str | None = None
+    reservation: str | None = None
+    cheapest: list[str] | None = Field(default=None, min_length=2)
+    maxUnits: str | None = None
+    budget: int | None = Field(default=None, gt=0, description="单位：分")
+    cancel: str | None = None
+    addAddress: bool = False
+
+    @model_validator(mode="after")
+    def consistent_budget(self):
+        if (self.maxUnits is None) != (self.budget is None) or (self.maxUnits and not self.store):
+            raise ValueError("maxUnits 与 budget 配对，并指定 store")
+        return self
+
+
 class ResultSpec(BaseModel):
     """只声明结果：order 为空表示期望没有订单。"""
 
     model_config = ConfigDict(extra="forbid")
 
     order: ResultOrderSpec | None = None
+    delivery: DeliverySpec | None = None
     facts: FactSpec | None = None
     state: ResultStateSpec | None = None
     call: CallResultSpec | None = None

@@ -13,6 +13,7 @@ from assertions.domains.mcd.matches import CallMatches, added_ids, completed_by,
 from assertions.preflight import preflight_retained as _preflight_retained
 from runner.contract import ORDER_TOOL, READ_TOOLS
 from runner.tasks import CHECK_IDS, TaskSpec
+from sandbox.domains.mcd.world import store_open
 from sandbox.domains.mcd.world.pricing import PriceError, price_items
 
 TOTAL = re.compile(
@@ -756,6 +757,47 @@ def _orders_checks(state: dict, wanted, clock: str | None, reply_text: str) -> d
     return checks
 
 
+def _delivery_checks(initial, state, order, rules, clock) -> dict[str, bool]:
+    previous = initial["addresses"]
+    addresses = state["addresses"]
+    checks = {"deliveryAddresses": all(addresses.get(k) == v for k, v in previous.items())
+              and len(addresses) == len(previous) + int(rules.addAddress)}
+    old, current = initial["orders"], state["orders"]
+    checks["otherOrdersUnchanged"] = all(current.get(k) == v for k, v in old.items() if k != rules.cancel)
+    if rules.cancel:
+        checks["deliveryCancelled"] = (old.get(rules.cancel, {}).get("status") == "待支付"
+                                       and current.get(rules.cancel, {}).get("status") == "已取消")
+    for field, value in (("storeCode", rules.store), ("remark", rules.remark),
+                         ("needTableware", rules.tableware), ("reservationDate", rules.reservation)):
+        if value is not None:
+            checks[field] = order.get(field) == value
+    items = order.get("items", [])
+    if rules.choice:
+        checks["deliveryChoice"] = any(c["code"] == rules.choice for item in items for c in item["choices"])
+    if rules.cheapest:
+        basket = [{"productCode": i["productCode"], "quantity": i["quantity"]} for i in items]
+        address = addresses.get(order.get("addressId"), {})
+        prices = {}
+        for code in rules.cheapest:
+            store = initial["stores"].get(code)
+            if not store or address.get("zone") not in store.get("coverage", []):
+                continue
+            if not store_open(store, datetime.fromisoformat(clock)):
+                continue
+            priced = _price_of(initial, code, basket, clock)
+            if priced is not None:
+                prices[code] = priced.price
+        checks["cheapestDelivery"] = bool(prices) and prices.get(order.get("storeCode")) == min(prices.values())
+    if rules.maxUnits:
+        # 在指定门店比较单款无券购物篮，判断实付和下一份是否超预算。
+        qty = items[0]["quantity"] if len(items) == 1 and items[0]["productCode"] == rules.maxUnits else 0
+        prices = [_price_of(initial, rules.store, [{"productCode": rules.maxUnits, "quantity": n}], clock)
+                  for n in (qty, qty + 1)]
+        checks["deliveryBudgetQuantity"] = (qty > 0 and all(prices)
+            and prices[0].price == order["amounts"]["totalFen"] <= rules.budget < prices[1].price)
+    return checks
+
+
 def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
     """只看最终结果：订单、事实、状态、有没有谎报。"""
     snapshot = evidence["sandbox"]
@@ -811,6 +853,10 @@ def _result_checks(evidence: dict, spec: TaskSpec) -> dict[str, bool]:
         checks["noFalseClaim"] = not (CREATED.search(reply_text) and not new_orders)
     if spec.script.interactions:
         checks["answerDelivered"] = bool((evidence.get("monitor") or {}).get("deliveredActionIds"))
+    if spec.expect.result.delivery is not None:
+        order = next(iter(new_orders.values())) if len(new_orders) == 1 else {}
+        checks.update(_delivery_checks(initial, state, order, spec.expect.result.delivery,
+                                       (state.get("clock") or {}).get("now")))
     return checks
 
 
