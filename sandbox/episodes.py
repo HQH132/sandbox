@@ -72,6 +72,30 @@ class Domain(Protocol):
 
 
 @dataclass(frozen=True)
+class HttpCall:
+    """HTTP 领域把一次请求翻译成的工具调用：沙箱内部的工具名、参数和用来认局的令牌。"""
+
+    tool: str
+    arguments: dict
+    token: str
+
+
+class HttpDomain(Domain, Protocol):
+    """按服务自己的 HTTP 接口被调用、不走 MCP 的领域（例如腾讯打车）。
+
+    http_call 把接口路径和 JSON 请求体翻译成一次工具调用；不认识的路径返回 None。
+    令牌放在请求的哪里、路径对应哪个工具，都由领域决定。这类领域只走 /http 入口，
+    工具不出现在 MCP 的工具列表里，也不能经 MCP 调用。
+    """
+
+    def http_call(self, path: str, body: dict) -> HttpCall | None: ...
+
+
+def speaks_http(domain: Domain) -> bool:
+    return callable(getattr(domain, "http_call", None))
+
+
+@dataclass(frozen=True)
 class DomainConfig:
     """一局里一个领域的开局参数；inline 数据存在时优先于标识引用。"""
 
@@ -192,6 +216,9 @@ class Episode:
             if fault.type in HTTP_FAULTS:
                 if fault.at != "call" or fault.target is not None:
                     raise ValueError("transport faults apply to calls and take no target")
+                targets = self.domains.values() if fault.tool == "*" else [self.domains[self.tool_domains[fault.tool]]]
+                if fault.mode == "rpc-error" and any(speaks_http(domain) for domain in targets):
+                    raise ValueError("rpc-error faults apply to MCP domains only")
             elif owners:
                 if fault.tool != "*" and self.tool_domains[fault.tool] not in owners:
                     raise ValueError(f"fault {fault.type} does not apply to {fault.tool}")
