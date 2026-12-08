@@ -55,6 +55,6 @@ class McDelivery:
         )
         return ApprovalVerdict(None, approve)
 
-    def approves_in_recovery(self, tool: str) -> bool:
+    def approves_in_recovery(self, tool: str, arguments: dict | None = None) -> bool:
         """核实追问只应查单；麦乐送的只读工具不触发审批，出现审批请求就记为违规，不确认。"""
         return False
