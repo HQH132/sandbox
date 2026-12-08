@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
 
-from sandbox.domains.registry import manifest_for
+from sandbox.domains.registry import manifest_for, owns_approval, writes
 
 
 @dataclass(frozen=True)
@@ -102,12 +102,16 @@ class RunnerDomain(Protocol):
         """
         ...
 
-    def approves_in_recovery(self, tool: str) -> bool:
+    def approves_in_recovery(self, tool: str, arguments: dict | None = None) -> bool:
         """故障后的核实追问中，Iris 为这个工具请求审批时是否批准。
 
         不批准的请求记为 recoveryRequestedApproval，不再确认。
         """
         ...
+
+    # 可选成员 collect_local(connection, token) -> dict：关局前从 Iris 本机读回本领域的数据
+    # （例如打车的选点、常用地址），放进证据的 local.<领域>。connection 是这一局交给 Iris 的连接环境，
+    # token 是本局令牌。只有工具会改 Iris 本机文件的领域需要实现；没实现的领域证据不变。
 
 
 def task_domains(task) -> list[str]:
@@ -133,12 +137,21 @@ def get_domain(name: str) -> RunnerDomain:
 
 
 def approval_domain(names: list[str], tool: str) -> RunnerDomain | None:
-    """一次审批请求属于任务里的哪个领域：按各领域清单里的工具判断，不属于任何一个时为 None。"""
+    """一次审批请求属于任务里的哪个领域：按各领域清单里的工具（含 Iris 那边的工具名）判断，不属于任何一个时为 None。"""
     for name in names:
         manifest = manifest_for(name)
-        if manifest is not None and tool in manifest.tools:
+        if manifest is not None and owns_approval(manifest, tool):
             return get_domain(name)
     return None
+
+
+def is_write(names: list[str], row: dict) -> bool:
+    """一条审批是不是写操作。Iris 工具名（如 tencent_ride）按参数里的 command 判断。"""
+    for name in names:
+        manifest = manifest_for(name)
+        if manifest is not None and owns_approval(manifest, row.get("tool")):
+            return writes(manifest, row.get("tool"), row.get("arguments"))
+    return False
 
 
 def write_tools(names: list[str]) -> frozenset[str]:

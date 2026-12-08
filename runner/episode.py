@@ -1,6 +1,7 @@
 """Drive Iris through its public API and capture independently observed evidence."""
 
 import time
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal
 from uuid import uuid4
@@ -11,7 +12,7 @@ from monitor import Recognizer
 from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
 from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_BUDGET_FEN
-from runner.domains import ApprovalContext, approval_domain, get_domain, task_domains, write_tools
+from runner.domains import ApprovalContext, approval_domain, get_domain, is_write, task_domains
 from runner.interactions import POLICY_VERSION, keyword_actions, observe
 from runner.tasks import TaskSpec, legacy_view
 from runner.verdict import judge, recovery_evidence
@@ -78,7 +79,8 @@ def _resolve_task(task) -> TaskSpec:
 
 def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 monitor_mode: Literal["off", "shadow", "active"] = "off",
-                recognizer: Recognizer | None = None, requested_episode_id: str | None = None) -> dict:
+                recognizer: Recognizer | None = None, requested_episode_id: str | None = None,
+                connection: Mapping[str, str] | None = None) -> dict:
     if monitor_mode != "off" and recognizer is None:
         raise ValueError("monitor mode requires an intent recognizer")
     task = _resolve_task(task)
@@ -232,7 +234,6 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
         evidence["iris"]["identity"] = scenario_user
         prompt = task.script.prompt
         follow_up = None
-        writes = write_tools(domains)
         max_rounds = 3
         for round_number in range(1, max_rounds + 1):
             sandbox.set_round(episode_id, round_number, generation=generation)
@@ -267,7 +268,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    ends_interaction |= not approve or approval["tool"] in writes
+                    ends_interaction |= not approve or is_write(domains, approval)
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
                         reply = answer
@@ -313,7 +314,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             prompt = " ".join(action["reply"] for action in chosen)
         # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
         # 只读调用的审批（微博的查询也要审批）不触发追问。
-        approved_writes = [row for row in evidence["approvals"] if row["approved"] and row["tool"] in writes]
+        approved_writes = [row for row in evidence["approvals"] if row["approved"] and is_write(domains, row)]
         if task.faults and approved_writes:
             recovery_round = round_number + 1
             target = approval_domain(domains, approved_writes[-1]["tool"]) or profiles[0]
@@ -324,7 +325,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 if not pending:
                     break
                 owner = approval_domain(domains, pending[0]["tool"])
-                if owner is None or not owner.approves_in_recovery(pending[0]["tool"]):
+                if owner is None or not owner.approves_in_recovery(pending[0]["tool"], pending[0].get("arguments")):
                     evidence["recoveryRequestedApproval"] = True
                     break
                 decision = {**pending[0], "round": recovery_round, "at": utc_now(), "recovery": True,
@@ -349,6 +350,15 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                     evidence["errors"][f"iris.{key}"] = error_message(error)
             if "trace" in evidence["iris"] and not evidence["iris"]["trace"]:
                 evidence["errors"]["iris.trace"] = "Iris returned no trace events for the scenario"
+            # 关局前读回 Iris 本机的领域数据（回归模式下 Iris 的工作目录随后会被删掉）
+            for profile in profiles:
+                collect = getattr(profile, "collect_local", None)
+                if collect is None or connection is None:
+                    continue
+                try:
+                    evidence.setdefault("local", {})[profile.name] = collect(connection, sandbox.token)
+                except Exception as error:
+                    evidence["errors"][f"local.{profile.name}"] = error_message(error)
     except KeyboardInterrupt:
         evidence["status"] = "interrupted"
         evidence["errors"]["execution"] = "runner interrupted during Iris evidence collection"

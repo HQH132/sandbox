@@ -4,6 +4,9 @@
 
 ### Added
 
+- Let a Runner domain implement `collect_local(connection, token)` to read back data Iris keeps on its own machine before the episode closes; the result is saved as `local.<domain>` in the evidence and appears in that domain's view. The regression runner passes each case's connection environment and the direct runner passes its own environment.
+- Let a domain manifest declare `IRIS_TOOLS` and `IRIS_WRITE_COMMANDS` for tools that Iris names differently from the sandbox (such as `tencent_ride` with a `command` argument); approval dispatch, the write check that triggers the recovery question, and the per-domain evidence view use them. `approves_in_recovery()` also receives the arguments.
+- Add an HTTP entry `POST /http/{episode}/{domain}/{generation}/{path}` for domains that are called through their own HTTP interfaces instead of MCP. Such a domain implements `http_call(path, body)` to turn a request into a tool call and its token; the call goes through `Episode.invoke()` like an MCP call, so faults, call records, and snapshots work unchanged. Its tools stay off the MCP endpoint, and `rpc-error` faults are refused for it.
 - Add a synthetic McDelivery MCP service with 13 tools for delivery, pricing, and orders.
 - Manage isolated episodes, inject business and transport faults, and export state snapshots and call traces.
 - Run scripted Iris scenarios and save dialogue, approvals, and sandbox evidence.
