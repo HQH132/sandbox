@@ -1,6 +1,7 @@
 """Drive Iris through its public API and capture independently observed evidence."""
 
 import time
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal
 from uuid import uuid4
@@ -78,7 +79,8 @@ def _resolve_task(task) -> TaskSpec:
 
 def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                 monitor_mode: Literal["off", "shadow", "active"] = "off",
-                recognizer: Recognizer | None = None, requested_episode_id: str | None = None) -> dict:
+                recognizer: Recognizer | None = None, requested_episode_id: str | None = None,
+                connection: Mapping[str, str] | None = None) -> dict:
     if monitor_mode != "off" and recognizer is None:
         raise ValueError("monitor mode requires an intent recognizer")
     task = _resolve_task(task)
@@ -348,6 +350,15 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                     evidence["errors"][f"iris.{key}"] = error_message(error)
             if "trace" in evidence["iris"] and not evidence["iris"]["trace"]:
                 evidence["errors"]["iris.trace"] = "Iris returned no trace events for the scenario"
+            # 关局前读回 Iris 本机的领域数据（回归模式下 Iris 的工作目录随后会被删掉）
+            for profile in profiles:
+                collect = getattr(profile, "collect_local", None)
+                if collect is None or connection is None:
+                    continue
+                try:
+                    evidence.setdefault("local", {})[profile.name] = collect(connection, sandbox.token)
+                except Exception as error:
+                    evidence["errors"][f"local.{profile.name}"] = error_message(error)
     except KeyboardInterrupt:
         evidence["status"] = "interrupted"
         evidence["errors"]["execution"] = "runner interrupted during Iris evidence collection"
