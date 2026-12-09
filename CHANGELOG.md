@@ -37,6 +37,7 @@
 
 ### Changed
 
+- Document how Iris connects to the Tencent Ride sandbox in the README: the HTTP entry, the copied skills directory, `IRIS_SKILLS_SOURCE`, the local account files, approval of `tencent_ride` writes, and the first ride task set.
 - Split Weibo step matching (`assertions/domains/weibo/matches.py`) and reply facts (`facts.py`) out of `checks.py`, following the McDelivery layout; the Runner imports `approval_step` from `matches`.
 - Run one scenario per Iris MCP credential and support episode-scoped MCP URLs.
 - Drive the verdict from task expectations instead of scenario names.
