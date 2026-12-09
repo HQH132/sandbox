@@ -75,7 +75,8 @@ def prepare_skills(target: Path, base_url: str, source: Path | None = None) -> P
     target = Path(target)
     if target.exists():
         shutil.rmtree(target)
-    shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    # Iris 技能自带的测试运行时用不到，复制过来还会被沙箱的 pytest 扫到，所以不复制
+    shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
     copy = target / BRIDGE
     text = copy.read_text(encoding="utf-8").replace("\r\n", "\n")
     if text.count(ANCHOR) != 1:

@@ -28,6 +28,8 @@ def fake_skills(root: Path, text: str = BRIDGE_TEXT) -> Path:
     scripts = root / "tencent-ride" / "scripts"
     scripts.mkdir(parents=True)
     (scripts / "personal_agent_bridge.py").write_text(text, encoding="utf-8")
+    (root / "tencent-ride" / "tests").mkdir()
+    (root / "tencent-ride" / "tests" / "test_bridge.py").write_text("def test_x(): pass\n", encoding="utf-8")
     (root / "mcd-ordering").mkdir()
     (root / "mcd-ordering" / "SKILL.md").write_text("# mcd", encoding="utf-8")
     return root
@@ -48,6 +50,7 @@ def test_the_copy_points_the_bridge_at_the_sandbox_and_leaves_the_original(tmp_p
     assert "'127.0.0.1:8100'" in text and "_SandboxProxy({})" in text          # 只许访问沙箱、不走代理
     assert text.index("import tms_takecar_api as api") < text.index("tms.DEFAULT_API_BASE")
     assert (target / "mcd-ordering" / "SKILL.md").exists()                     # 整个技能目录都复制
+    assert not (target / "tencent-ride" / "tests").exists()                    # 除了 Iris 自带的测试
     assert (source / runner_ride.BRIDGE).read_text(encoding="utf-8") == BRIDGE_TEXT
 
 

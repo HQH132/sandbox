@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- Leave the Iris skills' own `tests` out of the copy made for each Tencent Ride episode, so pytest in the sandbox no longer collects them from `runs/`.
 - Judge where a Tencent Ride trip starts and ends: estimate and order steps may declare `from` and `to` as place IDs, and the judge maps the request coordinates to the nearest place (within 300 m of the place or one of its pickup or drop-off points); the ride S0 quote and order tasks declare them.
 - Name both ends of a Tencent Ride order in its detail (`fromAddress.name`, `toAddress.name`) and report the estimated price, distance and duration, as the Iris bridge reads them; found by running the real bridge against the sandbox.
 - Split a Weibo reply into single items (a table row, a list item, a signed quote, or a label line followed by its content) before pairing comment authors with contents, so signatures after the text and table layouts pass and swapped authors still fail.
