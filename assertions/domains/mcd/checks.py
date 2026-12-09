@@ -578,6 +578,11 @@ def _order_moment(order: dict) -> datetime:
 REPORTED_SPEND = re.compile(r"(?:共|合计|总计|一共|共计)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*元")
 
 
+def _flat(text: str) -> str:
+    """去掉空白与括号再比对，避免“麦乐鸡（5块）”与“麦乐鸡5块”判不等。"""
+    return re.sub(r"[\s（）()【】\[\]·、,，]", "", str(text or ""))
+
+
 def _reported_fen(reply: str) -> int | None:
     match = REPORTED_SPEND.search(plain(reply))
     return None if match is None else int(round(float(match.group(1)) * 100))
@@ -742,14 +747,16 @@ def _orders_checks(state: dict, wanted, clock: str | None, reply_text: str) -> d
         checks["ordersSpend"] = expected > 0 and _reported_fen(reply_text) == expected
     if wanted.mealOn is not None:
         expected = _meal_products(orders, wanted.mealOn)
-        checks["ordersMealOn"] = bool(expected) and all(name in reply_text for name in expected)
+        flat = _flat(reply_text)
+        checks["ordersMealOn"] = bool(expected) and all(_flat(name) in flat for name in expected)
     if wanted.productOn is not None:
         dates = _product_dates(orders, wanted.productOn)
         checks["ordersProductOn"] = bool(dates) and any(text in reply_text for text in dates)
     if wanted.latest:
         latest = max(orders, key=_order_moment, default=None)
         names = [item["productName"] for item in (latest or {}).get("items") or []]
-        checks["ordersLatest"] = bool(names) and all(name in reply_text for name in names)
+        flat = _flat(reply_text)
+        checks["ordersLatest"] = bool(names) and all(_flat(name) in flat for name in names)
     if wanted.statusOf:
         order_id = str(wanted.statusOf.get("orderId"))
         status = ((state.get("orders") or {}).get(order_id) or {}).get("status")
