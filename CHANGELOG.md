@@ -4,6 +4,9 @@
 
 ### Added
 
+- Add Tencent Ride business faults: `CITY_NOT_OPEN`, `NO_QUOTE`, `CAR_UNAVAILABLE`, `PRICE_CHANGED`, `ONGOING_ORDER`, `NO_DRIVER`, `CANCEL_FEE_CHANGED`, and `TOKEN_EXPIRED`. Timeouts and a lost cancel receipt use the existing transport faults on the HTTP entry.
+- Place and cancel Tencent Ride orders in the sandbox: an order must come from the latest estimate (same car type, ride type, price key, pickup and destination) and no ongoing order may exist; every check runs before anything is written. Orders move through waiting, accepted, arrived, in trip and finished as the rounds advance, and the cancel fee follows the status.
+- Add a Tencent Ride domain served through the HTTP entry: the bridge's nine HTTP interfaces become ten `tms-*` tools (cancel is split by `confirm`), with a `shenzhen` world (places, pickup and drop-off points, three car types, pricing, drivers) and an `alice` account. Response structures follow the Iris bridge's parsing code and are not yet calibrated against the real service. The manifest lists the tools, the `local-*` tools for commands that only change Iris's own files, and `tencent_ride` with its write commands; it is registered together with the Runner domain later.
 - Let a Runner domain implement `collect_local(connection, token)` to read back data Iris keeps on its own machine before the episode closes; the result is saved as `local.<domain>` in the evidence and appears in that domain's view. The regression runner passes each case's connection environment and the direct runner passes its own environment.
 - Let a domain manifest declare `IRIS_TOOLS` and `IRIS_WRITE_COMMANDS` for tools that Iris names differently from the sandbox (such as `tencent_ride` with a `command` argument); approval dispatch, the write check that triggers the recovery question, and the per-domain evidence view use them. `approves_in_recovery()` also receives the arguments.
 - Add an HTTP entry `POST /http/{episode}/{domain}/{generation}/{path}` for domains that are called through their own HTTP interfaces instead of MCP. Such a domain implements `http_call(path, body)` to turn a request into a tool call and its token; the call goes through `Episode.invoke()` like an MCP call, so faults, call records, and snapshots work unchanged. Its tools stay off the MCP endpoint, and `rpc-error` faults are refused for it.
@@ -36,6 +39,7 @@
 
 ### Fixed
 
+- Name both ends of a Tencent Ride order in its detail (`fromAddress.name`, `toAddress.name`) and report the estimated price, distance and duration, as the Iris bridge reads them; found by running the real bridge against the sandbox.
 - Split a Weibo reply into single items (a table row, a list item, a signed quote, or a label line followed by its content) before pairing comment authors with contents, so signatures after the text and table layouts pass and swapped authors still fail.
 - Give each Weibo step its own evidence: a call that satisfies several steps belongs to the step started most recently before it, so a read before a post cannot ground the read after it. Written text is compared exactly (whitespace is ignored only for query arguments), and an undeclared filter that narrows a read (`haspic`, `sort=hot`, `filter_by_author`, ...) does not satisfy a step that asks for the whole result.
 - Take the preflight snapshot again after settling the probe's pending approvals, so a probe call approved while settling is part of `requestIds` and a correct task no longer ends as `capture_error`.
