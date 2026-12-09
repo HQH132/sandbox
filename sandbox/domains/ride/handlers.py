@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import json
 import math
 from datetime import datetime, timedelta
 
@@ -289,7 +290,76 @@ def cancel_fee(view: View, args: dict) -> dict:
     return ok({"waiverFee": fee == 0, "amount": fee})
 
 
+# ---------- 写接口：先全部校验，再写入 ----------
+
+def _chosen(quote: dict, product_str) -> list[tuple[str, dict]]:
+    """下单请求选中的车型：必须来自这次报价，车型、类型和报价编号都要对得上。"""
+    try:
+        products = json.loads(product_str) if isinstance(product_str, str) else None
+    except ValueError:
+        products = None
+    if not isinstance(products, list) or not products:
+        raise RideError(1, "参数错误：productStr")
+    chosen = []
+    for item in products:
+        rider = item.get("riderInfo") if isinstance(item, dict) else None
+        prices = item.get("estimatePrices") if isinstance(item, dict) else None
+        if not isinstance(rider, dict) or not isinstance(prices, list) or not prices or not isinstance(prices[0], dict):
+            raise RideError(1, "参数错误：productStr")
+        offer = quote["products"].get(rider.get("riderClassify"))
+        if (offer is None or str(rider.get("rideType")) != str(offer["rideType"])
+                or prices[0].get("priceEstimateKey") != offer["priceEstimateKey"]):
+            raise RideError(1, "所选车型不在本次报价中，请重新估价")
+        chosen.append((rider["riderClassify"], offer))
+    return chosen
+
+
+def book_order(view: View, args: dict) -> dict:
+    account = view.account
+    key = str(args.get("estimateKey") or "")
+    quote = account.get("quotes", {}).get(key)
+    if quote is None or account.get("latestQuote") != key:
+        raise RideError(1, "报价已失效，请重新估价")
+    chosen = _chosen(quote, args.get("productStr"))
+    start = (number(args, "fromLat"), number(args, "fromLng"))
+    end = (number(args, "toLat"), number(args, "toLng"))
+    if (metres(start, tuple(quote["from"])) > 1 or metres(end, tuple(quote["to"])) > 1
+            or str(args.get("toId") or "") != quote["toId"]):
+        raise RideError(1, "行程与报价不一致，请重新估价")
+    current = view.ongoing()
+    if current is not None:
+        raise RideError(1, "您有进行中的订单", {"unfinishedOrder": True, "orderId": current["orderId"]})
+    # 以上全部通过才写入；同时选了几种车型时，按报价最低的派单
+    classify, offer = min(chosen, key=lambda item: item[1]["estimatePrice"])
+    product = next(row for row in view.world["products"] if row["riderClassify"] == classify)
+    number_ = len(account["orders"]) + 1
+    origin = view.near(start)
+    order = {
+        "orderId": f"TMS{view.moment().strftime('%Y%m%d')}{number_:05d}",
+        "fromId": origin["id"] if origin else "", "toId": quote["toId"],
+        "riderClassify": classify, "rideType": offer["rideType"], "riderDesc": product["riderDesc"],
+        "priceFen": offer["estimatePrice"], "driver": number_ % len(view.world["drivers"]),
+        "createdRound": view.round, "createdAt": view.moment().strftime("%Y-%m-%d %H:%M:%S"),
+        "timeline": list(view.world["timeline"]),
+    }
+    account["orders"].append(order)
+    account["latestQuote"] = None                     # 一次报价只能下一单
+    return ok({"orderId": order["orderId"], "unfinishedOrder": False})
+
+
+def cancel_order(view: View, args: dict) -> dict:
+    order = view.order(args.get("orderId"))
+    if view.status(order) not in (WAITING, ACCEPTED, ARRIVED):
+        raise RideError(1, "订单当前状态不可取消")
+    fee = view.cancel_fee(order)
+    order["cancelledRound"] = view.round
+    order["cancelFeeFen"] = fee
+    return ok({"orderId": order["orderId"]})
+
+
 HANDLERS = {
+    "tms-book-order": book_order,
+    "tms-cancel-order": cancel_order,
     "tms-suggestion": suggestion,
     "tms-get-on-points": get_on_points,
     "tms-drop-off-points": drop_off_points,

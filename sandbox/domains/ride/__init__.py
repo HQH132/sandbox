@@ -82,7 +82,7 @@ class Ride:
     def account_state(self, account: dict) -> dict:
         # 只投影订单本身；报价、计数等内部记录不算账户状态，查询类调用因此不会产生变更
         keys = ("fromId", "toId", "riderClassify", "rideType", "priceFen", "createdRound", "cancelledRound",
-                "finished", "feeDelta")
+                "cancelFeeFen", "finished", "feeDelta")
         return {"orders": {row["orderId"]: {key: row[key] for key in keys if key in row}
                            for row in account["orders"]}}
 

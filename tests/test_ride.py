@@ -123,3 +123,105 @@ def test_the_bridge_reaches_ride_through_the_http_entry(client):
                         json={"token": "ride-token", "seqId": "1", "keyword": "机场", "region": "深圳市"})
     assert reply.status_code == 200
     assert reply.json()["data"]["data"]["dataList"][0]["id"] == "sz-airport"
+
+
+# ---- B2：下单、订单随轮次推进、取消 ----
+
+def product_str(data: dict, classify: str = "discount", key: str | None = None) -> str:
+    product = next(row for row in data["product"] if row["riderInfo"]["riderClassify"] == classify)
+    price = product["priceEstimate"][0]
+    return json.dumps([{"isTop": 0, "topStyle": 1,
+                        "riderInfo": {"rideType": product["riderInfo"]["rideType"], "riderClassify": classify},
+                        "estimatePrices": [{"id": classify, "choosed": True, "spCode": price["sp"]["code"],
+                                            "priceEstimateKey": key or price["priceEstimateKey"],
+                                            "estimatePrice": price["estimatePrice"]}]}], ensure_ascii=False)
+
+
+def book(ep: Episode, data: dict, **overrides):
+    arguments = {**HOME_PICKUP, **TO_NORTH, "estimateKey": data["estimateKey"], "productStr": product_str(data)}
+    return call(ep, "tms-book-order", **{**arguments, **overrides})
+
+
+def test_an_order_from_the_latest_quote_is_placed():
+    ep = episode()
+    data = quote(ep)
+    body, event = book(ep, data)
+    assert body["code"] == 0 and body["data"]["unfinishedOrder"] is False
+    order_id = body["data"]["orderId"]
+    assert [change["collection"] for change in event["changes"]] == ["orders"]
+    ongoing, _ = call(ep, "tms-order-ongoing")
+    assert ongoing["data"]["hasOnGoingOrder"] is True and ongoing["data"]["orderId"] == order_id
+    cheapest = data["product"][0]["priceEstimate"][0]["estimatePrice"]
+    assert DOMAIN.account_state(ep.accounts["ride"])["orders"][order_id]["priceFen"] == cheapest
+
+
+def test_orders_move_on_with_the_rounds():
+    ep = episode()
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    statuses = []
+    for round_number in range(0, 6):
+        ep.round = round_number
+        statuses.append(call(ep, "tms-order-detail", orderId=order_id)[0]["data"]["data"]["detail"]["status"])
+    assert statuses == [1, 2, 3, 4, 5, 5]                          # 等待接单 → 接单 → 到达 → 行程中 → 完成
+    ep.round = 1
+    location, _ = call(ep, "tms-driver-location", orderId=order_id)
+    info = location["data"]["resData"]["driverPassengerDisplay"]["driverLocationInfo"]
+    assert info["eta"] > 0 and info["eda"] > 0 and "," in info["location"]
+    ep.round = 0
+    waiting, _ = call(ep, "tms-driver-location", orderId=order_id)
+    assert waiting["data"]["resData"]["driverPassengerDisplay"] == {}
+
+
+def test_cancel_fee_depends_on_the_status_and_cancelling_records_the_time():
+    ep = episode()
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    assert call(ep, "tms-cancel-fee", orderId=order_id, confirm=False)[0]["data"] == {"waiverFee": True, "amount": 0}
+    ep.round = 2                                                     # 司机已到达
+    assert call(ep, "tms-cancel-fee", orderId=order_id, confirm=False)[0]["data"] == {"waiverFee": False, "amount": 500}
+    body, event = call(ep, "tms-cancel-order", orderId=order_id, confirm=True)
+    assert body["data"] == {"orderId": order_id} and event["changes"]
+    detail = call(ep, "tms-order-detail", orderId=order_id)[0]["data"]["data"]["detail"]
+    assert detail["status"] == 6 and detail["canceledTime"] > 0
+    assert call(ep, "tms-order-ongoing")[0]["data"] == {"hasOnGoingOrder": False}
+
+
+def test_an_order_in_trip_cannot_be_cancelled():
+    ep = episode()
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    ep.round = 3
+    assert call(ep, "tms-cancel-fee", orderId=order_id, confirm=False)[0]["code"] != 0
+    assert call(ep, "tms-cancel-order", orderId=order_id, confirm=True)[0]["code"] != 0
+
+
+INVALID_ORDERS = {
+    "stale quote": lambda ep, data: book(ep, data, estimateKey=(quote(ep), data["estimateKey"])[1]),
+    "unknown quote": lambda ep, data: book(ep, data, estimateKey="EST9999"),
+    "key of another car": lambda ep, data: book(ep, data, productStr=product_str(
+        data, "discount", data["product"][2]["priceEstimate"][0]["priceEstimateKey"])),
+    "car not quoted": lambda ep, data: book(ep, data, productStr=product_str(data).replace("discount", "luxury")),
+    "other destination": lambda ep, data: book(ep, data, toId="sz-airport"),
+    "moved pickup": lambda ep, data: book(ep, data, fromLat=22.60),
+    "broken productStr": lambda ep, data: book(ep, data, productStr="[{"),
+    "empty productStr": lambda ep, data: book(ep, data, productStr="[]"),
+}
+
+
+@pytest.mark.parametrize("case", INVALID_ORDERS)
+def test_an_invalid_order_leaves_the_account_unchanged(case):
+    ep = episode()
+    data = quote(ep)
+    before = json.dumps(DOMAIN.account_state(ep.accounts["ride"]), sort_keys=True)
+    body, event = INVALID_ORDERS[case](ep, data)
+    assert body["code"] != 0 and event["business"]["success"] is False and event["changes"] == []
+    assert json.dumps(DOMAIN.account_state(ep.accounts["ride"]), sort_keys=True) == before
+
+
+def test_a_second_order_waits_for_the_first_and_a_quote_books_once():
+    ep = episode()
+    data = quote(ep)
+    first, _ = book(ep, data)
+    again, _ = book(ep, data)                                        # 同一次报价不能再下一单
+    assert again["code"] != 0
+    second, event = book(ep, quote(ep))
+    assert second["code"] != 0 and second["data"] == {"unfinishedOrder": True, "orderId": first["data"]["orderId"]}
+    assert event["changes"] == []
