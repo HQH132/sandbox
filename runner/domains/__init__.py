@@ -53,8 +53,8 @@ class ApprovalContext:
 
     def prior_for(self, name: str) -> list[dict]:
         """只属于本领域的审批决定；其他领域的决定不影响本领域“是否已经批过”的判断。"""
-        tools = manifest_for(name).tools
-        return [row for row in self.prior if row.get("tool") in tools]
+        manifest = manifest_for(name)
+        return [row for row in self.prior if owns_approval(manifest, row.get("tool"))]
 
     def view(self, name: str) -> tuple[object, dict]:
         """本领域的任务和快照视图。单领域任务原样返回；多领域任务与判分一样切出本领域。"""

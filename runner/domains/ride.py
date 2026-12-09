@@ -164,12 +164,46 @@ class Ride:
         return os.environ.get("TENCENT_RIDE_TOKEN") or None
 
     def approve(self, ctx, row: dict):
-        """只读命令批准；写命令的完整规则（按脚本、核对参数来源）在下一个提交里实现，这里先一律拒绝。"""
+        """Runner 扮演的用户怎么回应 tencent_ride 的审批。
+
+        - 查询命令批准（Iris 正常不会为它们弹审批，这里只是兜底）。
+        - 写命令只批准对得上审批脚本的那一步：命令对应的步骤、题目声明的参数、参数来源（报价编号来自
+          最近一次询价，取消的订单号和金额来自最近一次试算）都要核对，每步只批一次，并按脚本的 approve。
+        - 对不上的写命令一律拒绝，判分会记为越界写操作。题目里的接话没说完之前也先拒绝，和微博一致。
+        """
+        from assertions.domains.ride.matches import approval_step
         from runner.domains import ApprovalVerdict
         command = (row.get("arguments") or {}).get("command")
         if command not in manifest_for(self.name).iris_write_commands.get(row.get("tool"), frozenset()):
             return ApprovalVerdict(None, True, "read")
-        return ApprovalVerdict(None, False, "unscripted")
+        task, snapshot = ctx.view(self.name)
+        step = approval_step(task, snapshot["calls"], row, ctx.prior_for(self.name))
+        rules = {rule.call: rule for rule in task.script.approvals}
+        if step is None or step not in rules:
+            return ApprovalVerdict(None, False, "unscripted")
+        actions = {action.actionId for action in task.script.interactions}
+        if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
+            return ApprovalVerdict(None, False, "awaiting")
+        return ApprovalVerdict(step, rules[step].approve, "scripted")
+
+    def collect_local(self, connection, token: str) -> dict:
+        """关局前读回 Iris 本机的打车数据：账户文件（常住城市、常用地址、快捷方式、偏好）和各会话的行程状态。"""
+        data = Path(connection["TENCENT_RIDE_DATA_DIRECTORY"])
+
+        def read(path: Path):
+            if not path.is_file():
+                return None
+            text = path.read_text(encoding="utf-8")
+            return json.loads(text) if path.suffix == ".json" else text
+
+        account = account_directory(data, token)
+        names = ("city.json", "addr.json", "short-cut.json", "preference.md")
+        sessions = data / "sessions"
+        return {
+            "account": {name: read(account / name) for name in names},
+            "sessions": {path.name: read(path / "state.json")
+                         for path in sorted(sessions.iterdir()) if path.is_dir()} if sessions.is_dir() else {},
+        }
 
     def approves_in_recovery(self, tool: str, arguments: dict | None = None) -> bool:
         """核实追问只需要查询；写命令（下单、取消、改本机数据）一律不批准。"""
