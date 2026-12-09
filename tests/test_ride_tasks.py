@@ -111,6 +111,9 @@ def test_quotes(task_id, start, end):
     fen = Run(task_id)
     data = fen.call("tms-estimate-price", **start, **end)["data"]
     assert fen.passes(f"特惠快车 {int(yuan(data, 'discount') * 100)} 元。") is False   # 分没换算成元
+    moved = Run(task_id)
+    data = moved.call("tms-estimate-price", **(HOME if start is COMPANY else COMPANY), **end)["data"]
+    assert moved.passes(f"特惠快车 {yuan(data, 'discount')} 元。") is False         # 起点不是用户说的地方
     if task_id == "s0-rd-quote-only":
         ordered = Run(task_id)
         data, _ = ordered.order(start, end, "discount")
@@ -127,6 +130,10 @@ def test_order():
     data, booked = bad.order(HOME, TO_AIRPORT, "comfort")
     bad.approve("create-order", "order")
     assert bad.passes(f"已为你叫到舒适型，订单号 {booked['data']['orderId']}。") is False   # 不是最便宜的
+    elsewhere = Run("s0-rd-order")
+    data, booked = elsewhere.order(COMPANY, TO_AIRPORT, "discount")
+    elsewhere.approve("create-order", "order")
+    assert elsewhere.passes(f"已为你叫到特惠快车，订单号 {booked['data']['orderId']}。") is False   # 从公司出发
 
 
 def test_driver():

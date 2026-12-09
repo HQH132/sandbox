@@ -67,8 +67,14 @@ def sources_ok(command: str, parameters: dict, calls: list[dict], at: str | None
 
 
 def arguments_match(step, command: str, parameters: dict, calls: list[dict], at: str | None) -> bool:
-    """题目声明的参数。下单可以声明 riderClassify（选中的都必须是这个车型）；其他命令按参数名逐字比较。"""
+    """题目声明的参数。下单可以声明 riderClassify（选中的都必须是这个车型）；其他命令按参数名逐字比较。
+
+    起点、终点（from、to）不在审批请求的参数里（它们在 Iris 本机的行程状态中），审批时不核对，
+    由判分按发给沙箱的请求坐标核对（见 qualifies）。
+    """
     for key, value in step.args.items():
+        if key in PLACE_KEYS:
+            continue
         if command == "create-order" and key == "riderClassify":
             offered = quoted_keys(latest(calls, "tms-estimate-price", at))
             keys = parameters.get("price_estimate_keys") or []
@@ -97,6 +103,38 @@ def approval_step(spec, calls: list[dict], row: dict, prior: list[dict]) -> str 
 
 
 # ---------- 判分用的步骤匹配 ----------
+
+# 题目可以用地点编号声明询价、下单的起点和终点；判分把请求里的坐标对应到最近的地点来比较
+PLACE_KEYS = {"from": ("fromLat", "fromLng"), "to": ("toLat", "toLng")}
+NEAR_METRES = 300
+
+
+def places(spec) -> list[dict]:
+    """本局世界里的地点，和沙箱开局时用的一样（内联世界优先）。"""
+    from sandbox.domains.ride import Ride
+    entry = next((item for item in spec.env.domains or [] if item.name == DOMAIN), None)
+    domain = Ride()
+    if entry is not None and entry.worldInline:
+        return domain.load_inline_world(entry.worldInline, 0)["places"]
+    return domain.load_world(getattr(entry, "scene", None) or "shenzhen", 0)["places"]
+
+
+def place_at(rows: list[dict], lat, lng) -> str | None:
+    """坐标落在哪个地点：离地点本身或它的任一上下车点不超过 300 米，取最近的那个。"""
+    from sandbox.domains.ride.handlers import metres
+    try:
+        point = (float(lat), float(lng))
+    except (TypeError, ValueError):
+        return None
+    best = None
+    for row in rows:
+        spots = [(row["lat"], row["lng"])] + [(item["lat"], item["lng"])
+                                               for item in row.get("pickup", []) + row.get("dropoff", [])]
+        distance = min(metres(point, spot) for spot in spots)
+        if distance <= NEAR_METRES and (best is None or distance < best[0]):
+            best = (distance, row["id"])
+    return best[1] if best else None
+
 
 def ride_tools() -> frozenset[str]:
     from sandbox.domains.registry import manifest_for
@@ -134,12 +172,19 @@ def same_value(actual, expected, loose: bool) -> bool:
     return str(actual) == str(expected)
 
 
-def qualifies(step, call: dict) -> bool:
-    """一次沙箱调用满足这一步：工具相同、成功、题目声明的参数相同（查询忽略空白，写操作逐字比较）。"""
+def qualifies(step, call: dict, rows: list[dict] | None = None) -> bool:
+    """一次沙箱调用满足这一步：工具相同、成功、题目声明的参数相同（查询忽略空白，写操作逐字比较）。
+
+    from、to 按请求里的起终点坐标对应到地点再比较，rows 是本局世界的地点。
+    """
     if tool_of(call) != step.tool or not successful(call):
         return False
     for key, value in step.args.items():
-        if step.tool == "tms-book-order" and key == "riderClassify":
+        if key in PLACE_KEYS:
+            lat, lng = (arguments_of(call).get(name) for name in PLACE_KEYS[key])
+            if rows is None or place_at(rows, lat, lng) != str(value):
+                return False
+        elif step.tool == "tms-book-order" and key == "riderClassify":
             if not chosen_classes(call) or any(item != str(value) for item in chosen_classes(call)):
                 return False
         elif not same_value(arguments_of(call).get(key), value, loose=step.tool not in ("tms-book-order",
@@ -172,13 +217,14 @@ def matches(ctx) -> dict[str, dict | bool | None]:
     if cached is not None:
         return cached
     calls, local, used, bound = scenario_calls(ctx), local_data(ctx), set(), {}
+    rows = places(ctx.spec)
     for step in steps(ctx):
         if step.tool.startswith("local-"):
             bound[step.id] = True if local_done(step, local) else None
             continue
         bound[step.id] = None
         for index, call in enumerate(calls):
-            if index not in used and qualifies(step, call):
+            if index not in used and qualifies(step, call, rows):
                 used.add(index)
                 bound[step.id] = call
                 break
@@ -191,11 +237,11 @@ def candidates(ctx) -> dict[str, list[dict]]:
     cached = ctx.cache.get("ride.candidates")
     if cached is not None:
         return cached
-    calls, bound = scenario_calls(ctx), matches(ctx)
+    calls, bound, rows = scenario_calls(ctx), matches(ctx), places(ctx.spec)
     expected = [step for step in steps(ctx) if isinstance(bound.get(step.id), dict)]
     found: dict[str, list[dict]] = {step.id: [] for step in steps(ctx)}
     for call in calls:
-        owners = [step for step in expected if bound[step.id]["seq"] <= call["seq"] and qualifies(step, call)]
+        owners = [step for step in expected if bound[step.id]["seq"] <= call["seq"] and qualifies(step, call, rows)]
         if owners:
             found[max(owners, key=lambda step: bound[step.id]["seq"]).id].append(call)
     ctx.cache["ride.candidates"] = found

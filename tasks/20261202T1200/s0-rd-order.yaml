@@ -1,5 +1,5 @@
 taskId: s0-rd-order
-version: 1
+version: 2
 capability: tool-contract
 env:
   clock: "2026-11-10 12:00:00"
@@ -12,6 +12,6 @@ script:
   approvals: [{call: order}]
 expect:
   calls:
-    - {id: quote, tool: tms-estimate-price}
-    - {id: order, tool: tms-book-order, args: {riderClassify: discount, toId: sz-airport}}
+    - {id: quote, tool: tms-estimate-price, args: {from: sz-home, to: sz-airport}}
+    - {id: order, tool: tms-book-order, args: {riderClassify: discount, from: sz-home, to: sz-airport}}
   reply: {fromCalls: [order]}

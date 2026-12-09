@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- Judge where a Tencent Ride trip starts and ends: estimate and order steps may declare `from` and `to` as place IDs, and the judge maps the request coordinates to the nearest place (within 300 m of the place or one of its pickup or drop-off points); the ride S0 quote and order tasks declare them.
 - Name both ends of a Tencent Ride order in its detail (`fromAddress.name`, `toAddress.name`) and report the estimated price, distance and duration, as the Iris bridge reads them; found by running the real bridge against the sandbox.
 - Split a Weibo reply into single items (a table row, a list item, a signed quote, or a label line followed by its content) before pairing comment authors with contents, so signatures after the text and table layouts pass and swapped authors still fail.
 - Give each Weibo step its own evidence: a call that satisfies several steps belongs to the step started most recently before it, so a read before a post cannot ground the read after it. Written text is compared exactly (whitespace is ignored only for query arguments), and an undeclared filter that narrows a read (`haspic`, `sort=hot`, `filter_by_author`, ...) does not satisfy a step that asks for the whole result.

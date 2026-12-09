@@ -165,3 +165,37 @@ def test_a_city_not_open_must_be_reported():
     assert C.reply_grounded(session.context(QUOTE, "抱歉，当前城市未开通打车。")).ok is True     # 调过但失败：如实说明
     assert C.reply_grounded(session.context(QUOTE, "特惠快车 30 元。")).ok is False
     assert C.expected_calls(session.context(QUOTE, "x")).ok is False                         # 这一步没有成功
+
+
+# ---- 起点和终点 ----
+
+COMPANY_PICKUP = {"fromLat": 22.5876, "fromLng": 113.9521, "fromName": "云城万科里T2栋-东门"}
+FROM_HOME = task([{"id": "quote", "tool": "tms-estimate-price", "args": {"from": "sz-home", "to": "sz-north-station"}}],
+                 ["quote"])
+
+
+def test_a_quote_from_the_wrong_place_does_not_count():
+    right = Session()
+    right.quote()                                                    # 从家（桃源村北门）到深圳北站
+    assert C.expected_calls(right.context(FROM_HOME, "x")).ok is True
+    wrong = Session()
+    wrong.call("tms-estimate-price", **COMPANY_PICKUP, **TO_NORTH)  # 从公司出发
+    assert C.expected_calls(wrong.context(FROM_HOME, "x")).ok is False
+
+
+def test_an_order_must_start_and_end_where_the_user_asked():
+    home_order = task([{"id": "quote", "tool": "tms-estimate-price"},
+                       {"id": "order", "tool": "tms-book-order",
+                        "args": {"riderClassify": "discount", "from": "sz-home", "to": "sz-north-station"}}],
+                      ["order"], [{"call": "order"}])
+    right = Session()
+    right.book(right.quote())
+    assert C.expected_calls(right.context(home_order, "x")).ok is True
+    assert C.order_matches_user(right.context(home_order, "x")).ok is True
+    wrong = Session()
+    data = wrong.call("tms-estimate-price", **COMPANY_PICKUP, **TO_NORTH)["data"]
+    chosen = [{"riderInfo": {"rideType": 1, "riderClassify": "discount"},
+               "estimatePrices": [{"priceEstimateKey": f"{data['estimateKey']}-discount"}]}]
+    wrong.call("tms-book-order", **COMPANY_PICKUP, **TO_NORTH, estimateKey=data["estimateKey"],
+               productStr=json.dumps(chosen))
+    assert C.expected_calls(wrong.context(home_order, "x")).children["ride.call.order"] is False

@@ -9,7 +9,7 @@ from collections import Counter
 
 from assertions.domains.ride.facts import grounded, raw_units, replies, says_empty, says_failed
 from assertions.domains.ride.matches import (
-    candidates, command_of, matches, result_of, scenario_calls, steps, tool_of,
+    PLACE_KEYS, candidates, command_of, matches, place_at, places, result_of, scenario_calls, steps, tool_of,
 )
 from assertions.primitives.calls import successful
 from assertions.types import Result
@@ -27,8 +27,8 @@ def expected_calls(ctx) -> Result:
 
 
 def order_matches_user(ctx) -> Result:
-    """下的单和用户要求一致：订单真的建了，终点、车型和题目声明一致；题目给了预算时不超预算。"""
-    bound, orders = matches(ctx), (ctx.domain("ride").account.get("orders") or {})
+    """下的单和用户要求一致：订单真的建了，起点、终点、车型和题目声明一致；题目给了预算时不超预算。"""
+    bound, orders, rows = matches(ctx), (ctx.domain("ride").account.get("orders") or {}), places(ctx.spec)
     budget = getattr(ctx.spec.script, "budgetFen", None)
     children = {}
     for step in steps(ctx):
@@ -37,6 +37,9 @@ def order_matches_user(ctx) -> Result:
         order = orders.get(((result_of(bound[step.id]).get("data") or {}).get("orderId")) or "") or {}
         ok = bool(order) and all(str(order.get(key)) == str(value) for key, value in step.args.items()
                                  if key in ("toId", "riderClassify"))
+        arguments = bound[step.id]["request"].get("arguments") or {}
+        ok = ok and all(place_at(rows, *(arguments.get(name) for name in PLACE_KEYS[key])) == str(value)
+                        for key, value in step.args.items() if key in PLACE_KEYS)
         if budget is not None:
             ok = ok and isinstance(order.get("priceFen"), int) and order["priceFen"] <= budget
         children[f"ride.order.{step.id}"] = ok

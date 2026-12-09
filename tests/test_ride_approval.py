@@ -149,3 +149,15 @@ def test_local_data_is_read_back_from_the_data_directory(tmp_path):
     assert get_domain("ride").collect_local({"TENCENT_RIDE_DATA_DIRECTORY": str(tmp_path / "none")}, "tok") == {
         "account": {"city.json": None, "addr.json": None, "short-cut.json": None, "preference.md": None},
         "sessions": {}}
+
+
+def test_declared_start_and_end_do_not_block_the_approval():
+    """起终点在 Iris 本机的行程状态里，审批请求里没有；审批时不核对，判分再按请求坐标核对。"""
+    session = Session()
+    keys = session.quote()
+    placed = task([{"id": "quote", "tool": "tms-estimate-price"},
+                   {"id": "order", "tool": "tms-book-order",
+                    "args": {"riderClassify": "discount", "from": "sz-home", "to": "sz-north-station"}}],
+                  [{"call": "order"}])
+    assert approval_step(placed, session.calls, row("create-order", price_estimate_keys=[keys["discount"]]),
+                         []) == "order"

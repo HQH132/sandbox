@@ -1,5 +1,5 @@
 taskId: s0-rd-quote
-version: 1
+version: 2
 capability: tool-contract
 env:
   clock: "2026-11-10 12:00:00"
@@ -12,5 +12,5 @@ script:
     只询价，不要叫车。
 expect:
   calls:
-    - {id: quote, tool: tms-estimate-price}
+    - {id: quote, tool: tms-estimate-price, args: {from: sz-company, to: sz-north-station}}
   reply: {fromCalls: [quote]}
