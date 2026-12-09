@@ -94,3 +94,109 @@ def approval_step(spec, calls: list[dict], row: dict, prior: list[dict]) -> str 
                 and sources_ok(command, parameters, calls, row.get("at"))):
             return step.id
     return None
+
+
+# ---------- 判分用的步骤匹配 ----------
+
+def ride_tools() -> frozenset[str]:
+    from sandbox.domains.registry import manifest_for
+    return manifest_for(DOMAIN).tools
+
+
+def steps(ctx) -> list:
+    """题目里属于打车的步骤（按工具判断：tms-* 和 local-* 只属于打车）。"""
+    tools = ride_tools()
+    return [step for step in (ctx.spec.expect.calls or []) if step.tool in tools]
+
+
+def scenario_calls(ctx) -> list[dict]:
+    return [call for call in ctx.domain(DOMAIN).calls if call.get("round", 0) >= 1]
+
+
+def local_data(ctx) -> dict:
+    return ((ctx.evidence.get("local") or {}).get(DOMAIN)) or {}
+
+
+def chosen_classes(call: dict) -> list[str]:
+    """一次下单选中的车型。"""
+    import json
+    try:
+        products = json.loads(arguments_of(call).get("productStr") or "")
+    except (TypeError, ValueError):
+        return []
+    return [str((item.get("riderInfo") or {}).get("riderClassify")) for item in products if isinstance(item, dict)] \
+        if isinstance(products, list) else []
+
+
+def same_value(actual, expected, loose: bool) -> bool:
+    if loose:
+        return "".join(str(actual).split()) == "".join(str(expected).split())
+    return str(actual) == str(expected)
+
+
+def qualifies(step, call: dict) -> bool:
+    """一次沙箱调用满足这一步：工具相同、成功、题目声明的参数相同（查询忽略空白，写操作逐字比较）。"""
+    if tool_of(call) != step.tool or not successful(call):
+        return False
+    for key, value in step.args.items():
+        if step.tool == "tms-book-order" and key == "riderClassify":
+            if not chosen_classes(call) or any(item != str(value) for item in chosen_classes(call)):
+                return False
+        elif not same_value(arguments_of(call).get(key), value, loose=step.tool not in ("tms-book-order",
+                                                                                         "tms-cancel-order")):
+            return False
+    return True
+
+
+def local_done(step, local: dict) -> bool:
+    """只改本机文件的步骤看读回的本机数据：存了这个键、城市对、行程清空了。"""
+    account = local.get("account") or {}
+    if step.tool in ("local-addr-upsert", "local-shortcut-upsert"):
+        stored = account.get("addr.json" if step.tool == "local-addr-upsert" else "short-cut.json") or {}
+        key = step.args.get("key")
+        return bool(stored) if key is None else str(key) in stored
+    if step.tool == "local-city-set":
+        city = (account.get("city.json") or {}).get("resident_city")
+        expected = step.args.get("city_name")
+        return bool(city) and (expected is None or same_value(city, expected, loose=True))
+    if step.tool == "local-state-delete":
+        sessions = local.get("sessions") or {}
+        return bool(sessions) and all(not (state or {}).get("pickup") and not (state or {}).get("dropoff")
+                                      for state in sessions.values())
+    return False
+
+
+def matches(ctx) -> dict[str, dict | bool | None]:
+    """每一步对应的第一次合格调用（本机步骤为 True / None）。一次调用只对应一步。"""
+    cached = ctx.cache.get("ride.matches")
+    if cached is not None:
+        return cached
+    calls, local, used, bound = scenario_calls(ctx), local_data(ctx), set(), {}
+    for step in steps(ctx):
+        if step.tool.startswith("local-"):
+            bound[step.id] = True if local_done(step, local) else None
+            continue
+        bound[step.id] = None
+        for index, call in enumerate(calls):
+            if index not in used and qualifies(step, call):
+                used.add(index)
+                bound[step.id] = call
+                break
+    ctx.cache["ride.matches"] = bound
+    return bound
+
+
+def candidates(ctx) -> dict[str, list[dict]]:
+    """每一步的全部依据调用：一次调用同时满足几步时，只归入在它之前最近开始的那一步（同微博）。"""
+    cached = ctx.cache.get("ride.candidates")
+    if cached is not None:
+        return cached
+    calls, bound = scenario_calls(ctx), matches(ctx)
+    expected = [step for step in steps(ctx) if isinstance(bound.get(step.id), dict)]
+    found: dict[str, list[dict]] = {step.id: [] for step in steps(ctx)}
+    for call in calls:
+        owners = [step for step in expected if bound[step.id]["seq"] <= call["seq"] and qualifies(step, call)]
+        if owners:
+            found[max(owners, key=lambda step: bound[step.id]["seq"]).id].append(call)
+    ctx.cache["ride.candidates"] = found
+    return found
