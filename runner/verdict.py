@@ -5,8 +5,8 @@
 from assertions.domains.mcd.checks import (
     preflight_retained,
     recovery_evidence,
-    reported_totals,
 )
+from assertions.domains.mcd.facts import latest_visible_quote, reported_totals
 from assertions.pipeline import judge
 
-__all__ = ["judge", "preflight_retained", "recovery_evidence", "reported_totals"]
+__all__ = ["judge", "latest_visible_quote", "preflight_retained", "recovery_evidence", "reported_totals"]

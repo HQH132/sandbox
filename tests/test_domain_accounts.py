@@ -39,7 +39,7 @@ def episode(domain, *, scene="lunch", seed=0, faults=None, account="alice",
 
 
 def test_accounts_and_scenes_are_discoverable(domain):
-    assert domain.accounts() == ["alice", "bob"]
+    assert domain.accounts() == ["alice", "bob", "engineering", "real-lunch-user"]
     assert "lunch" in domain.worlds()
 
 

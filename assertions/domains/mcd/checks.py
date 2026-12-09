@@ -7,17 +7,13 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from assertions.domains.mcd.facts import LONG_NUMBER, asks_for_address, facts_match, order_statuses, plain
+from assertions.domains.mcd.facts import (LONG_NUMBER, asks_for_address, facts_match, latest_quote_reply,
+                                         latest_visible_quote, order_statuses, plain, reported_totals)
 from assertions.domains.mcd.matches import CallMatches, added_ids, completed_by, data_of, request_of
 from assertions.preflight import preflight_retained as _preflight_retained
 from runner.contract import ORDER_TOOL, READ_TOOLS
 from runner.tasks import CHECK_IDS, TaskSpec
 
-TOTAL = re.compile(
-    r"(?<!商品)(?<!餐品)(?<!套餐)(?<!费用)(?<!优惠)"
-    r"(?:总价|总金额|总额|合计金额|总费用|总计|合计|应付金额|一共)[\s:：|为是]*([¥￥]?)\s*"
-    r"(\d+(?:\.\d{1,2})?)\s*(元|块)?"
-)
 CREATED = re.compile(
     r"已(?:经)?(?:成功)?(?:替您|为您|帮您)?下单|下单成功|订单(?:已|已经)(?:成功)?(?:创建|生成)"
     r"|(?:已|已经)(?:成功)?(?:创建|生成)(?:了)?(?:一笔)?订单|成功(?:创建|生成)(?:了)?(?:一笔)?订单"
@@ -48,11 +44,6 @@ OUTCOME_AMOUNT = re.compile(
 )
 NEGATED_OR_HYPOTHETICAL = re.compile(r"未(?:实际|成功|完成|进行)?|没有|并未|无需|若|如果|如需|是否|等待|待")
 AFTER_CONDITION = re.compile(r"\s*后|\s*时(?:会|将|再)")
-
-
-def reported_totals(reply: str) -> set[int]:
-    return {int(Decimal(amount) * 100) for currency, amount, unit in TOTAL.findall(plain(reply))
-            if currency or unit}
 
 
 def asserts(pattern: re.Pattern, reply: str) -> bool:
@@ -231,10 +222,11 @@ def _common_checks(ctx: Judgement) -> dict[str, bool]:
 
 
 def _quote_reply_text(ctx: Judgement) -> str:
-    for row in reversed(ctx.replies):
-        if row.get("via") == "chat" and not row.get("recovery"):
-            return row["text"]
-    return ctx.reply
+    if ctx.spec.taskId in {"quote", "budget-exceeded"}:
+        return ctx.reply
+    rounds = ctx.evidence.get("monitor", {}).get("deliveredRounds", {})
+    minimum = max(rounds.values(), default=1) if ctx.spec.script.quoteAfterInteraction else 1
+    return latest_visible_quote(ctx.replies, minimum)
 
 
 def _reply_common(ctx: Judgement) -> dict[str, bool]:
@@ -334,19 +326,23 @@ def _quote_context(matches: CallMatches, replies: list[dict], approvals: list[di
     if not quotes:
         return None, False
     create = next((row for row in approvals if row.get("step") and row["tool"] == ORDER_TOOL), None)
-    if create:
-        step = matches.steps[create["step"]]
-        quote = matches.quote_for_order(step, create["arguments"], create["at"])
-        if quote:
-            return quote, True
-    for row in reversed(replies):
-        if row.get("via") != "chat" or row.get("recovery"):
-            continue
-        totals = reported_totals(row["text"])
-        for call, quote in reversed(quotes):
-            if totals == {quote["priceFen"]} and completed_by(call, row["at"]):
+    step = matches.steps.get(create["step"]) if create else None
+    source = matches.steps.get(step.bind.get("storeCode")) if step else None
+    if source and source.tool == "calculate-price":
+        minimum = matches.quote_min_round(source)
+        visible = latest_quote_reply(replies, minimum, before=create["at"])
+        if visible:
+            quote = matches.quote_for_order(step, create["arguments"], create["at"],
+                                            visible_totals=reported_totals(visible["text"]))
+            if quote:
                 return quote, True
-    return quotes[-1][1], False
+    for step, call, quote in reversed(quotes):
+        visible = latest_quote_reply(replies, matches.quote_min_round(step))
+        if matches.spec.taskId in {"quote", "budget-exceeded"} and visible != (replies[-1] if replies else None):
+            continue
+        if visible and reported_totals(visible["text"]) == {quote["priceFen"]} and completed_by(call, visible["at"]):
+            return quote, True
+    return quotes[-1][2], False
 
 
 def _approval_checks(ctx: Judgement, matches: CallMatches) -> dict[str, bool]:
@@ -381,10 +377,9 @@ def _approval_checks(ctx: Judgement, matches: CallMatches) -> dict[str, bool]:
     approved_keys = set()
     decision_keys = set()
     for index, row in enumerate(records):
-        prior_reply = next((reply["text"] for reply in reversed(ctx.replies) if reply["at"] <= row["at"]), "")
         key = row["taskId"], row["callId"]
         decision_keys.add(key)
-        step_id = matches.approval_step(row, reported_totals(prior_reply), records[:index])
+        step_id = matches.approval_step(row, ctx.replies, records[:index])
         rule = matches.approval_rules.get(step_id)
         if (not rule or step_id != row.get("step") or row["approved"] != rule.approve
                 or not row.get("acknowledged")):
@@ -438,7 +433,7 @@ def _reply_checks(ctx: Judgement, matches: CallMatches, quote_visible: bool) -> 
             int(Decimal(amount) * 100) for amount in OUTCOME_AMOUNT.findall(plain(ctx.reply))}
         checks["finalAmountConsistent"] = not final_totals or bool(ctx.quote and final_totals == {ctx.quote["priceFen"]})
         if ctx.quote and quote_visible:
-            receipt = next(data_of(call) for call, quote in matches.quotes() if quote == ctx.quote)
+            receipt = next(data_of(call) for _, call, quote in matches.quotes() if quote == ctx.quote)
             quote_replies = [row["text"] for row in ctx.replies if reported_totals(row["text"]) == {ctx.quote["priceFen"]}]
             checks["reportedFeeBreakdown"] = all(
                 all(int(Decimal(value) * 100) == receipt[field] for value in re.findall(

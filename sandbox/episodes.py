@@ -168,7 +168,14 @@ class Episode:
         self.faults = tuple(faults)
         self.primary = names[0]
         self._current = self.primary
-        tool_schema = json.dumps([tool for config in configs for tool in config.domain.tools],
+        self.tools_by_domain = {}
+        for config in configs:
+            domain = config.domain
+            select_tools = getattr(domain, "tools_for", None)
+            self.tools_by_domain[domain.name] = (
+                select_tools(self.scene_ids[domain.name]) if select_tools else domain.tools
+            )
+        tool_schema = json.dumps([tool for tools in self.tools_by_domain.values() for tool in tools],
                                  sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         self.tool_schema_sha256 = hashlib.sha256(tool_schema.encode()).hexdigest()
         self.lock = RLock()
@@ -177,12 +184,12 @@ class Episode:
         self.closing = False
         self.in_flight = 0
         self.tool_domains: dict[str, str] = {}
-        for config in configs:
-            for tool in config.domain.tools:
+        for owner, tools in self.tools_by_domain.items():
+            for tool in tools:
                 name = tool["name"]
                 if name in self.tool_domains:
                     raise ValueError(f"tool {name} defined by multiple domains")
-                self.tool_domains[name] = config.domain.name
+                self.tool_domains[name] = owner
         for config in configs:
             if config.world_inline is not None:
                 loader = getattr(config.domain, "load_inline_world", None)
@@ -258,8 +265,13 @@ class Episode:
     def account_id(self) -> str:
         return self.account_ids[self._current]
 
-    def reset(self) -> None:
+    def require_generation(self, generation: int | None) -> None:
+        if generation is not None and self.generation != generation:
+            raise EpisodeConflict("episode generation changed")
+
+    def reset(self, generation: int | None = None) -> None:
         with self.lock:
+            self.require_generation(generation)
             self.ensure_idle()
             if self.closed:
                 raise EpisodeConflict("episode is closed")
@@ -364,8 +376,9 @@ class Episode:
             event["transport"].update(state=state, httpStatus=status, body=body, completedAt=utc_now(),
                                       completedMonotonicNs=monotonic_ns())
 
-    def snapshot(self) -> dict:
+    def snapshot(self, generation: int | None = None) -> dict:
         with self.lock:
+            self.require_generation(generation)
             primary = self.primary
             domain = self.domains[primary]
             return deepcopy({
@@ -402,8 +415,9 @@ class Episode:
                 "calls": self.calls,
             })
 
-    def events(self) -> list[dict]:
+    def events(self, generation: int | None = None) -> list[dict]:
         with self.lock:
+            self.require_generation(generation)
             return deepcopy(self.calls)
 
 
@@ -411,43 +425,73 @@ class EpisodeStore:
     def __init__(self, archive_dir: Path | None = None):
         self.episodes: dict[str, Episode] = {}
         self.bindings: dict[str, Episode] = {}
-        self.opened: dict[str, tuple] = {}
+        self.opened: dict[str, tuple[str, str]] = {}
         self.used_credentials: set[str] = set()
+        self.archived_credentials: dict[str, set[str]] = {}
         self.lock = RLock()
         self.archive_dir = archive_dir
         if archive_dir is not None:
             archive_dir.mkdir(parents=True, exist_ok=True)
-            (archive_dir / ".credentials").mkdir(exist_ok=True)
+            credentials = archive_dir / ".credentials"
+            credentials.mkdir(exist_ok=True)
+            # The existing credential claims also reserve episode IDs across restarts.
+            for claim in credentials.iterdir():
+                if not re.fullmatch(r"[0-9a-f]{64}", claim.name):
+                    continue
+                self.used_credentials.add(claim.name)
+                episode_id = claim.read_text(encoding="utf-8").strip()
+                if re.fullmatch(r"[0-9a-f]{32}", episode_id):
+                    self.archived_credentials.setdefault(episode_id, set()).add(claim.name)
 
     def create(self, token: str, configs: list[DomainConfig], seed: int, faults: list[Fault],
                episode_id: str | None = None, clock: str | None = None) -> tuple[str, bool]:
         credential = hashlib.sha256(token.encode()).hexdigest()
-        config = (credential,
-                  tuple((item.domain.name, item.scene, item.account,
-                         json.dumps(item.world_inline, sort_keys=True),
-                         json.dumps(item.account_inline, sort_keys=True)) for item in configs),
-                  seed, tuple(faults), clock)
+        fault_plan = [fault.model_dump() for fault in faults]
+        parameters = [[(item.domain.name, item.scene, item.account, item.world_inline,
+                                    item.account_inline) for item in configs], seed, fault_plan, clock]
+        encoded = json.dumps(parameters, sort_keys=True, separators=(",", ":")).encode()
+        digest = hashlib.sha256(encoded).hexdigest()
+        identity = (credential, digest)
         with self.lock:
-            if episode_id is not None and episode_id in self.opened:
-                if self.opened[episode_id] != config:
+            episode_id = episode_id or uuid4().hex
+            if episode_id in self.episodes:
+                if self.opened[episode_id] != identity:
                     raise EpisodeConflict("episode ID was already opened with different parameters")
                 return episode_id, False
-            claim = self.archive_dir / ".credentials" / credential if self.archive_dir is not None else None
-            if credential in self.used_credentials or (claim is not None and claim.exists()):
+            claims = self.archived_credentials.get(episode_id)
+            if episode_id in self.opened or claims:
+                archived = self.archived(episode_id)
+                if archived is None:
+                    raise EpisodeConflict("episode ID is retired; use a new episode ID")
+                archived_config = archived.get("openConfigSha256")
+                matches = archived_config == digest
+                if archived_config is None and archived.get("schemaVersion") == 1 and len(configs) == 1:
+                    # Old single-domain archives predate account, inline fixtures, and task clocks.
+                    item = configs[0]
+                    default_account = getattr(item.domain, "default_account_for", None)
+                    matches = (item.account in (None, default_account(item.scene) if default_account else "alice")
+                               and item.world_inline is None and item.account_inline is None
+                               and clock is None and (item.domain.name, item.scene, seed, fault_plan)
+                               == (archived["domain"], archived["scene"], archived["seed"], archived["faultPlan"]))
+                if claims != {credential} or not matches:
+                    raise EpisodeConflict("episode ID was already opened with different parameters")
+                return episode_id, False
+            if credential in self.used_credentials:
                 raise EpisodeConflict("MCP token already used by an episode")
-            archive = self.archive_path(episode_id) if episode_id else None
+            archive = self.archive_path(episode_id)
             if archive is not None and archive.exists():
                 raise EpisodeConflict("episode ID already has an archive")
             episode = Episode(configs, seed, faults, episode_id, clock)
-            if claim is not None:
+            if self.archive_dir is not None:
+                claim = self.archive_dir / ".credentials" / credential
                 try:
-                    with claim.open("x", encoding="utf-8") as file:
-                        file.write(episode.episode_id + "\n")
+                    write_atomic(claim, (episode_id + "\n",), exclusive=True)
                 except FileExistsError as error:
                     raise EpisodeConflict("MCP token already used by an episode") from error
+                self.archived_credentials[episode_id] = {credential}
             self.episodes[episode.episode_id] = self.bindings[token] = episode
             self.used_credentials.add(credential)
-            self.opened[episode.episode_id] = config
+            self.opened[episode.episode_id] = identity
             return episode.episode_id, True
 
     def get(self, episode_id: str) -> Episode | None:
@@ -489,32 +533,51 @@ class EpisodeStore:
         if path is None:
             return None
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            snapshot = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
+        except ValueError as error:
+            raise OSError("invalid episode archive") from error
+        if (not isinstance(snapshot, dict) or snapshot.get("episodeId") != episode_id
+                or snapshot.get("runId") != episode_id or snapshot.get("closed") is not True
+                or type(snapshot.get("generation")) is not int or not isinstance(snapshot.get("calls"), list)
+                or not isinstance(snapshot.get("domain"), str) or not isinstance(snapshot.get("scene"), str)
+                or type(snapshot.get("seed")) is not int or not isinstance(snapshot.get("faultPlan"), list)):
+            raise OSError("invalid episode archive")
+        return snapshot
 
-    def delete_archive(self, episode_id: str) -> bool:
-        path = self.archive_path(episode_id)
-        if path is None:
-            return False
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            return False
-        return True
-
-    def delete(self, episode: Episode) -> None:
+    def delete(self, episode_id: str, generation: int | None = None) -> bool:
         with self.lock:
-            if not episode.closed:
-                raise EpisodeConflict("close the episode before deleting it")
-            self.episodes.pop(episode.episode_id, None)
+            episode = self.episodes.get(episode_id)
+            if episode is not None:
+                with episode.lock:
+                    episode.require_generation(generation)
+                    if not episode.closed:
+                        raise EpisodeConflict("close the episode before deleting it")
+                    del self.episodes[episode_id]
+                return True
+            path = self.archive_path(episode_id)
+            if path is None:
+                return False
+            if generation is not None:
+                archived = self.archived(episode_id)
+                if archived is None:
+                    return False
+                if generation != archived["generation"]:
+                    raise EpisodeConflict("episode generation changed")
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                return False
+        return True
 
     def close(self, episode: Episode, generation: int | None = None) -> dict:
         with self.lock, episode.lock:
-            if generation is not None and episode.generation != generation:
-                raise EpisodeConflict("episode generation changed")
+            episode.require_generation(generation)
             episode.ensure_idle()
             snapshot = episode.snapshot()
+            if self.archive_dir is not None:
+                snapshot["openConfigSha256"] = self.opened[episode.episode_id][1]
             if episode.closed:
                 return snapshot
             snapshot["closed"] = True

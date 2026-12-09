@@ -86,7 +86,8 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
         name = scope.get("sandbox.domain")
         domains = [episode.domains[name]] if name is not None else list(episode.domains.values())
         # HTTP 领域只走 /http 入口，它的工具不出现在 MCP 的工具列表里
-        entries = [tool for domain in domains if not speaks_http(domain) for tool in domain.tools]
+        entries = [tool for domain in domains if not speaks_http(domain)
+                   for tool in episode.tools_by_domain[domain.name]]
         return [types.Tool.model_validate(tool) for tool in entries]
 
     @server.call_tool(validate_input=False)
@@ -284,8 +285,13 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
             return JSONResponse({"episodes": store.list()})
         try:
             config = OpenEpisode.model_validate_json(await request.body())
-            entries = config.domains or [
-                OpenDomain(name=config.domain, scene=config.scene, account=config.account)]
+            entries = config.domains
+            if not entries:
+                account = config.account
+                default_account = getattr(registry.get(config.domain), "default_account_for", None)
+                if "account" not in config.model_fields_set and default_account is not None:
+                    account = default_account(config.scene)
+                entries = [OpenDomain(name=config.domain, scene=config.scene, account=account)]
             configs = []
             for entry in entries:
                 domain = registry.get(entry.name)
@@ -309,7 +315,7 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
         except EpisodeConflict as error:
             return JSONResponse({"error": str(error)}, status_code=409)
         except OSError:
-            log.exception("Could not persist the episode credential")
+            log.exception("Could not read or persist the episode identity")
             return JSONResponse({"error": "could not open episode"}, status_code=503)
         return JSONResponse({"episodeId": episode_id, "runId": episode_id}, status_code=201 if created else 200)
 
@@ -323,42 +329,41 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
             if not re.fullmatch(r"[1-9][0-9]{0,9}", generation):
                 return JSONResponse({"error": "invalid episode generation"}, status_code=400)
             generation = int(generation)
+        if request.method == "DELETE":
+            try:
+                if await run_in_threadpool(store.delete, episode_id, generation):
+                    return Response(status_code=204)
+            except EpisodeConflict as error:
+                return JSONResponse({"error": str(error)}, status_code=409)
+            except OSError:
+                log.exception("Could not delete episode %s", episode_id)
+                return JSONResponse({"error": "episode archive unavailable"}, status_code=503)
+            return JSONResponse({"error": "episode not found"}, status_code=404)
         episode = store.get(episode_id)
         if episode is None:
             try:
-                if request.method == "DELETE" and await run_in_threadpool(store.delete_archive, episode_id):
-                    return Response(status_code=204)
                 archived = await run_in_threadpool(store.archived, episode_id)
-            except (OSError, ValueError):
+            except OSError:
                 log.exception("Could not access episode archive %s", episode_id)
                 return JSONResponse({"error": "episode archive unavailable"}, status_code=503)
             if archived is None:
                 return JSONResponse({"error": "episode not found"}, status_code=404)
+            if generation is not None and generation != archived["generation"]:
+                return JSONResponse({"error": "episode generation changed"}, status_code=409)
             if (action, request.method) in {("snapshot", "GET"), ("close", "POST")}:
-                if generation is not None and generation != archived["generation"]:
-                    return JSONResponse({"error": "episode generation changed"}, status_code=409)
                 return JSONResponse(archived)
             if action == "events" and request.method == "GET":
                 return event_stream(archived["calls"])
             if action in {"reset", "round"} and request.method == "POST":
                 return JSONResponse({"error": "episode is closed"}, status_code=409)
             return JSONResponse({"error": "unknown episode action"}, status_code=404)
-        if request.method == "DELETE":
-            try:
-                store.delete(episode)
-            except EpisodeConflict as error:
-                return JSONResponse({"error": str(error)}, status_code=409)
-            return Response(status_code=204)
-        if request.method == "GET":
-            if action == "snapshot":
-                snapshot = episode.snapshot()
-                if generation is not None and generation != snapshot["generation"]:
-                    return JSONResponse({"error": "episode generation changed"}, status_code=409)
-                return JSONResponse(snapshot)
-            if action == "events":
-                return event_stream(episode.events())
-        if request.method == "POST":
-            try:
+        try:
+            if request.method == "GET":
+                if action == "snapshot":
+                    return JSONResponse(episode.snapshot(generation))
+                if action == "events":
+                    return event_stream(episode.events(generation))
+            if request.method == "POST":
                 if action == "close":
                     try:
                         snapshot = await run_in_threadpool(store.close, episode, generation)
@@ -367,22 +372,25 @@ def create_app(*, admin_token: str | None = None, domains: list[Domain] | None =
                         return JSONResponse({"error": "could not archive episode"}, status_code=503)
                     return JSONResponse(snapshot)
                 if action == "reset":
-                    episode.reset()
-                    return JSONResponse(episode.snapshot())
+                    with episode.lock:
+                        episode.reset(generation)
+                        snapshot = episode.snapshot()
+                    return JSONResponse(snapshot)
                 if action == "round":
                     value = SetRound.model_validate_json(await request.body())
+                    if generation is not None and value.generation is not None and generation != value.generation:
+                        return JSONResponse({"error": "conflicting episode generations"}, status_code=400)
                     with episode.lock:
+                        episode.require_generation(value.generation if value.generation is not None else generation)
                         if episode.closed:
                             raise EpisodeConflict("episode is closed")
-                        if value.generation is not None and episode.generation != value.generation:
-                            raise EpisodeConflict("episode generation changed")
                         episode.ensure_idle()
                         episode.round = value.round
                     return JSONResponse({"round": value.round})
-            except EpisodeConflict as error:
-                return JSONResponse({"error": str(error)}, status_code=409)
-            except ValidationError:
-                return JSONResponse({"error": "round must be a nonnegative integer"}, status_code=400)
+        except EpisodeConflict as error:
+            return JSONResponse({"error": str(error)}, status_code=409)
+        except ValidationError:
+            return JSONResponse({"error": "round must be a nonnegative integer"}, status_code=400)
         return JSONResponse({"error": "unknown episode action"}, status_code=404)
 
     def event_stream(events: list[dict]) -> StreamingResponse:

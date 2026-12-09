@@ -258,7 +258,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         verdict = owner.approve(ApprovalContext(
                             task=task, reply=reply, prior=evidence["approvals"], disclosed=delivered_actions,
                             load_snapshot=lambda: sandbox.snapshot(episode_id, generation=generation),
-                            required_actions=required_actions, quote_items=quote_items,
+                            transcript=evidence["transcript"], required_actions=required_actions, quote_items=quote_items,
                             min_quote_round=min_quote_round, budget_fen=budget_fen,
                         ), decision)
                         if verdict.step is not None:

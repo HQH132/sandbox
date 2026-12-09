@@ -4,6 +4,12 @@ from decimal import Decimal
 import re
 import unicodedata
 
+TOTAL = re.compile(
+    r"(?<!商品)(?<!餐品)(?<!套餐)(?<!费用)(?<!优惠)"
+    r"(?:总价|总金额|总额|合计金额|总费用|总计|合计|应付金额|一共)(?:\s*(?:已计算完成|计算完成))?"
+    r"[\s:：|为是]*([¥￥]?)\s*"
+    r"(\d+(?:\.\d{1,2})?)\s*(元|块)?"
+)
 TIME = re.compile(r"(?<![\d+:])(?P<hour>[01]?\d|2[0-3])[:点时]"
                   r"(?P<minute>[0-5]\d|[0-9](?=分))?"
                   r"(?:[:分](?P<second>[0-5]\d)秒?)?(?!\d)")
@@ -27,6 +33,23 @@ EMPTY = re.compile(r"(?:暂无|没有|无|未查到|未找到|未领取|未查�
 def plain(text: str) -> str:
     text = unicodedata.normalize("NFKC", text)
     return re.sub(r"(?<![\d*])\*{2,}|\*{2,}(?![\d*])|[`_]", "", text)
+
+
+def reported_totals(reply: str) -> set[int]:
+    return {int(Decimal(amount) * 100) for currency, amount, unit in TOTAL.findall(plain(reply))
+            if currency or unit}
+
+
+def latest_quote_reply(transcript: list[dict], min_round: int, *, before: str | None = None) -> dict | None:
+    return next((row for row in reversed(transcript)
+                 if row["role"] == "iris" and row.get("via") == "chat" and not row.get("recovery")
+                 and row["round"] >= min_round and (before is None or row["at"] <= before)
+                 and reported_totals(row["text"])), None)
+
+
+def latest_visible_quote(transcript: list[dict], min_round: int) -> str:
+    visible = latest_quote_reply(transcript, min_round)
+    return visible["text"] if visible else ""
 
 
 def compact(text: str) -> str:

@@ -14,10 +14,17 @@ from sandbox.episodes import Episode, Fault, Outcome
 class McDelivery:
     name = "mcd"
     tools = json.loads(Path(__file__).with_name("tools.json").read_text(encoding="utf-8"))
+    engineering_tools = json.loads(Path(__file__).with_name("engineering_tools.json").read_text(encoding="utf-8"))
     business_faults = frozenset({"SOLD_OUT", "STORE_CLOSED", "COUPON_INVALID"})
 
     def worlds(self) -> list[str]:
         return list_scenes()
+
+    def tools_for(self, scene: str) -> list[dict]:
+        return [*self.tools, *self.engineering_tools] if scene == "engineering" else self.tools
+
+    def default_account_for(self, scene: str) -> str:
+        return "engineering" if scene == "engineering" else DEFAULT_ACCOUNT
 
     def accounts(self) -> list[str]:
         return list_accounts()
@@ -33,7 +40,7 @@ class McDelivery:
 
         只做引用完整性校验；地址不被覆盖、券在某店不可用都是合法状态，留给模型判断。
         """
-        user = load_account(account_id or DEFAULT_ACCOUNT)
+        user = load_account(account_id or self.default_account_for(world.get("scene_id", "")))
         self._check_references(world, user)
         account = apply_account_variant(user, seed)
         account["orders"] = deepcopy(user.get("orders") or [])
@@ -53,13 +60,16 @@ class McDelivery:
         }
 
     def account_state(self, account: dict) -> dict:
-        return {
+        state = {
             "addresses": {row["addressId"]: row for row in account["addresses"]},
             "coupons": {row["couponId"]: row for row in account["coupons"]},
             "invalidCoupons": dict.fromkeys(account["invalidCoupons"], True),
             "quotes": {str(row["callSeq"]): row for row in account["quotes"]},
             "orders": {row["orderId"]: row for row in account["orders"]},
         }
+        if "claimableCoupons" in account:
+            state["claimableCoupons"] = {row["couponId"]: row for row in account["claimableCoupons"]}
+        return state
 
     def load_inline_world(self, data: dict, seed: int) -> dict:
         world = deepcopy(data)
@@ -92,7 +102,9 @@ class McDelivery:
                 if store["storeCode"] == target:
                     store["forceClosed"] = True
                     return
-        if fault.type == "COUPON_INVALID" and any(coupon["couponId"] == target for coupon in account["coupons"]):
+        if fault.type == "COUPON_INVALID" and any(
+                coupon["couponId"] == target for key in ("coupons", "claimableCoupons")
+                for coupon in account.get(key, [])):
             if target not in account["invalidCoupons"]:
                 account["invalidCoupons"].append(target)
             return
@@ -125,7 +137,7 @@ class McDelivery:
                 raise ValueError(f"门店 {store.get('storeCode')} 引用了不存在的菜单: {store.get('menu')}")
 
         products = {code for menu in menus.values() for code in menu.get("meals", {})}
-        for coupon in account.get("coupons", []):
+        for coupon in [*account.get("coupons", []), *account.get("claimableCoupons", [])]:
             unknown = [code for code in coupon.get("appliesTo", []) if code not in products]
             if unknown:
                 raise ValueError(f"优惠券 {coupon.get('couponId')} 指向不存在的商品: {', '.join(unknown)}")

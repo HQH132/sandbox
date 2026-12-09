@@ -39,6 +39,7 @@ class ApprovalContext:
     prior: list[dict]                     # 本局之前的全部审批决定，含其他领域
     disclosed: dict[str, int]             # 已经说出的接话动作 → 轮次
     load_snapshot: Callable[[], dict]
+    transcript: list[dict] = field(default_factory=list)
     required_actions: set[str] = field(default_factory=set)
     quote_items: list[dict] | None = None
     min_quote_round: int = 1

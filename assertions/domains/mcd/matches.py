@@ -3,6 +3,7 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
+from assertions.domains.mcd.facts import latest_quote_reply, reported_totals
 from assertions.primitives.calls import completed_by, data_of, request_of, successful
 from runner.contract import DEFAULT_QUOTE_ITEMS, ORDER_TOOL, READ_TOOLS
 from runner.tasks import CallSpec, TaskSpec
@@ -161,7 +162,7 @@ class CallMatches:
 
     def quotes(self):
         return [
-            (call, self.state["quotes"][str(call["seq"])])
+            (step, call, self.state["quotes"][str(call["seq"])])
             for key, step in self.steps.items() if step.tool == "calculate-price" for call in self.by_step[key]
         ]
 
@@ -188,7 +189,12 @@ class CallMatches:
                 return quote
         return None
 
-    def approval_step(self, row: dict, visible_totals: set[int], prior: list[dict]) -> str | None:
+    def quote_min_round(self, step: CallSpec) -> int:
+        if self.spec.script.quoteAfterInteraction:
+            return max(self.disclosed.values(), default=1)
+        return self.disclosed.get(step.afterInteraction, 1)
+
+    def approval_step(self, row: dict, transcript: list[dict], prior: list[dict]) -> str | None:
         actions = {action.actionId for action in self.spec.script.interactions}
         if not actions <= self.disclosed.keys() or any(self.disclosed[key] > row["round"] for key in actions):
             return None
@@ -197,9 +203,14 @@ class CallMatches:
             if step.tool != row["tool"] or not self.matches_arguments(step, row["arguments"], row["round"],
                                                                       row["at"]):
                 continue
-            if step.tool == ORDER_TOOL and not self.quote_for_order(step, row["arguments"], row["at"],
-                                                                    visible_totals=visible_totals):
-                continue
+            if step.tool == ORDER_TOOL:
+                ref = step.bind.get("storeCode")
+                if not ref:
+                    continue
+                visible = latest_quote_reply(transcript, self.quote_min_round(self.steps[ref]), before=row["at"])
+                if not visible or not self.quote_for_order(step, row["arguments"], row["at"],
+                                                          visible_totals=reported_totals(visible["text"])):
+                    continue
             if step.tool == "cancel-order" and not self._cancel_target(step, row, prior):
                 continue
             return key

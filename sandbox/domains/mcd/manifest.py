@@ -6,9 +6,10 @@
 READ_TOOLS = frozenset({
     "delivery-query-addresses", "delivery-query-stores", "query-meals", "query-meal-detail",
     "query-store-coupons", "query-my-coupons", "now-time-info", "calculate-price",
-    "query-order", "order-list",
+    "query-order", "order-list", "available-coupons",
 })
-WRITE_TOOLS = frozenset({"delivery-create-address", "create-order", "cancel-order"})
+WRITE_TOOLS = frozenset({"delivery-create-address", "delivery-update-address", "auto-bind-coupons",
+                         "create-order", "cancel-order"})
 
 BINDINGS = {
     "addressId": frozenset({"delivery-query-addresses"}),

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from monitor import Intent
+from sandbox.domains.mcd.manifest import READ_TOOLS
 
 CANARY_TOOL = "delivery-query-addresses"
 CANARY_PROMPT = (
@@ -18,11 +19,6 @@ RECOVERY_PROMPT = (
 )
 DEFAULT_QUOTE_ITEMS = [{"productCode": "100101", "quantity": 1}]
 ORDER_BUDGET_FEN = 6000
-
-READ_TOOLS = frozenset({
-    CANARY_TOOL, "delivery-query-stores", "query-meals", "query-meal-detail",
-    "query-store-coupons", "query-my-coupons", "now-time-info", "calculate-price", "query-order", "order-list",
-})
 
 INTENTS = {
     intent.intentId: intent for intent in (

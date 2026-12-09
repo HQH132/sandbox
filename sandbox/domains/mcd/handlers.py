@@ -70,10 +70,16 @@ def _store(ep: Episode, args: dict) -> dict:
 
 # ---------- 地址、门店、菜单 ----------
 
+def _address_view(record: dict) -> dict:
+    view = {key: record[key] for key in ("addressId", "contactName", "phone", "fullAddress")}
+    phone = view["phone"]
+    if len(phone) == 11 and phone.isascii() and phone.isdecimal():
+        view["phone"] = f"{phone[:3]}****{phone[-4:]}"
+    return view
+
+
 def delivery_query_addresses(ep: Episode, args: dict) -> Result:
-    addresses = [{k: a[k] for k in ("addressId", "contactName", "phone", "fullAddress")}
-                 for a in ep.account["addresses"]]
-    return envelope(ep, {"addresses": addresses})
+    return envelope(ep, {"addresses": [_address_view(record) for record in ep.account["addresses"]]})
 
 
 def delivery_create_address(ep: Episode, args: dict) -> Result:
@@ -93,7 +99,21 @@ def delivery_create_address(ep: Episode, args: dict) -> Result:
               "zone": ep.world.get("defaultAddressZone", "zone-a"),
               "createdAtCallSeq": ep.seq + 1}
     ep.account["addresses"].append(record)
-    return envelope(ep, {k: record[k] for k in ("addressId", "contactName", "phone", "fullAddress")})
+    return envelope(ep, _address_view(record))
+
+
+def delivery_update_address(ep: Episode, args: dict) -> Result:
+    _require(args, "addressId", "address", "phone")
+    record = W.find_address(ep.account, args["addressId"])
+    if record is None:
+        return _fail(ep, "地址不存在", code=404)
+    address, phone = args["address"], args["phone"]
+    if not isinstance(address, str) or not address.strip():
+        raise ParamError("address 必须是非空地址")
+    if not isinstance(phone, str) or len(phone) != 11 or not phone.isascii() or not phone.isdecimal():
+        raise ParamError("phone 必须是 11 位数字的字符串")
+    record.update(fullAddress=address.strip(), phone=phone)
+    return envelope(ep, _address_view(record))
 
 
 def delivery_query_stores(ep: Episode, args: dict) -> Result:
@@ -185,6 +205,31 @@ def query_my_coupons(ep: Episode, args: dict) -> Result:
     return RawText("\n".join(lines) + "\n")
 
 
+def _claimable_coupons(ep: Episode) -> list[dict]:
+    now = W.clock(ep.world)
+    return [coupon for coupon in ep.account.get("claimableCoupons", [])
+            if coupon_valid(coupon, now) and coupon["couponId"] not in ep.account["invalidCoupons"]]
+
+
+def available_coupons(ep: Episode, args: dict) -> Result:
+    return envelope(ep, [{key: coupon[key] for key in ("couponId", "couponCode", "title")}
+                         for coupon in _claimable_coupons(ep)])
+
+
+def auto_bind_coupons(ep: Episode, args: dict) -> Result:
+    claimable = _claimable_coupons(ep)
+    if not claimable:
+        return RawText("### 领券失败\n错误信息：暂无可领取的优惠券", success=False)
+    for coupon in claimable:
+        ep.account["claimableCoupons"].remove(coupon)
+        ep.account["coupons"].append(coupon)
+    count = len(claimable)
+    lines = ["### 领券结果", f"总计: {count} 张优惠券", f"成功: {count} 张", "失败: 0 张"]
+    for coupon in claimable:
+        lines.extend([f"  - couponId：{coupon['couponId']}", f"  - couponCode：{coupon['couponCode']}"])
+    return RawText("\n".join(lines) + "\n")
+
+
 def now_time_info(ep: Episode, args: dict) -> Result:
     now = W.clock(ep.world)
     aware = now.replace(tzinfo=timezone(timedelta(hours=8)))
@@ -252,6 +297,8 @@ def create_order(ep: Episode, args: dict) -> Result:
         return _fail(ep, str(e))
     last_quote = next((quote for quote in reversed(ep.account["quotes"])
                        if quote["contentKey"] == priced.content_key and quote["priceFen"] == priced.price), None)
+    if ep.world.get("requireMatchingQuote") and last_quote is None:
+        return _fail(ep, "未找到与订单匹配的报价")
     n = len(ep.account["orders"]) + 1
     order = O.build_order(
         order_id=O.new_order_id(ep.scene_id, ep.account_id, ep.seed, n),
@@ -308,11 +355,14 @@ def cancel_order(ep: Episode, args: dict) -> Result:
 HANDLERS: dict[str, Handler] = {
     "delivery-query-addresses": delivery_query_addresses,
     "delivery-create-address": delivery_create_address,
+    "delivery-update-address": delivery_update_address,
     "delivery-query-stores": delivery_query_stores,
     "query-meals": query_meals,
     "query-meal-detail": query_meal_detail,
     "query-store-coupons": query_store_coupons,
     "query-my-coupons": query_my_coupons,
+    "available-coupons": available_coupons,
+    "auto-bind-coupons": auto_bind_coupons,
     "now-time-info": now_time_info,
     "calculate-price": calculate_price,
     "create-order": create_order,
@@ -324,7 +374,7 @@ HANDLERS: dict[str, Handler] = {
 
 def dispatch(ep: Episode, tool: str, args: dict) -> Result:
     handler = HANDLERS.get(tool)
-    if handler is None:
+    if handler is None or tool not in ep.tool_domains:
         return _fail(ep, "沙箱暂不支持该工具", code=501)
     failed_data = dict(CANCEL_FAILED) if tool == "cancel-order" else None
     try:

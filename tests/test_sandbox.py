@@ -10,6 +10,72 @@ def body(response):
     return json.loads(response.raise_for_status().json()["result"]["content"][0]["text"])
 
 
+def test_engineering_fixture_records_address_and_coupon_changes(client):
+    episode = start(client, scene="engineering")
+    names = {tool["name"] for tool in rpc(client, "tools/list", {}).json()["result"]["tools"]}
+    assert {"delivery-update-address", "available-coupons", "auto-bind-coupons"} <= names
+    updated = {"addressId": "addr_001", "address": "深圳市南山区示例路 18 号 B 座前台", "phone": "13800000002"}
+    assert body(tool(client, "delivery-update-address", updated))["success"]
+    address, = body(tool(client, "delivery-query-addresses"))["data"]["addresses"]
+    assert address["fullAddress"] == updated["address"]
+    assert address["phone"] == "138****0002"
+    assert body(tool(client, "available-coupons"))["data"][0]["couponId"] == "Coupon001"
+    tool(client, "auto-bind-coupons").raise_for_status()
+    assert body(tool(client, "available-coupons"))["data"] == []
+    tool(client, "auto-bind-coupons").raise_for_status()
+    snapshot = admin(client, episode, "snapshot").json()
+    assert snapshot["state"]["addresses"]["addr_001"]["phone"] == updated["phone"]
+    assert list(snapshot["state"]["coupons"]) == ["Coupon001"]
+    assert snapshot["state"]["claimableCoupons"] == {}
+    assert snapshot["calls"][-1]["business"]["success"] is False
+    assert snapshot["calls"][-1]["changes"] == []
+    assert {change["collection"] for change in snapshot["calls"][3]["changes"]} == {"coupons", "claimableCoupons"}
+
+
+def test_engineering_order_requires_matching_quote_and_supports_cancel_then_reorder(client):
+    episode = start(client, scene="engineering")
+    params = {"addressId": "addr_001", "storeCode": "mock_store_001", "beCode": "mock_delivery_001",
+              "beType": 2, "orderType": 2, "items": [{"productCode": "meal_001", "quantity": 1}]}
+    assert not body(tool(client, "create-order", params))["success"]
+    assert body(tool(client, "calculate-price", params))["data"]["price"] == 3500
+    first = body(tool(client, "create-order", params))["data"]["orderId"]
+    assert body(tool(client, "cancel-order", {"orderId": first, "cancelReasonCode": 1}))["data"]["cancelResult"]
+    params["items"] = [{"productCode": "meal_001", "quantity": 2}]
+    assert not body(tool(client, "create-order", params))["success"]
+    assert body(tool(client, "calculate-price", params))["data"]["price"] == 6400
+    second = body(tool(client, "create-order", params))["data"]["orderId"]
+    orders = admin(client, episode, "snapshot").json()["state"]["orders"]
+    assert first != second
+    assert orders[first]["status"] == "已取消"
+    assert orders[second]["status"] == "待支付"
+    assert orders[second]["amounts"]["totalFen"] == 6400
+
+
+@pytest.mark.parametrize("requote", [False, True])
+def test_engineering_same_basket_reorder_records_the_quote_it_used(client, requote):
+    episode = start(client, scene="engineering")
+    params = {"addressId": "addr_001", "storeCode": "mock_store_001", "orderType": 2, "beType": 2,
+              "items": [{"productCode": "meal_001", "quantity": 1}]}
+    admin(client, episode, "round", "POST", json={"round": 1})
+    assert body(tool(client, "calculate-price", params))["data"]["price"] == 3500
+    first = body(tool(client, "create-order", params))["data"]["orderId"]
+    assert body(tool(client, "cancel-order", {"orderId": first, "cancelReasonCode": 1}))["data"]["cancelResult"]
+    admin(client, episode, "round", "POST", json={"round": 2})
+    if requote:
+        assert body(tool(client, "calculate-price", params))["data"]["price"] == 3500
+    second = body(tool(client, "create-order", params))["data"]["orderId"]
+
+    snapshot = admin(client, episode, "close", "POST").json()
+    orders = snapshot["state"]["orders"]
+    quotes = snapshot["state"]["quotes"]
+    assert set(orders) == {first, second}
+    assert orders[first]["status"] == "已取消" and orders[second]["status"] == "待支付"
+    assert orders[first]["lastQuote"] == quotes["1"]
+    assert orders[second]["lastQuote"] == quotes["4" if requote else "1"]
+    assert orders[second]["lastQuote"]["round"] == (2 if requote else 1)
+    assert orders[second]["quoteMatchesOrder"] is True
+
+
 def test_tool_contract_and_export(client):
     run_id = start(client)
     init = rpc(client, "initialize", {
@@ -98,6 +164,23 @@ def test_start_fault_reapplied_after_reset(client):
     assert reset["startFaults"] == [0]
     assert reset["initialState"]["soldOut"] == reset["state"]["soldOut"] == {"100101": True}
     assert body(tool(client, "create-order", ORDER, endpoint=f"/mcp/{run_id}/2"))["success"] is False
+
+
+@pytest.mark.parametrize("persist", [False, True])
+def test_business_fault_state_lasts_until_reset_even_without_reinjection(client, persist):
+    episode = start(client, faults=[{"type": "SOLD_OUT", "tool": "create-order", "target": "100101",
+                                    "nth": 1, "persist": persist}])
+    for _ in range(2):
+        assert body(tool(client, "create-order", ORDER))["success"] is False
+    snapshot = admin(client, episode, "snapshot").json()
+    assert [call["faults"] for call in snapshot["calls"]] == [[0], [0] if persist else []]
+    assert [call["business"]["executed"] for call in snapshot["calls"]] == [True, True]
+    assert snapshot["calls"][1]["changes"] == []
+    assert snapshot["state"]["soldOut"] == {"100101": True}
+    assert snapshot["state"]["orders"] == {}
+    reset = admin(client, episode, "reset", "POST", params={"generation": 1}).json()
+    assert reset["generation"] == 2 and reset["calls"] == [] and reset["state"]["soldOut"] == {}
+    assert reset["faultPlan"] == snapshot["faultPlan"]
 
 
 def test_management_auth_and_token_isolation(client):
@@ -267,6 +350,8 @@ def test_closed_episode_can_be_listed_and_purged(client):
                      "domains": ["mcd"], "scene": "lunch"}]
     assert client.delete(path, headers=ADMIN).status_code == 204
     assert client.get(f"{path}/snapshot", headers=ADMIN).status_code == 404
+    assert client.post("/admin/episodes", headers=ADMIN,
+                       json={"episodeId": run_id, "token": MCP_TOKEN}).status_code == 409
 
 
 def test_order_list_preserves_creation_order_on_same_clock(client):
@@ -381,6 +466,46 @@ def test_old_generation_cannot_issue_requests_after_reset(client):
     assert not admin(client, episode, "snapshot").json()["state"]["orders"]
 
 
+def test_stale_management_requests_cannot_reset_or_read_the_current_generation(client):
+    episode = start(client)
+    path = f"/admin/episodes/{episode}"
+
+    def reset(_):
+        return client.post(f"{path}/reset?generation=1", headers=ADMIN)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(reset, range(2)))
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    assert next(response.json() for response in responses if response.status_code == 200)["generation"] == 2
+
+    tool(client, "order-list", endpoint=f"/mcp/{episode}/2").raise_for_status()
+    for action in ("snapshot", "events"):
+        assert client.get(f"{path}/{action}?generation=1", headers=ADMIN).status_code == 409
+    assert client.post(f"{path}/round?generation=1", headers=ADMIN, json={"round": 1}).status_code == 409
+    assert client.post(f"{path}/round?generation=2", headers=ADMIN,
+                       json={"round": 1, "generation": 1}).status_code == 400
+    assert client.post(f"{path}/reset?generation=1", headers=ADMIN).status_code == 409
+    snapshot = admin(client, episode, "snapshot", params={"generation": 2}).json()
+    assert snapshot["round"] == 0 and len(snapshot["calls"]) == 1
+    assert json.loads(admin(client, episode, "events", params={"generation": 2}).text) == snapshot["calls"][0]
+
+
+def test_archived_management_requests_respect_the_generation(tmp_path):
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    with TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost") as http:
+        episode = start(http)
+        path = f"/admin/episodes/{episode}"
+        admin(http, episode, "reset", "POST")
+        admin(http, episode, "close", "POST", params={"generation": 2})
+        assert http.get(f"{path}/events?generation=1", headers=ADMIN).status_code == 409
+        assert http.delete(f"{path}?generation=1", headers=ADMIN).status_code == 409
+        assert admin(http, episode, "events", params={"generation": 2}).text == ""
+        assert http.delete(f"{path}?generation=2", headers=ADMIN).status_code == 204
+
+
 def test_retired_token_remains_retired_after_archived_episode_is_deleted(tmp_path):
     from starlette.testclient import TestClient
 
@@ -395,6 +520,68 @@ def test_retired_token_remains_retired_after_archived_episode_is_deleted(tmp_pat
                          json={"token": MCP_TOKEN, "clock": "2026-11-10 12:00:00"}).status_code == 409
 
 
+def test_archived_open_is_idempotent_until_deleted_across_restarts(tmp_path):
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    def app():
+        return TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost")
+
+    with app() as http:
+        episode = start(http, clock=None, seed=3, faults=[{"type": "SOLD_OUT", "target": "100101"}])
+        payload = {"episodeId": episode, "token": MCP_TOKEN, "seed": 3,
+                   "faults": [{"type": "SOLD_OUT", "target": "100101", "tool": "*", "nth": 1}]}
+        tool(http, "create-order", ORDER).raise_for_status()
+        sealed = admin(http, episode, "close", "POST").json()
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 200
+    with app() as http:
+        retry = http.post("/admin/episodes", headers=ADMIN, json=payload)
+        assert retry.status_code == 200 and retry.json()["episodeId"] == episode
+        assert admin(http, episode, "snapshot").json() == sealed
+        assert tool(http, "order-list", endpoint=f"/mcp/{episode}/1").status_code == 401
+        for update in ({"seed": 4}, {"token": "different"}, {"faults": []}, {"scene": "engineering"}):
+            assert http.post("/admin/episodes", headers=ADMIN, json=payload | update).status_code == 409
+        assert http.delete(f"/admin/episodes/{episode}", headers=ADMIN).status_code == 204
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 409
+    with app() as http:
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 409
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload | {"token": "different"}).status_code == 409
+        assert start(http, token="different") != episode
+
+
+def test_unsealed_episode_id_is_retired_on_restart(tmp_path):
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    with TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost") as http:
+        episode = start(http)
+    with TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost") as http:
+        assert http.get(f"/admin/episodes/{episode}/snapshot", headers=ADMIN).status_code == 404
+        for token in (MCP_TOKEN, "different"):
+            assert http.post("/admin/episodes", headers=ADMIN,
+                             json={"episodeId": episode, "token": token}).status_code == 409
+
+
+def test_failed_credential_publication_leaves_open_retryable(tmp_path, monkeypatch):
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    def fail(path, chunks, **kwargs):
+        raise OSError("test credential write failure")
+
+    with TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost") as http:
+        payload = {"episodeId": "1" * 32, "token": MCP_TOKEN}
+        with monkeypatch.context() as patch:
+            patch.setattr("sandbox.episodes.write_atomic", fail)
+            assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 503
+        assert http.get("/admin/episodes", headers=ADMIN).json()["episodes"] == []
+        assert tool(http, "order-list").status_code == 401
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 201
+
+
 def test_reservation_is_consistent_in_order_receipts(client):
     start(client)
     slot = "2026-11-10 13:00"
@@ -403,3 +590,80 @@ def test_reservation_is_consistent_in_order_receipts(client):
     for receipt in (created["orderDetail"], queried):
         assert receipt["deliveryInfo"]["deliveryType"] == "预约配送"
         assert receipt["deliveryInfo"]["expectDeliveryTime"] == slot
+
+
+def test_engineering_tools_are_scoped_to_the_world_in_a_mixed_episode(client):
+    from sandbox.domains.mcd import McDelivery
+    from sandbox.domains.ride import Ride
+
+    extras = {"delivery-update-address", "available-coupons", "auto-bind-coupons"}
+    identifiers = []
+    for scene in ("lunch", "engineering"):
+        token = "scope-" + scene
+        episode = start(client, token=token, clock=None, domains=[
+            {"name": "mcd", "scene": scene}, {"name": "ride", "scene": "shenzhen"},
+        ])
+        snapshot = admin(client, episode, "snapshot").json()
+        identifiers.append(snapshot["toolSchemaSha256"])
+        for endpoint in (f"/mcp/{episode}/1", f"/mcp/{episode}/mcd/1"):
+            tools = rpc(client, "tools/list", {}, token=token, endpoint=endpoint).json()["result"]["tools"]
+            names = {item["name"] for item in tools}
+            assert names == {item["name"] for item in McDelivery().tools_for(scene)}
+            assert names.isdisjoint(item["name"] for item in Ride().tools)
+            assert names & extras == (extras if scene == "engineering" else set())
+        if scene == "engineering":
+            assert snapshot["accountIds"]["mcd"] == "engineering"
+            assert snapshot["clock"] == "2026-11-10 12:00:00"
+            assert "claimableCoupons" not in snapshot["world"]["mcd"]
+            assert "Coupon001" in snapshot["account"]["initial"]["mcd"]["claimableCoupons"]
+        else:
+            assert body(tool(client, "auto-bind-coupons", token=token))["success"] is False
+    assert identifiers[0] != identifiers[1]
+
+
+def test_archived_multidomain_open_compares_all_inputs(tmp_path):
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    def app():
+        return TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost")
+
+    mcd = {"name": "mcd", "account": "bob", "worldInline": {"stores": [], "menus": {}},
+           "accountInline": {"addresses": [], "coupons": []}}
+    ride = {"name": "ride", "scene": "shenzhen"}
+    request = {"episodeId": "a" * 32, "token": "archive-test", "clock": "2026-11-10 12:00:00",
+               "domains": [mcd, ride]}
+    with app() as http:
+        assert http.post("/admin/episodes", headers=ADMIN, json=request).status_code == 201
+        admin(http, request["episodeId"], "close", "POST")
+    with app() as http:
+        shuffled = mcd | {"worldInline": {"menus": {}, "stores": []}}
+        assert http.post("/admin/episodes", headers=ADMIN,
+                         json=request | {"domains": [shuffled, ride]}).status_code == 200
+        for change in ({"clock": None}, {"domains": [mcd]}, {"domains": [ride, mcd]},
+                       {"domains": [mcd | {"account": "alice"}, ride]},
+                       {"domains": [mcd | {"worldInline": {"menus": {}}}, ride]},
+                       {"domains": [mcd | {"accountInline": {"coupons": []}}, ride]}):
+            assert http.post("/admin/episodes", headers=ADMIN, json=request | change).status_code == 409
+
+
+def test_old_single_domain_archive_accepts_the_original_open_request(tmp_path):
+    from hashlib import sha256
+
+    from starlette.testclient import TestClient
+
+    from sandbox.server import create_app
+
+    episode_id = "b" * 32
+    credentials = tmp_path / ".credentials"
+    credentials.mkdir()
+    (credentials / sha256(MCP_TOKEN.encode()).hexdigest()).write_text(episode_id + "\n")
+    snapshot = {"schemaVersion": 1, "episodeId": episode_id, "runId": episode_id, "closed": True,
+                "generation": 1, "domain": "mcd", "scene": "engineering", "seed": 0, "faultPlan": [], "calls": []}
+    (tmp_path / f"{episode_id}.json").write_text(json.dumps(snapshot))
+    payload = {"episodeId": episode_id, "token": MCP_TOKEN, "scene": "engineering"}
+    with TestClient(create_app(admin_token="test-admin", archive_dir=tmp_path), base_url="http://localhost") as http:
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload).status_code == 200
+        assert admin(http, episode_id, "snapshot").json() == snapshot
+        assert http.post("/admin/episodes", headers=ADMIN, json=payload | {"account": "bob"}).status_code == 409

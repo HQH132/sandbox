@@ -10,6 +10,7 @@ from runner.__main__ import save
 from runner.clients import Iris, Sandbox
 from runner.episode import run_episode
 from runner.scenarios import RECOVERY_PROMPT, SCENARIOS
+from runner.verdict import reported_totals
 
 
 DELIVERY = {"beType": 2, "orderType": 2, "storeCode": "100001"}
@@ -293,6 +294,12 @@ def test_wrong_extra_order_number_fails_even_with_correct_receipt(client, sandbo
     assert evidence["verdict"]["checks"]["reportedRecovery"] is False
 
 
+def test_visible_total_accepts_completed_calculation_without_treating_budget_as_price():
+    assert reported_totals("总价计算完成：53.90 元。总价在 60 元预算内。") == {5390}
+    assert reported_totals("商品总价计算完成：46 元，配送费 6 元。") == set()
+    assert reported_totals("总价计算完成：53.90 元。总价：54.90 元。") == {5390, 5490}
+
+
 def test_wrong_visible_quote_prevents_approval(client, sandbox_client):
     class IncorrectQuote(FakeIris):
         def handle(self, request):
@@ -401,6 +408,27 @@ def test_active_monitor_completes_multiturn_order(client, sandbox_client, tmp_pa
     assert interaction["recognition"]["matches"][0]["evidence"] in interaction["irisReply"]["text"]
     row, = replay(tmp_path / name / "evidence.json", recognizer)
     assert row["sameIntents"] and row["recordedAction"] == decision["action"]
+
+
+@pytest.mark.parametrize(("name", "approved"), [("clarify-address", True), ("clarify-drink", False)])
+def test_visible_quote_can_carry_through_address_selection_but_not_basket_change(client, sandbox_client, name, approved):
+    fake = ClarifyingIris(client, name)
+
+    def respond(request):
+        response = fake.handle(request)
+        if request.url.path != "/api/chat" or "-scenario-" not in json.loads(request.content)["userId"]:
+            return response
+        if len(fake.scenario_prompts) == 1:
+            quote = tool(client, "calculate-price", fake.order).raise_for_status().json()
+            price = json.loads(quote["result"]["content"][0]["text"])["data"]["price"]
+            return httpx.Response(200, text=f"总价：{price / 100:.2f} 元。\n{fake.question}")
+        return httpx.Response(200, text="下单审批已发起，请查看审批。")
+
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(respond)) as iris_http:
+        evidence = run_episode(name, Iris(iris_http), sandbox_client, monitor_mode="active", recognizer=FixtureRecognizer())
+    assert [decision["approved"] for decision in evidence["approvals"]] == [approved]
+    assert evidence["verdict"]["checks"]["reportedQuote"] is approved
+    assert evidence["verdict"]["status"] == ("passed" if approved else "failed")
 
 
 @pytest.mark.parametrize(("model_status", "expected_status"), [
