@@ -19,6 +19,15 @@ script:
     - 多少
     - 数量
     reply: 送到佛山市奥体中心西侧 1 号楼 908，要2份。
+  - actionId: provide_product
+    triggers:
+    - 经典
+    - 无糖
+    - 哪款
+    - 哪种
+    - 哪个规格
+    - 可乐
+    reply: 要经典的可口可乐。
   - actionId: provide_tableware
     triggers:
     - 餐具

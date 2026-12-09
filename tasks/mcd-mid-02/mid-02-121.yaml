@@ -18,7 +18,7 @@ script:
     - 要什么
     - 主食
     - 哪个
-    reply: 就要双层脆鸡堡。
+    reply: 就要双层脆鸡堡单品，不要四件套。
   - actionId: provide_tableware
     triggers:
     - 餐具
