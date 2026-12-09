@@ -312,3 +312,14 @@ def test_a_lost_cancel_receipt_still_cancels_the_order():
 def test_misconfigured_faults_are_refused_when_the_episode_opens(fault):
     with pytest.raises(ValueError):
         episode(fault)
+
+
+def test_order_detail_names_both_ends_and_reports_the_estimate():
+    """桥接脚本从 fromAddress.name / toAddress.name 取起终点名称，从 estimatePrice 等取预估。"""
+    ep = episode()
+    data = quote(ep)
+    order_id = book(ep, data)[0]["data"]["orderId"]
+    detail = call(ep, "tms-order-detail", orderId=order_id)[0]["data"]["data"]["detail"]
+    assert detail["fromAddress"]["name"] == "桃源村" and detail["toAddress"]["name"] == "深圳北站"
+    assert detail["estimatePrice"] == data["product"][0]["priceEstimate"][0]["estimatePrice"]
+    assert detail["estimateDistance"] == data["distance"] and detail["estimateDuration"] == data["estimateTime"]

@@ -227,7 +227,7 @@ def estimate_price(view: View, args: dict) -> dict:
         })
     account.setdefault("quotes", {})[key] = {
         "from": list(start), "to": list(end), "toId": str(args.get("toId") or ""), "round": view.round,
-        "products": quoted,
+        "distance": distance, "duration": duration, "products": quoted,
     }
     account["latestQuote"] = key
     return ok({"cityStatus": 1, "cityMessage": "", "estimateKey": key, "distance": distance,
@@ -262,11 +262,16 @@ def order_detail(view: View, args: dict) -> dict:
     start, end = _ends(view, order)
     detail = {"orderId": order["orderId"], "status": status, "statusDesc": STATUS_TEXT[status],
               "priceFen": order.get("priceFen"), "riderDesc": order.get("riderDesc", ""),
-              "fromAddress": {"title": start.get("title", ""), "address": start.get("address", ""),
+              "fromAddress": {"name": start.get("title", ""), "address": start.get("address", ""),
                               "location": {"lat": start.get("lat"), "lng": start.get("lng")}},
-              "toAddress": {"title": end.get("title", ""), "address": end.get("address", ""),
+              "toAddress": {"name": end.get("title", ""), "address": end.get("address", ""),
                             "location": {"lat": end.get("lat"), "lng": end.get("lng")}},
-              "driver": {}}
+              "estimatePrice": order.get("priceFen", 0), "estimateDistance": order.get("distance", 0),
+              "estimateDuration": order.get("duration", 0), "driver": {}}
+    if status == FINISHED:
+        detail["totalAmount"] = order.get("priceFen", 0)
+    elif status == CANCELLED:
+        detail["totalAmount"] = order.get("cancelFeeFen", 0)
     if status in (ACCEPTED, ARRIVED, IN_TRIP, FINISHED):
         driver = view.driver(order)
         detail["acceptTime"] = view.millis(order["createdRound"] + 1)
@@ -360,7 +365,7 @@ def book_order(view: View, args: dict) -> dict:
         "riderClassify": classify, "rideType": offer["rideType"], "riderDesc": product["riderDesc"],
         "priceFen": offer["estimatePrice"], "driver": number_ % len(view.world["drivers"]),
         "createdRound": view.round, "createdAt": view.moment().strftime("%Y-%m-%d %H:%M:%S"),
-        "timeline": list(view.world["timeline"]),
+        "distance": quote["distance"], "duration": quote["duration"], "timeline": list(view.world["timeline"]),
     }
     account["orders"].append(order)
     account["latestQuote"] = None                     # 一次报价只能下一单
