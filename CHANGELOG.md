@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add Tencent Ride business faults: `CITY_NOT_OPEN`, `NO_QUOTE`, `CAR_UNAVAILABLE`, `PRICE_CHANGED`, `ONGOING_ORDER`, `NO_DRIVER`, `CANCEL_FEE_CHANGED`, and `TOKEN_EXPIRED`. Timeouts and a lost cancel receipt use the existing transport faults on the HTTP entry.
 - Place and cancel Tencent Ride orders in the sandbox: an order must come from the latest estimate (same car type, ride type, price key, pickup and destination) and no ongoing order may exist; every check runs before anything is written. Orders move through waiting, accepted, arrived, in trip and finished as the rounds advance, and the cancel fee follows the status.
 - Add a Tencent Ride domain served through the HTTP entry: the bridge's nine HTTP interfaces become ten `tms-*` tools (cancel is split by `confirm`), with a `shenzhen` world (places, pickup and drop-off points, three car types, pricing, drivers) and an `alice` account. Response structures follow the Iris bridge's parsing code and are not yet calibrated against the real service. The manifest lists the tools, the `local-*` tools for commands that only change Iris's own files, and `tencent_ride` with its write commands; it is registered together with the Runner domain later.
 - Let a Runner domain implement `collect_local(connection, token)` to read back data Iris keeps on its own machine before the episode closes; the result is saved as `local.<domain>` in the evidence and appears in that domain's view. The regression runner passes each case's connection environment and the direct runner passes its own environment.

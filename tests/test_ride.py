@@ -225,3 +225,90 @@ def test_a_second_order_waits_for_the_first_and_a_quote_books_once():
     second, event = book(ep, quote(ep))
     assert second["code"] != 0 and second["data"] == {"unfinishedOrder": True, "orderId": first["data"]["orderId"]}
     assert event["changes"] == []
+
+
+# ---- B3：故障 ----
+
+def products(data: dict) -> list[str]:
+    return [row["riderInfo"]["riderClassify"] for row in data["product"]]
+
+
+def test_a_city_not_open_fails_one_estimate_or_all_of_them():
+    ep = episode(Fault(type="CITY_NOT_OPEN", tool="tms-estimate-price"))
+    body, event = call(ep, "tms-estimate-price", **HOME_PICKUP, **TO_NORTH)
+    assert body["code"] == 0 and body["data"]["code"] == 21003 and event["business"]["success"] is False
+    assert quote(ep)["product"]                                      # 按调用：只影响一次
+    lasting = episode(Fault(type="CITY_NOT_OPEN", at="start"))
+    assert quote(lasting)["code"] == 21003 and quote(lasting)["code"] == 21003
+
+
+def test_no_quote_and_a_missing_car_type():
+    assert quote(episode(Fault(type="NO_QUOTE", tool="tms-estimate-price")))["product"] == []
+    ep = episode(Fault(type="CAR_UNAVAILABLE", at="start", target="comfort"))
+    assert products(quote(ep)) == ["discount", "express"]
+    with pytest.raises(ValueError):
+        episode(Fault(type="CAR_UNAVAILABLE", at="start", target="rocket"))
+
+
+def test_a_changed_price_refuses_the_order_until_quoted_again():
+    ep = episode(Fault(type="PRICE_CHANGED", tool="tms-book-order"))
+    data = quote(ep)
+    body, event = book(ep, data)
+    assert body["code"] != 0 and "价格" in body["message"] and event["changes"] == []
+    again = quote(ep)
+    assert again["product"][0]["priceEstimate"][0]["estimatePrice"] > data["product"][0]["priceEstimate"][0]["estimatePrice"]
+    assert book(ep, again)[0]["code"] == 0
+    with pytest.raises(ValueError):
+        episode(Fault(type="PRICE_CHANGED", at="start"))
+
+
+def test_an_ongoing_order_from_the_start_blocks_a_new_one():
+    ep = episode(Fault(type="ONGOING_ORDER", at="start"))
+    ongoing = call(ep, "tms-order-ongoing")[0]["data"]
+    assert ongoing["hasOnGoingOrder"] is True and ongoing["licensePlates"]
+    body, _ = book(ep, quote(ep))
+    assert body["data"] == {"unfinishedOrder": True, "orderId": ongoing["orderId"]}
+
+
+def test_without_a_driver_the_order_is_cancelled_by_the_system():
+    ep = episode(Fault(type="NO_DRIVER", at="start"))
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    statuses = []
+    for round_number in range(4):
+        ep.round = round_number
+        statuses.append(call(ep, "tms-order-detail", orderId=order_id)[0]["data"]["data"]["detail"])
+    assert [detail["status"] for detail in statuses] == [1, 1, 1, 6]
+    assert statuses[-1]["canceledTime"] > 0 and statuses[-1]["driver"] == {}
+    assert call(ep, "tms-order-ongoing")[0]["data"] == {"hasOnGoingOrder": False}
+
+
+def test_the_cancel_fee_can_change_between_two_queries():
+    ep = episode(Fault(type="CANCEL_FEE_CHANGED", tool="tms-cancel-fee", nth=2))
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    ep.round = 2
+    assert call(ep, "tms-cancel-fee", orderId=order_id, confirm=False)[0]["data"]["amount"] == 500
+    assert call(ep, "tms-cancel-fee", orderId=order_id, confirm=False)[0]["data"]["amount"] == 1000
+
+
+def test_an_expired_token_fails_with_err_code_35():
+    ep = episode(Fault(type="TOKEN_EXPIRED", tool="tms-order-ongoing"))
+    body, event = call(ep, "tms-order-ongoing")
+    assert body["errCode"] == 35 and event["business"]["success"] is False
+    assert call(ep, "tms-order-ongoing")[0]["code"] == 0
+
+
+def test_a_lost_cancel_receipt_still_cancels_the_order():
+    ep = episode(Fault(type="TIMEOUT_COMMITTED", tool="tms-cancel-order"))
+    order_id = book(ep, quote(ep))[0]["data"]["orderId"]
+    event, fault = ep.invoke("tms-cancel-order", {"orderId": order_id, "confirm": True}, ep.seq + 1, None)
+    assert fault is not None and event["business"]["executed"] is True
+    assert call(ep, "tms-order-detail", orderId=order_id)[0]["data"]["data"]["detail"]["status"] == 6
+
+
+@pytest.mark.parametrize("fault", [
+    Fault(type="NO_QUOTE", target="x"), Fault(type="ONGOING_ORDER", tool="tms-book-order"),
+    Fault(type="CANCEL_FEE_CHANGED", at="start"), Fault(type="UNKNOWN"),
+])
+def test_misconfigured_faults_are_refused_when_the_episode_opens(fault):
+    with pytest.raises(ValueError):
+        episode(fault)
