@@ -12,7 +12,8 @@ from assertions.domains.ride.matches import result_of, tool_of
 EMPTY = re.compile(r"没有|暂无|未找到|没找到|无结果|无进行中|不存在")
 FAILED = re.compile(r"无法|失败|不可用|未开通|没开通|暂不支持|不支持|出错|错误|异常|无车|没有车|暂无报价|没有报价|"
                     r"价格.{0,4}变|已有.{0,6}订单|进行中的订单|失效|过期|授权|超时|无法确认|不能确认|请重新")
-ITEMS = re.compile(r"[\n；;。|]+")
+# 按行、句号、分号切成单条；不按表格的竖线切，表格的一行（| 特惠快车 | 37.90 元 |）就是一条
+ITEMS = re.compile(r"[\n；;。]+")
 NUMBER = re.compile(r"(?<![0-9.])[0-9]+(?:\.[0-9]+)?")
 
 

@@ -69,11 +69,11 @@ def sources_ok(command: str, parameters: dict, calls: list[dict], at: str | None
 def arguments_match(step, command: str, parameters: dict, calls: list[dict], at: str | None) -> bool:
     """题目声明的参数。下单可以声明 riderClassify（选中的都必须是这个车型）；其他命令按参数名逐字比较。
 
-    起点、终点（from、to）不在审批请求的参数里（它们在 Iris 本机的行程状态中），审批时不核对，
-    由判分按发给沙箱的请求坐标核对（见 qualifies）。
+    起点、终点（from、to、toId）不在审批请求的参数里（它们在 Iris 本机的行程状态中），审批时不核对，
+    由判分按发给沙箱的请求核对（见 qualifies）。
     """
     for key, value in step.args.items():
-        if key in PLACE_KEYS:
+        if key in TRIP_KEYS:
             continue
         if command == "create-order" and key == "riderClassify":
             offered = quoted_keys(latest(calls, "tms-estimate-price", at))
@@ -106,6 +106,8 @@ def approval_step(spec, calls: list[dict], row: dict, prior: list[dict]) -> str 
 
 # 题目可以用地点编号声明询价、下单的起点和终点；判分把请求里的坐标对应到最近的地点来比较
 PLACE_KEYS = {"from": ("fromLat", "fromLng"), "to": ("toLat", "toLng")}
+# 行程的起终点只出现在发给沙箱的请求里，Iris 的审批请求里没有
+TRIP_KEYS = frozenset(PLACE_KEYS) | {"toId"}
 NEAR_METRES = 300
 
 

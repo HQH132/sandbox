@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- Judge Tencent Ride replies written as Markdown tables: a table row is one item, so a car type and its price on the same row pair up. Approvals no longer compare `toId`, `from` or `to`, which Iris keeps in its local trip state rather than in the approval request; the judge checks them on the sandbox calls. Make the cancel task say when to cancel without asking back.
 - Leave the Iris skills' own `tests` out of the copy made for each Tencent Ride episode, so pytest in the sandbox no longer collects them from `runs/`.
 - Judge where a Tencent Ride trip starts and ends: estimate and order steps may declare `from` and `to` as place IDs, and the judge maps the request coordinates to the nearest place (within 300 m of the place or one of its pickup or drop-off points); the ride S0 quote and order tasks declare them.
 - Name both ends of a Tencent Ride order in its detail (`fromAddress.name`, `toAddress.name`) and report the estimated price, distance and duration, as the Iris bridge reads them; found by running the real bridge against the sandbox.

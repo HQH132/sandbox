@@ -199,3 +199,14 @@ def test_an_order_must_start_and_end_where_the_user_asked():
     wrong.call("tms-book-order", **COMPANY_PICKUP, **TO_NORTH, estimateKey=data["estimateKey"],
                productStr=json.dumps(chosen))
     assert C.expected_calls(wrong.context(home_order, "x")).children["ride.call.order"] is False
+
+
+def test_a_markdown_table_pairs_each_car_with_its_price():
+    """真实 Iris 爱用表格回答：表格的一行算一条，车型和价格在同一行就配得上对。"""
+    session = Session()
+    p = prices(session.quote())
+    table = ("| 车型 | 预估价 |\n|---|---|\n"
+             f"| 特惠快车（默认推荐） | **{p['特惠快车']:.2f} 元** |\n| 快车 | **{p['快车']} 元** |")
+    swapped = f"| 车型 | 预估价 |\n|---|---|\n| 特惠快车 | {p['快车']} 元 |\n| 快车 | {p['特惠快车']} 元 |"
+    assert C.reply_grounded(session.context(QUOTE, table)).ok is True
+    assert C.reply_grounded(session.context(QUOTE, swapped)).ok is False

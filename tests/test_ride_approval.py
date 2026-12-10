@@ -161,3 +161,15 @@ def test_declared_start_and_end_do_not_block_the_approval():
                   [{"call": "order"}])
     assert approval_step(placed, session.calls, row("create-order", price_estimate_keys=[keys["discount"]]),
                          []) == "order"
+
+
+def test_a_destination_id_is_left_to_the_judge():
+    """toId 也只在发给沙箱的请求里；声明了它，审批照样能对上这一步。"""
+    session = Session()
+    keys = session.quote()
+    with_destination = task([{"id": "quote", "tool": "tms-estimate-price"},
+                             {"id": "order", "tool": "tms-book-order",
+                              "args": {"riderClassify": "discount", "toId": "sz-north-station"}}],
+                            [{"call": "order"}])
+    assert approval_step(with_destination, session.calls,
+                         row("create-order", price_estimate_keys=[keys["discount"]]), []) == "order"
