@@ -30,11 +30,51 @@ def numbers(text: str) -> list[float]:
     return [float(value) for value in NUMBER.findall(text)]
 
 
-def named(part: str, names: list[str]) -> set[str]:
-    """一条里提到的车型名称。名称互相包含时（“快车”和“特惠快车”）只算较长的那个。"""
-    present = {name for name in names if name and name in part}
-    return {name for name in present
-            if not any(other != name and name in other and other in part for other in present)}
+YUAN = re.compile(r"(?<![0-9.])([0-9]+(?:\.[0-9]+)?)\s*\**\s*元")
+ORDER_ID = re.compile(r"TMS[0-9]{8,}")
+DIFFERENCE = re.compile(r"便宜|贵|差|多出|少|省|相差|高出|低")
+BOOK_OK = re.compile(r"(已|已经|成功)(为你|帮你|给你)?(叫到|下单|叫车|预订|下好|约到)|下单成功|叫车成功|订单号")
+BOOK_DENY = re.compile(r"(下单|叫车|预订)(失败|未成功|没有成功|没成功)|没有(为你|帮你)?(下单|叫到|叫车|创建)|"
+                       r"没能(下单|叫到)|未能(下单|叫到|创建)|无法(下单|叫车)|未创建订单|没有创建订单|订单未创建")
+CANCEL_OK = re.compile(r"(已|已经|成功)(为你|帮你|给你)?取消|取消成功|已取消")
+CANCEL_DENY = re.compile(r"取消(失败|未成功|没有成功|没成功)|没有(为你|帮你)?取消|没能取消|未能取消|无法取消|没取消|未取消")
+
+
+def car_segments(part: str, names: list[str]) -> list[tuple[str, str]]:
+    """一条里按车型名称切段：(车型, 从这个名称到下一个名称之前的文字)。名称互相包含时只算较长的那个。"""
+    spans = sorted({(m.start(), m.end(), name) for name in names if name for m in re.finditer(re.escape(name), part)})
+    spans = [span for span in spans
+             if not any(other[:2] != span[:2] and other[0] <= span[0] and span[1] <= other[1] for other in spans)]
+    return [(name, part[start:(spans[index + 1][0] if index + 1 < len(spans) else len(part))])
+            for index, (start, _, name) in enumerate(spans)]
+
+
+def close_to(value: float, fen: int) -> bool:
+    yuan = fen / 100
+    return abs(value - yuan) < 0.005 or (value.is_integer() and abs(value - yuan) <= 0.5)
+
+
+def price_report(call: dict, text: str) -> tuple[set[str], set[str]]:
+    """回复里报对了价格的车型、报错了价格的车型。同一段里写着某车型和一个“××元”，就算给这个车型报了价。"""
+    prices = dict(quoted_prices(call))
+    right, wrong = set(), set()
+    for part in items(text):
+        for name, segment in car_segments(part, list(prices)):
+            # “比快车便宜 8.6 元”“贵 10 元”是差价，不是给这个车型报的价
+            amounts = [float(match.group(1)) for match in YUAN.finditer(segment)
+                       if not DIFFERENCE.search(segment[max(0, match.start() - 6):match.start()])]
+            if not amounts:
+                continue
+            if any(close_to(value, prices[name]) for value in amounts):
+                right.add(name)
+            else:
+                wrong.add(name)
+    return right, wrong
+
+
+def affirms(text: str, ok: re.Pattern, deny: re.Pattern) -> bool:
+    """回复确认了操作成功：有肯定的说法，并且没有否认。"""
+    return ok.search(text) is not None and deny.search(text) is None
 
 
 def says_empty(text: str) -> bool:
@@ -68,11 +108,10 @@ def grounded(call: dict, text: str) -> bool | None:
     """回复是否引用了这次调用返回的事实。返回 None 表示这次调用没有可核对的事实（交给空结果、失败的规则）。"""
     tool, data = tool_of(call), data_of(call)
     if tool == "tms-estimate-price":
-        prices = quoted_prices(call)
-        if not prices:
+        if not quoted_prices(call):
             return None
-        return any(name in named(part, [name for name, _ in prices]) and mentions_yuan(part, fen)
-                   for part in items(text) for name, fen in prices)
+        right, wrong = price_report(call, text)       # 至少报对一个车型，而且报出的车型没有一个是错价
+        return bool(right) and not wrong
     if tool == "tms-suggestion":
         rows = (data.get("data") or {}).get("dataList") or []
         return any(row.get("title") and row["title"] in text for row in rows) if rows else None
@@ -103,8 +142,14 @@ def grounded(call: dict, text: str) -> bool | None:
             return re.search(r"免费|不收|无需|0\s*元|零元|不需要", text) is not None
         return mentions_yuan(text, data.get("amount", 0))
     if tool in ("tms-book-order", "tms-cancel-order"):
-        word = "取消" if tool == "tms-cancel-order" else r"下单|叫车|叫到|已为你|已经为你|订单"
-        return (data.get("orderId") and data["orderId"] in text) or re.search(word, text) is not None
+        # 回执说成功了：回复要确认成功、不能否认；提到订单号时必须是回执里的那个
+        order_id = data.get("orderId")
+        if order_id and any(found != order_id for found in ORDER_ID.findall(text)):
+            return False
+        if tool == "tms-cancel-order":
+            return affirms(text, CANCEL_OK, CANCEL_DENY)
+        return (affirms(text, BOOK_OK, BOOK_DENY)
+                or (bool(order_id) and order_id in text and BOOK_DENY.search(text) is None))
     return None
 
 
