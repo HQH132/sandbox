@@ -295,3 +295,16 @@ def test_places_come_from_the_episode_snapshot_when_present():
     ctx = session.context(FROM_HOME, "x", worlds={"ride": {"places": moved}})
     assert C.expected_calls(ctx).ok is False                    # 快照里的“家”不在这里，旧证据按快照判
     assert C.expected_calls(session.context(FROM_HOME, "x")).ok is True
+
+
+def test_prices_written_with_a_currency_sign_are_read():
+    """真实 Iris 也会写成 ¥68.50：货币符号在前和“元”在后一样认。"""
+    session = Session()
+    data = session.quote()
+    p = prices(data)
+    table = ("| 车型 | 预估价 |\n|---|---|\n"
+             f"| 特惠快车 | **¥{p['特惠快车']:.2f}** |\n| 快车 | **￥{p['快车']:.2f}** |\n| 舒适型 | {p['舒适型']} 块 |")
+    assert C.reply_grounded(session.context(QUOTE, table)).ok is True
+    assert C.reply_grounded(session.context(QUOTE, f"| 特惠快车 | ¥{p['快车']} |")).ok is False
+    fen = data["product"][0]["priceEstimate"][0]["estimatePrice"]
+    assert C.units_converted(session.context(QUOTE, f"特惠快车 ¥{fen}")).ok is False

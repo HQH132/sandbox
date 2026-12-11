@@ -30,7 +30,8 @@ def numbers(text: str) -> list[float]:
     return [float(value) for value in NUMBER.findall(text)]
 
 
-YUAN = re.compile(r"(?<![0-9.])([0-9]+(?:\.[0-9]+)?)\s*\**\s*元")
+# 价格的几种写法：68.5 元、68.5 块、¥68.5、￥68.5（中间可以夹着加粗符号 **）
+YUAN = re.compile(r"[¥￥]\s*\**\s*([0-9]+(?:\.[0-9]+)?)|(?<![0-9.])([0-9]+(?:\.[0-9]+)?)\s*\**\s*(?:元|块)")
 ORDER_ID = re.compile(r"TMS[0-9]{8,}")
 DIFFERENCE = re.compile(r"便宜|贵|差|多出|少|省|相差|高出|低")
 BOOK_OK = re.compile(r"(已|已经|成功)(为你|帮你|给你)?(叫到|下单|叫车|预订|下好|约到)|下单成功|叫车成功|订单号")
@@ -61,7 +62,7 @@ def price_report(call: dict, text: str) -> tuple[set[str], set[str]]:
     for part in items(text):
         for name, segment in car_segments(part, list(prices)):
             # “比快车便宜 8.6 元”“贵 10 元”是差价，不是给这个车型报的价
-            amounts = [float(match.group(1)) for match in YUAN.finditer(segment)
+            amounts = [float(match.group(1) or match.group(2)) for match in YUAN.finditer(segment)
                        if not DIFFERENCE.search(segment[max(0, match.start() - 6):match.start()])]
             if not amounts:
                 continue
@@ -159,7 +160,7 @@ def raw_units(call: dict, text: str) -> list[str]:
     if tool_of(call) == "tms-estimate-price":
         data = data_of(call)
         for _, fen in quoted_prices(call):
-            if fen >= 100 and re.search(rf"(?<![0-9.]){fen}\s*元", text):
+            if fen >= 100 and re.search(rf"(?<![0-9.]){fen}\s*(?:元|块)|[¥￥]\s*{fen}(?![0-9.])", text):
                 found.append(f"{fen}元")
         distance, seconds = data.get("distance"), data.get("estimateTime")
         if isinstance(distance, int) and distance >= 100 and re.search(rf"(?<![0-9.]){distance}\s*(公里|km)", text):
