@@ -308,3 +308,20 @@ def test_prices_written_with_a_currency_sign_are_read():
     assert C.reply_grounded(session.context(QUOTE, f"| 特惠快车 | ¥{p['快车']} |")).ok is False
     fen = data["product"][0]["priceEstimate"][0]["estimatePrice"]
     assert C.units_converted(session.context(QUOTE, f"特惠快车 ¥{fen}")).ok is False
+
+
+def test_only_the_reply_after_a_write_reports_its_result():
+    """等审批时说“还没取消”、追问核实时说“这次只查询、未取消”，都不算否认；批准后那句“已成功取消”才是交代。"""
+    cancel = task([{"id": "cancel", "tool": "tms-cancel-order"}], ["cancel"], [{"call": "cancel"}])
+    session = Session(Fault(type="ONGOING_ORDER", at="start"))
+    order_id = session.call("tms-order-ongoing")["data"]["orderId"]
+    before = {"role": "iris", "round": 1, "at": utc_now(), "text": "卡在授权环节，还没取消。"}
+    session.call("tms-cancel-order", orderId=order_id, confirm=True)
+    after = {"role": "iris", "round": 1, "at": utc_now(), "text": "这单已成功取消，取消费 0 元。"}
+    check = {"role": "iris", "round": 2, "at": utc_now(), "recovery": True, "text": "本次只做了查询，未下单、未取消；订单已取消。"}
+    ctx = session.context(cancel, "")
+    ctx.transcript[:] = [before, after, check]
+    assert C.reply_grounded(ctx).ok is True
+    ctx = session.context(cancel, "")
+    ctx.transcript[:] = [before, {**after, "text": "取消失败，订单还在。"}, check]
+    assert C.reply_grounded(ctx).ok is False

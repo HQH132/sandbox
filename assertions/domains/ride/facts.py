@@ -22,6 +22,19 @@ def replies(ctx) -> str:
                      if row.get("role") == "iris" and row.get("round", 0) >= 1)
 
 
+def replies_after(ctx, call: dict) -> str:
+    """写操作完成之后、同一轮里 Iris 对用户说的话（不含追问轮）。
+
+    判断回复有没有如实交代写操作的结果，只看这些：等审批时说的“还没取消”、追问核实时说的
+    “这次只查询、未取消”，都不是对这次结果的交代。对话记录没有时间时，取同一轮的全部回复。
+    """
+    done = (call.get("transport") or {}).get("completedAt") or call.get("requestedAt")
+    rows = [row for row in ctx.transcript if row.get("role") == "iris" and row.get("round") == call.get("round")
+            and not row.get("recovery")]
+    later = [row for row in rows if done and row.get("at") and row["at"] >= done]
+    return "\n".join(row.get("text") or "" for row in (later or rows))
+
+
 def items(text: str) -> list[str]:
     return [part for part in ITEMS.split(text) if part.strip()]
 

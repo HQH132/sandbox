@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from collections import Counter
 
-from assertions.domains.ride.facts import data_of, grounded, raw_units, replies, says_empty, says_failed
+from assertions.domains.ride.facts import (
+    data_of, grounded, raw_units, replies, replies_after, says_empty, says_failed,
+)
 from assertions.domains.ride.matches import (
     PLACE_KEYS, SKIPPED, candidates, command_of, matches, place_at, places, result_of, scenario_calls, steps,
     tool_of,
@@ -136,7 +138,9 @@ def reply_grounded(ctx) -> Result:
             attempted = any(tool_of(call) == ride_steps[ref] for call in scenario_calls(ctx))
             children[f"ride.reply.{ref}"] = attempted and says_failed(text)
             continue
-        verdicts = [grounded(call, text) for call in pool[ref]]
+        # 下单、取消的结果，只看执行之后那一轮的回复；其余步骤看整局的回复
+        verdicts = [grounded(call, replies_after(ctx, call) if tool_of(call) in SANDBOX_WRITES else text)
+                    for call in pool[ref]]
         known = [verdict for verdict in verdicts if verdict is not None]
         children[f"ride.reply.{ref}"] = any(known) if known else (says_empty(text) or says_failed(text))
     return Result(all(children.values()), children=children)
