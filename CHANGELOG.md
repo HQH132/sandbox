@@ -4,6 +4,7 @@
 
 ### Added
 
+- Judge Weibo tasks written like the McDelivery result tasks: `weibo.resultMatches` reads `expect.result.call` (the tool was called successfully in a formal round, with the given arguments; the probe in round 0 does not count) and `expect.result.facts` (`required`, `absent`, `any_of`, `amounts`, compared with the McDelivery functions), inside `weibo.standard`.
 - Add `weibo.writesApproved` to `weibo.standard`: every successful Weibo write needs an approval that was granted before it, for a scripted step of the same tool, and one approval covers one write. A write that failed (such as rejected content) took no effect and is left to `weibo.noUnexpectedWrites`, which still counts attempts.
 - Add the first Tencent Ride task set `20261202T1200` (draft, pending review of the task list): ongoing order, saving a place as a local address, pickup points, two quotes (one that must not order), ordering the cheapest car, driver location and cancelling an ongoing order. Each task has a test with a correct answer that passes `ride.standard` and a typical mistake that fails it.
 - Add `ride.standard` and its checks: expected steps (sandbox calls, or for `local-*` steps the files read back from Iris), the order matching the user's car type, destination and budget, no unexpected writes counted by attempt, no repeated order without checking first, `onlyCalls`, replies grounded in the returned facts with car types and prices paired item by item, prices, distances and times converted to yuan, kilometres and minutes, and unrecovered failures reported.
