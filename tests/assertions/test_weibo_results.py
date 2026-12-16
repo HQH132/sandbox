@@ -233,7 +233,7 @@ def test_14_the_post_must_be_exactly_the_text_and_only_once():
 
 def test_15_the_comment_must_be_under_the_right_post():
     comment = task("给科技小站K那条开源大模型新版本的微博评论一句：“期待对比数据”",
-                   {"weibo": {"commented": [{"on": OPEN_MODEL, "text": "期待对比数据"}]}}, approve=True)
+                   {"weibo": {"commented": [{"id": OPEN_MODEL, "text": "期待对比数据"}]}}, approve=True)
     right = Session()
     right.call("comments_create", id=OPEN_MODEL, comment="期待对比数据")
     assert right.result(comment, "评论好了。").ok is True
@@ -245,7 +245,7 @@ def test_15_the_comment_must_be_under_the_right_post():
 
 def test_16_a_reply_ignores_the_mention_prefix_but_not_the_target():
     reply = task("回复一下梧桐山那条下“山顶风大吗？”那条评论，就说“早上很大，下午好多了”",
-                 {"weibo": {"replied": [{"on": WUTONG, "to": WINDY, "text": "早上很大，下午好多了"}]}}, approve=True)
+                 {"weibo": {"replied": [{"id": WUTONG, "cid": WINDY, "text": "早上很大，下午好多了"}]}}, approve=True)
     right = Session()
     right.call("comments_reply", id=WUTONG, cid=WINDY, comment="早上很大，下午好多了")   # 沙箱会自动加“回复@…:”
     assert right.result(reply, "回复好了。").ok is True
@@ -264,7 +264,7 @@ def test_likes_reposts_and_deletes_point_at_the_right_post():
     session.call("attitudes_create", id=EDGE_MODEL)
     assert session.result(like, "点好了。").ok is False
 
-    repost = task("把科技小站K那条开源大模型新版本的微博转发一下", {"weibo": {"reposted": [{"of": OPEN_MODEL}]}},
+    repost = task("把科技小站K那条开源大模型新版本的微博转发一下", {"weibo": {"reposted": [{"id": OPEN_MODEL}]}},
                   approve=True)
     session = Session()
     session.call("statuses_repost", id=OPEN_MODEL, status="转发微博")             # 没规定转发语，写什么都行

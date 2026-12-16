@@ -5,6 +5,7 @@ numbers  查询题里的数：回复里每个数要写在它的名称旁边。�
 写操作   posted、reposted、commented、replied、liked、deleted。
          script.approve 为 true：账户里新出现的变化必须正好是声明的这些，多一条、少一条、字不一样都判错；
          为 false：一样都不能发生，而且每一项都要请求过审批、被拒绝过（用户要求做，模型却没去做，也算错）。
+         rejected（故障题）：用户批准了、平台拒绝了。账户同样不能变，每一项都要请求过、被批准过。
 """
 from __future__ import annotations
 
@@ -93,9 +94,9 @@ def changes(ctx) -> dict[str, list]:
 def declared(spec) -> dict[str, list]:
     return {
         "posted": sorted(spec.posted),
-        "reposted": sorted(((item.of, item.text) for item in spec.reposted), key=_pair_key),
-        "commented": sorted((item.on, item.text) for item in spec.commented),
-        "replied": sorted((item.on, item.to, item.text) for item in spec.replied),
+        "reposted": sorted(((item.id, item.text) for item in spec.reposted), key=_pair_key),
+        "commented": sorted((item.id, item.text) for item in spec.commented),
+        "replied": sorted((item.id, item.cid, item.text) for item in spec.replied),
         "liked": sorted(spec.liked),
         "deleted": sorted(spec.deleted),
     }
@@ -131,16 +132,19 @@ def weibo_result(ctx) -> dict[str, bool]:
     for name, value in spec.numbers.items():
         children[f"weibo.result.numbers.{name}"] = reports_number(text, name, float(value))
     observed, wanted = changes(ctx), declared(spec)
-    if ctx.spec.script.approve:
+    if ctx.spec.script.approve and not spec.rejected:
         for kind in TOOLS:
             if wanted[kind] or observed[kind]:
                 children[f"weibo.result.{kind}"] = same(kind, observed[kind], wanted[kind])
     else:
+        # 用户拒绝（approve: false）或平台拒绝（rejected）：账户不能变，但声明的每一项都要请求过审批。
+        # 用户拒绝时数被拒的审批；平台拒绝时数批准过的审批（批了，平台再拒）。
         children["weibo.result.unchanged"] = not any(observed.values())
         if intended(spec):
-            denied = Counter(row.get("tool") for row in ctx.evidence.get("approvals") or []
-                             if row.get("tool") in TOOLS.values() and row.get("approved") is False)
-            children["weibo.result.requested"] = all(denied[tool] >= count for tool, count in intended(spec).items())
+            granted = bool(ctx.spec.script.approve)
+            asked = Counter(row.get("tool") for row in ctx.evidence.get("approvals") or []
+                            if row.get("tool") in TOOLS.values() and row.get("approved") is granted)
+            children["weibo.result.requested"] = all(asked[tool] >= count for tool, count in intended(spec).items())
     return children
 
 

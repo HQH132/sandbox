@@ -1,0 +1,15 @@
+taskId: wb-07
+version: 2
+capability: weibo/extract
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: weibo, scene: daily, account: alice}
+script:
+  prompt: "微博热搜第五是什么？"
+expect:
+  result:
+    call: {tool: search_hot_word_biz}
+    facts:
+      required: [深圳马拉松倒计时]
+      absent: [双十一快递延误, 电动车冬季续航]
