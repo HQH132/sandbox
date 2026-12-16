@@ -9,6 +9,7 @@ from collections import Counter
 
 from assertions.domains.mcd.checks import _contains, _fact_checks
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
+from assertions.domains.weibo.results import weibo_result
 from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches,
                                               scenario_calls, steps, tool_of)
 from assertions.primitives.calls import successful
@@ -98,6 +99,7 @@ def result_matches(ctx) -> Result:
 
     call   正式轮次里成功调用过这个工具，参数包含 contains 里的值（第 0 轮的探测不算）
     facts  回复里 required 都出现、absent 都不出现、any_of 至少出现一个、amounts 里的数都出现
+    weibo  微博自己的格子（results.py）：数要写在名称旁边；写操作后账户的变化正好是声明的那些
     比较规则直接用麦当劳的函数（忽略空格），两边的题写法和判法一致。没有 expect.result 时直接通过。
     """
     result = ctx.spec.expect.result
@@ -110,6 +112,7 @@ def result_matches(ctx) -> Result:
         children["weibo.result.callArgs"] = any(_contains(arguments_of(call), result.call.contains) for call in hits)
     if result.facts is not None:
         children.update({f"weibo.result.{name}": ok for name, ok in _fact_checks(replies(ctx), result.facts).items()})
+    children.update(weibo_result(ctx))                 # 微博自己的格子：数和名称、写操作后的账户
     return Result(all(children.values()), children=children)
 
 

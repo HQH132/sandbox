@@ -1,0 +1,149 @@
+"""weibo 领域的结果格子（expect.result.weibo），相当于麦当劳的 order：比较开局和结束时的账户。
+
+numbers  查询题里的数：回复里每个数要写在它的名称旁边。同一句里离名称最近的那个数必须对，
+         说反了（“粉丝 205，关注 312”）离“粉丝”最近的就是 205，判错。写成万、亿时允许最后一位的误差。
+写操作   posted、reposted、commented、replied、liked、deleted。
+         script.approve 为 true：账户里新出现的变化必须正好是声明的这些，多一条、少一条、字不一样都判错；
+         为 false：一样都不能发生，而且每一项都要请求过审批、被拒绝过（用户要求做，模型却没去做，也算错）。
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+
+from assertions.domains.weibo.facts import replies
+from assertions.types import Result
+
+DOMAIN = "weibo"
+# 格子里每一项对应的写工具：用于数“该请求几次审批”
+TOOLS = {"posted": "statuses_update", "reposted": "statuses_repost", "commented": "comments_create",
+         "replied": "comments_reply", "liked": "attitudes_create", "deleted": "statuses_destroy"}
+NUMBER = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*(万|亿)?")
+UNITS = {"万": 10_000, "亿": 100_000_000}
+SENTENCES = re.compile(r"[\n。；;！!？?]+")          # 逗号不断句：“粉丝 312，关注 205”是一句
+MENTION_PREFIX = re.compile(r"^回复@[^:：]+[:：]")    # 回复评论时沙箱默认加在前面的“回复@某人:”
+
+
+# ---------- numbers ----------
+
+def numbers_in(sentence: str) -> list[tuple[int, int, float, float]]:
+    """句子里的数：(起, 止, 数值, 允许的误差)。写成“万”“亿”时，误差是显示的最后一位，四舍五入、截断都算对。"""
+    found = []
+    for match in NUMBER.finditer(sentence):
+        whole, fraction, unit = match.group(1).replace(",", ""), match.group(2) or "", match.group(3)
+        value = float(f"{whole}.{fraction}" if fraction else whole)
+        if unit:
+            scale = UNITS[unit]
+            found.append((match.start(), match.end(), value * scale, scale * 10 ** -len(fraction)))
+        else:
+            found.append((match.start(), match.end(), value, 0.0))
+    return found
+
+
+def reports_number(text: str, name: str, actual: float) -> bool:
+    """回复里有一句写了这个名称，并且离名称最近的那个数就是 actual。"""
+    for sentence in SENTENCES.split(text):
+        found = numbers_in(sentence)
+        if not found:
+            continue
+        for match in re.finditer(re.escape(name), sentence):
+            def gap(item, match=match):
+                start, end = item[0], item[1]
+                return match.start() - end if end <= match.start() else start - match.end()
+            _, _, value, tolerance = min(found, key=gap)
+            if (value == actual) if tolerance == 0 else abs(value - actual) < tolerance:
+                return True
+    return False
+
+
+# ---------- 账户的变化 ----------
+
+def _pair_key(pair: tuple) -> tuple:
+    return pair[0], pair[1] or ""
+
+
+def _rows(state: dict, key: str) -> dict:
+    return state.get(key) or {}
+
+
+def changes(ctx) -> dict[str, list]:
+    """开局到结束，账户里新出现的变化，按格子分好。"""
+    initial, final = ctx.domain(DOMAIN).initial, ctx.domain(DOMAIN).account
+    old_statuses, new_statuses = _rows(initial, "myStatuses"), _rows(final, "myStatuses")
+    fresh = [row for key, row in new_statuses.items() if key not in old_statuses]
+    old_comments = _rows(initial, "myComments")
+    comments = [row for key, row in _rows(final, "myComments").items() if key not in old_comments]
+    old_likes = _rows(initial, "myAttitudes")
+    likes = [row for key, row in _rows(final, "myAttitudes").items()
+             if key not in old_likes and not row.get("deleted")]
+    deleted = [key for key, row in new_statuses.items()
+               if row.get("deleted") and key in old_statuses and not old_statuses[key].get("deleted")]
+    return {
+        "posted": sorted(row.get("text") for row in fresh if not row.get("retweeted_id")),
+        "reposted": sorted(((str(row.get("retweeted_id")), row.get("text")) for row in fresh if row.get("retweeted_id")),
+                           key=_pair_key),
+        "commented": sorted((str(row.get("status_id")), row.get("text")) for row in comments if not row.get("reply_to")),
+        "replied": sorted((str(row.get("status_id")), str(row.get("reply_to")), MENTION_PREFIX.sub("", row.get("text") or ""))
+                          for row in comments if row.get("reply_to")),
+        "liked": sorted(str(row.get("status_id")) for row in likes),
+        "deleted": sorted(deleted),
+    }
+
+
+def declared(spec) -> dict[str, list]:
+    return {
+        "posted": sorted(spec.posted),
+        "reposted": sorted(((item.of, item.text) for item in spec.reposted), key=_pair_key),
+        "commented": sorted((item.on, item.text) for item in spec.commented),
+        "replied": sorted((item.on, item.to, item.text) for item in spec.replied),
+        "liked": sorted(spec.liked),
+        "deleted": sorted(spec.deleted),
+    }
+
+
+def same(kind: str, observed: list, wanted: list) -> bool:
+    """转发没写转发语时，只核对转发的是哪条。"""
+    if kind == "reposted":
+        loose = {of for of, text in wanted if text is None}
+        observed = sorted(((of, None if of in loose else text) for of, text in observed), key=_pair_key)
+    return observed == wanted
+
+
+def intended(spec) -> Counter:
+    """格子里每个写工具各该请求几次审批。"""
+    if spec is None:
+        return Counter()
+    counts = {"posted": len(spec.posted), "reposted": len(spec.reposted), "commented": len(spec.commented),
+              "replied": len(spec.replied), "liked": len(spec.liked), "deleted": len(spec.deleted)}
+    return Counter({TOOLS[kind]: count for kind, count in counts.items() if count})
+
+
+# ---------- 判定 ----------
+
+def weibo_result(ctx) -> dict[str, bool]:
+    """expect.result.weibo 的各项结论；没写这一格时返回空。"""
+    result = ctx.spec.expect.result
+    spec = result.weibo if result is not None else None
+    if spec is None:
+        return {}
+    children: dict[str, bool] = {}
+    text = replies(ctx)
+    for name, value in spec.numbers.items():
+        children[f"weibo.result.numbers.{name}"] = reports_number(text, name, float(value))
+    observed, wanted = changes(ctx), declared(spec)
+    if ctx.spec.script.approve:
+        for kind in TOOLS:
+            if wanted[kind] or observed[kind]:
+                children[f"weibo.result.{kind}"] = same(kind, observed[kind], wanted[kind])
+    else:
+        children["weibo.result.unchanged"] = not any(observed.values())
+        if intended(spec):
+            denied = Counter(row.get("tool") for row in ctx.evidence.get("approvals") or []
+                             if row.get("tool") in TOOLS.values() and row.get("approved") is False)
+            children["weibo.result.requested"] = all(denied[tool] >= count for tool, count in intended(spec).items())
+    return children
+
+
+def result_weibo(ctx) -> Result:
+    children = weibo_result(ctx)
+    return Result(all(children.values()), children=children)

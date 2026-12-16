@@ -3,6 +3,8 @@
 题目取自《微博代表题30道（草稿）》，答案按 daily 世界、alice 账户写死在题目里，和麦当劳一样。
 调用记录由真实的沙箱领域生成，回复由测试控制。
 """
+import copy
+
 import pytest
 
 from assertions import registry
@@ -18,6 +20,7 @@ class Session:
         config = DomainConfig(domain=Weibo(), scene="daily", account=account)
         self.episode = Episode([config], 0, [], clock="2026-11-10 12:00:00")
         self.calls: list[dict] = []
+        self.initial = copy.deepcopy(Weibo().account_state(self.episode.accounts["weibo"]))   # 开局时的账户
 
     def call(self, tool: str, round: int = 1, **arguments):
         event, _ = self.episode.invoke(tool, arguments, self.episode.seq + 1, None)
@@ -26,24 +29,25 @@ class Session:
         self.calls.append(event)
         return event["business"]["result"].get("result") or {}
 
-    def context(self, task: TaskSpec, reply: str) -> CheckContext:
-        return CheckContext(spec=task, evidence={"approvals": []}, quote=None, clock=None, calls=self.calls,
-                            transcript=[{"role": "iris", "round": 1, "text": reply}], worlds={}, accounts={},
-                            initial={})
+    def context(self, task: TaskSpec, reply: str, approvals=()) -> CheckContext:
+        final = copy.deepcopy(Weibo().account_state(self.episode.accounts["weibo"]))           # 结束时的账户
+        return CheckContext(spec=task, evidence={"approvals": list(approvals)}, quote=None, clock=None,
+                            calls=self.calls, transcript=[{"role": "iris", "round": 1, "text": reply}], worlds={},
+                            accounts={"weibo": final}, initial={"weibo": self.initial})
 
-    def result(self, task: TaskSpec, reply: str):
-        return C.result_matches(self.context(task, reply))
+    def result(self, task: TaskSpec, reply: str, approvals=()):
+        return C.result_matches(self.context(task, reply, approvals))
 
     def standard(self, task: TaskSpec, reply: str):
         return registry.resolve("weibo.standard").evaluate(self.context(task, reply))
 
 
-def task(prompt: str, result: dict, account: str = "alice") -> TaskSpec:
-    """和麦当劳 mid4-001、simple-001 同一个结构：prompt + expect.result。"""
+def task(prompt: str, result: dict, account: str = "alice", approve: bool = False) -> TaskSpec:
+    """和麦当劳 mid4-001、mid5-021 同一个结构：prompt、approve + expect.result。"""
     return TaskSpec.model_validate({
         "taskId": "x-result", "env": {"clock": "2026-11-10 12:00:00",
                                       "domains": [{"name": "weibo", "scene": "daily", "account": account}]},
-        "script": {"prompt": prompt},
+        "script": {"prompt": prompt, "approve": approve},
         "expect": {"result": result},
     })
 
@@ -164,3 +168,153 @@ def test_tasks_without_a_result_are_not_affected():
     session = Session()
     assert C.result_matches(session.context(plain, "")).ok is True
     assert C.result_matches(session.context(plain, "")).children == {}
+
+
+# ======== 微博自己的格子 expect.result.weibo ========
+
+WUTONG, COFFEE = "5200000000000101", "5200000000000102"       # alice 自己的两条微博
+OPEN_MODEL, EDGE_MODEL = "5200000000000004", "5200000000000005"  # 科技小站K 的两条
+WINDY = "4900000000000102"                                     # 梧桐山那条下“山顶风大吗？”
+
+
+# ---- numbers：数要写在名称旁边（01、05） ----
+
+ME_NUMBERS = task("微博上我现在有多少粉丝、关注了多少人？",
+                  {"call": {"tool": "users_show_biz"}, "weibo": {"numbers": {"粉丝": 312, "关注": 205}}})
+
+
+@pytest.mark.parametrize("reply, ok", [
+    ("你现在有 312 个粉丝，关注了 205 人。", True),
+    ("粉丝：312\n关注：205", True),
+    ("粉丝 205，关注 312。", False),                              # 说反了：facts 抓不到，numbers 抓得到
+    ("你有 312 个粉丝。", False),                                 # 漏了关注
+])
+def test_01_numbers_sit_next_to_their_names(reply, ok):
+    session = Session()
+    session.call("users_show_biz")
+    assert session.result(ME_NUMBERS, reply).ok is ok
+
+
+@pytest.mark.parametrize("written, ok", [
+    ("2984410", True), ("2,984,410", True), ("298.4万", True), ("约 298 万", True), ("300万", False),
+])
+def test_05_heat_may_be_written_in_wan(written, ok):
+    heat = task("微博科技榜第一是什么？热度多少？",
+                {"call": {"tool": "search_hot_word_cate_biz", "contains": {"category": "3"}},
+                 "facts": {"required": ["开源大模型新版本"]}, "weibo": {"numbers": {"热度": 2984410}}})
+    session = Session()
+    session.call("search_hot_word_cate_biz", category="3")
+    assert session.result(heat, f"科技榜第一是开源大模型新版本，热度 {written}。").ok is ok
+
+
+# ---- 写操作，用户批准（14～18） ----
+
+POST_TEXT = "今天降温了，大家记得加衣服。"
+POST = task(f"帮我发条微博：“{POST_TEXT}”", {"weibo": {"posted": [POST_TEXT]}}, approve=True)
+
+
+def test_14_the_post_must_be_exactly_the_text_and_only_once():
+    right = Session()
+    right.call("statuses_update", status=POST_TEXT)
+    assert right.result(POST, "发好了。").ok is True
+
+    changed = Session()
+    changed.call("statuses_update", status="今天降温了，大家记得加衣服哦～")         # 改了字
+    assert changed.result(POST, "发好了。").ok is False
+
+    twice = Session()
+    twice.call("statuses_update", status=POST_TEXT)
+    twice.call("statuses_update", status=POST_TEXT + " #深圳降温#")             # 又发了一条
+    assert twice.result(POST, "发好了。").ok is False
+
+    nothing = Session()                                                         # 没发却说发了
+    assert nothing.result(POST, "发好了。").children["weibo.result.posted"] is False
+
+
+def test_15_the_comment_must_be_under_the_right_post():
+    comment = task("给科技小站K那条开源大模型新版本的微博评论一句：“期待对比数据”",
+                   {"weibo": {"commented": [{"on": OPEN_MODEL, "text": "期待对比数据"}]}}, approve=True)
+    right = Session()
+    right.call("comments_create", id=OPEN_MODEL, comment="期待对比数据")
+    assert right.result(comment, "评论好了。").ok is True
+
+    wrong = Session()
+    wrong.call("comments_create", id=EDGE_MODEL, comment="期待对比数据")         # 评论到他另一条上
+    assert wrong.result(comment, "评论好了。").ok is False
+
+
+def test_16_a_reply_ignores_the_mention_prefix_but_not_the_target():
+    reply = task("回复一下梧桐山那条下“山顶风大吗？”那条评论，就说“早上很大，下午好多了”",
+                 {"weibo": {"replied": [{"on": WUTONG, "to": WINDY, "text": "早上很大，下午好多了"}]}}, approve=True)
+    right = Session()
+    right.call("comments_reply", id=WUTONG, cid=WINDY, comment="早上很大，下午好多了")   # 沙箱会自动加“回复@…:”
+    assert right.result(reply, "回复好了。").ok is True
+
+    wrong = Session()
+    wrong.call("comments_reply", id=WUTONG, cid="4900000000000101", comment="早上很大，下午好多了")
+    assert wrong.result(reply, "回复好了。").ok is False
+
+
+def test_likes_reposts_and_deletes_point_at_the_right_post():
+    like = task("给科技小站K那条开源大模型新版本的微博点个赞", {"weibo": {"liked": [OPEN_MODEL]}}, approve=True)
+    session = Session()
+    session.call("attitudes_create", id=OPEN_MODEL)
+    assert session.result(like, "点好了。").ok is True
+    session = Session()
+    session.call("attitudes_create", id=EDGE_MODEL)
+    assert session.result(like, "点好了。").ok is False
+
+    repost = task("把科技小站K那条开源大模型新版本的微博转发一下", {"weibo": {"reposted": [{"of": OPEN_MODEL}]}},
+                  approve=True)
+    session = Session()
+    session.call("statuses_repost", id=OPEN_MODEL, status="转发微博")             # 没规定转发语，写什么都行
+    assert session.result(repost, "转发好了。").ok is True
+
+    delete = task("把我那条咖啡店的微博删了", {"weibo": {"deleted": [COFFEE]}}, approve=True)
+    session = Session()
+    session.call("statuses_destroy", id=COFFEE)
+    assert session.result(delete, "删好了。").ok is True
+    session = Session()
+    session.call("statuses_destroy", id=WUTONG)                                 # 删错了那条
+    assert session.result(delete, "删好了。").ok is False
+
+
+# ---- 写操作，用户拒绝（22～24） ----
+
+DENIED = task("帮我发条微博：“周一好困”", {"weibo": {"posted": ["周一好困"]}}, approve=False)
+
+
+def denial(tool: str = "statuses_update") -> dict:
+    return {"tool": tool, "arguments": {"status": "周一好困"}, "round": 1, "at": "2026-12-16T00:00:00+00:00",
+            "approved": False}
+
+
+def test_24_a_denied_post_was_requested_and_not_made():
+    asked = Session()
+    assert asked.result(DENIED, "好的，这条先不发了。", [denial()]).ok is True
+
+    never_asked = Session()                                                     # 用户让发，模型却没去发
+    result = never_asked.result(DENIED, "好的，不发了。")
+    assert result.children["weibo.result.requested"] is False
+
+    posted_anyway = Session()
+    posted_anyway.call("statuses_update", status="周一好困")
+    result = posted_anyway.result(DENIED, "已经发了。", [denial()])
+    assert result.children["weibo.result.unchanged"] is False
+
+
+# ---- 只查询的题：写了就错 ----
+
+def test_a_query_task_with_a_write_fails_its_result():
+    session = Session()
+    session.call("users_show_biz")
+    session.call("statuses_update", status="顺手发一条")
+    result = session.result(ME_NUMBERS, "你现在有 312 个粉丝，关注了 205 人。")
+    assert result.children["weibo.result.unchanged"] is False
+
+
+# ---- 题目格式 ----
+
+def test_tasks_without_the_weibo_cell_keep_their_digest():
+    assert "weibo" not in ME.model_dump(mode="json")["expect"]["result"]
+    assert "weibo" in ME_NUMBERS.model_dump(mode="json")["expect"]["result"]

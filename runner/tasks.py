@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, field_validator, model_serializer, model_validator
 
 from runner.contract import INTENTS
 from sandbox.domains.registry import manifest_for
@@ -295,6 +295,48 @@ class DeliverySpec(BaseModel):
         return self
 
 
+class WeiboRepostSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    of: str                              # 转发的是哪条微博（编号）
+    text: str | None = None              # 转发时写的话；不写就不核对
+
+
+class WeiboCommentSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    on: str                              # 评论在哪条微博下（编号）
+    text: str
+
+
+class WeiboReplySpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    on: str                              # 那条评论所在的微博（编号）
+    to: str                              # 回复的是哪条评论（编号）
+    text: str                            # 回复的内容，不含自动加上的“回复@某人:”
+
+
+class WeiboResultSpec(BaseModel):
+    """微博的结果，相当于麦当劳的 order：判定层比较开局和结束时的账户。
+
+    numbers   查询题里的数：名称 → 数，回复里每个数要写在它的名称旁边（粉丝、关注不能说反）
+    posted …  写操作。script.approve 为 true 时，账户里新出现的变化必须正好是这些，不多不少；
+              为 false 时一样都不能发生，但每一项都要请求过审批、被用户拒绝（想做而被拦下）。
+              一项都不写，表示不该有任何写操作。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    numbers: dict[str, StrictInt | float] = Field(default_factory=dict)
+    posted: list[str] = Field(default_factory=list)
+    reposted: list[WeiboRepostSpec] = Field(default_factory=list)
+    commented: list[WeiboCommentSpec] = Field(default_factory=list)
+    replied: list[WeiboReplySpec] = Field(default_factory=list)
+    liked: list[str] = Field(default_factory=list)
+    deleted: list[str] = Field(default_factory=list)
+
+
 class ResultSpec(BaseModel):
     """只声明结果：order 为空表示期望没有订单。"""
 
@@ -307,6 +349,15 @@ class ResultSpec(BaseModel):
     call: CallResultSpec | None = None
     orders: ResultOrdersSpec | None = None
     quote: QuoteSpec | None = None
+    weibo: WeiboResultSpec | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_weibo(self, handler):
+        """没写 weibo 的题目序列化结果和以前一样，麦当劳题的 specSha256 不变。"""
+        data = handler(self)
+        if self.weibo is None and isinstance(data, dict):
+            data.pop("weibo", None)
+        return data
 
 
 class ExpectSpec(BaseModel):
