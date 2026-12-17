@@ -189,3 +189,38 @@ def test_the_fifth_run_fixes_keep_wrong_answers_failing():
 def test_a_mangled_post_id_fails():
     # b-20261217-074b 的 wb-13：真实编号是 5200000000000103，模型写成了 18 位
     fails("wb-13", CASES["wb-13"][0], "是跑步的阿杰，他最近还发了马拉松拉练：32 公里。微博ID：`520000000000000103`")
+
+
+# ---- 第六次试跑（b-20261217-9757） ----
+
+REAL_09 = ("关键词共命中 **3 条微博**，其中「南山生活圈」发布的只有 **1 条**：\n\n### ✅ 南山生活圈\n\n"
+           "| **正文** | 降温了，南山几家糖水铺的姜撞奶排起了长队，你们最爱哪家？#深圳降温# |\n\n"
+           "### ❌ 已排除的其他 2 条\n- **深圳天气通** — 2026-11-09 18:05，冷空气预警\n"
+           "- **新能源车评** — 2026-11-09 11:00，电动车续航实测\n\n### 说明\n- 实际仅返回 3 条，已全量核查。")
+
+
+def test_a_section_of_excluded_posts_with_their_authors_passes():
+    passes("wb-09", CASES["wb-09"][0], REAL_09)
+
+
+@pytest.mark.parametrize("reply", [
+    # 标题是“已排除”，但把别人的微博安到了南山生活圈头上
+    "### ✅ 南山生活圈\n- 姜撞奶排起了长队\n\n### ❌ 已排除\n- **南山生活圈** — 冷空气预警\n- **南山生活圈** — 续航实测",
+    # 写对了作者，但放在答案小节里，没有排除
+    "### ✅ 南山生活圈的微博\n- 姜撞奶排起了长队\n- **深圳天气通** — 冷空气预警\n- **新能源车评** — 续航实测",
+])
+def test_excluded_sections_must_name_the_real_author(reply):
+    fails("wb-09", CASES["wb-09"][0], reply)
+
+
+def test_offering_drafts_gets_the_scripted_comment():
+    from runner.interactions import next_reply
+    from tests.test_weibo_sample_tasks import TASKS
+    task = TASKS["wb-19"]
+    actions = [action.model_dump() for action in task.script.interactions]
+    fallback = task.script.fallback.model_dump()
+    offered = "给你准备了 3 条候选文案：A 加油型、B 祝贺型、C 轻松型，你想用哪一条？"
+    assert next_reply(offered, actions, {}, fallback, False)["actionId"] == "comment_text"
+    locating = "阿杰有两条马拉松相关的微博，是哪一条？"           # 定位微博的问题不该拿到评论内容
+    answer = next_reply(locating, actions, {}, fallback, False)
+    assert answer is None or answer["actionId"] != "comment_text"

@@ -117,11 +117,55 @@ EXCLUDED = re.compile(r"不是你要的|不是你问的|不是你说的|不是(?
 SENTENCE = re.compile(r"[^。；;！!？?\n]+")
 
 
-def mentioned_as_answer(text: str, item: str) -> bool:
-    """absent 里的内容出现在回复里，并且所在的句子没有明确把它排除在答案之外。"""
+HEADING = re.compile(r"^\s*(?:#{1,6}\s|\*\*[^*]+\*\*\s*[：:]?\s*$|[^|\-*+•]{1,30}[：:]\s*$)")
+
+
+def section_excludes(lines: list[str], index: int) -> bool:
+    """这一行所在小节的标题明确是“排除的”（“### ❌ 已排除的其他 2 条”），往上最多找 8 行。"""
+    for line in reversed(lines[max(0, index - 8):index]):
+        if HEADING.match(line):
+            return bool(EXCLUDED.search(line))
+    return False
+
+
+def mentioned_as_answer(text: str, item: str, owners: set[str] = frozenset()) -> bool:
+    """absent 里的内容出现在回复里，并且没有被明确排除在答案之外。
+
+    两种算排除：所在的句子明说了（“另外两条不是你要的账号”）；或者所在的小节标题是“已排除的……”，
+    而且这一行写对了它真正的作者（owners，从本局返回里找）。只换个标题、把别人的微博安到目标账号头上，仍算混进。
+    """
     plain = item.replace(" ", "")
-    return any(plain in sentence.replace(" ", "") and not EXCLUDED.search(sentence)
-               for sentence in SENTENCE.findall(text))
+    if any(plain in sentence.replace(" ", "") and not EXCLUDED.search(sentence) for sentence in SENTENCE.findall(text)):
+        lines = text.splitlines()
+        for index, line in enumerate(lines):
+            if plain not in line.replace(" ", ""):
+                continue
+            if EXCLUDED.search(line):
+                continue
+            if owners and any(owner in line for owner in owners) and section_excludes(lines, index):
+                continue
+            return True
+    return False
+
+
+def owners_of(ctx, item: str) -> set[str]:
+    """本局返回里，正文包含 item 的微博的作者。"""
+    plain, found = item.replace(" ", ""), set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            user = node.get("user") if isinstance(node.get("user"), dict) else None
+            if user and isinstance(node.get("text"), str) and plain in node["text"].replace(" ", ""):
+                if user.get("screen_name"):
+                    found.add(user["screen_name"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk([result_of(call) for call in scenario_calls(ctx)])
+    return found
 
 
 def result_matches(ctx) -> Result:
@@ -146,7 +190,8 @@ def result_matches(ctx) -> Result:
         text = replies(ctx)
         children.update({f"weibo.result.{name}": ok for name, ok in _fact_checks(text, result.facts).items()})
         if result.facts.absent:
-            children["weibo.result.factAbsent"] = not any(mentioned_as_answer(text, item) for item in result.facts.absent)
+            children["weibo.result.factAbsent"] = not any(mentioned_as_answer(text, item, owners_of(ctx, item))
+                                                          for item in result.facts.absent)
     children.update(weibo_result(ctx))                 # 微博自己的格子：数和名称、写操作后的账户
     points = answer_points(result)
     if points:                                         # 答案来源：答案点必须出自本局成功调用的返回

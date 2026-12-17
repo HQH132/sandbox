@@ -57,6 +57,8 @@
 
 ### Fixed
 
+- In Weibo tasks, an absent item listed under a heading that excludes it (### ❌ 已排除的其他 2 条) counts as excluded only when its line names the item's real author, found in the episode's returns; wb-19 also hands over the scripted comment when the model offers drafts (文案, 候选, 选项, 选哪).
+
 - `weibo.writesReported` after the fifth trial run: a negation must apply to the action (right before it, right after it as 未成功 or 未执行, or a stated failure, refusal or uncertainty such as 不能说 or 尚未拿到), colons no longer split a clause (点赞操作：未执行), quoted text is not an action, and 不影响 or 不带 is not a negation; `weibo.idsGrounded` reads only links to a single post, not pages such as s.weibo.com/top/summary; wb-06 and wb-08 accept 最高 as a conclusion marker. Each fix comes with the matching wrong answers in the red-team tests.
 
 - Weibo judging after the third trial run: `pick` reads only the last reply and takes the first conclusion marker that names an option, looking at the next 150 characters when the answer is on the following line; `facts.absent` in Weibo tasks ignores sentences that explicitly exclude the item (不是你要的, 无关, 仅作背景参考); in result-only Weibo tasks the Runner approves `short_url_shorten` and `weibo.noUnexpectedWrites` does not count it, since a short link changes nothing the user can see.
