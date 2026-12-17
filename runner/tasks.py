@@ -320,10 +320,40 @@ class WeiboReplySpec(BaseModel):
     text: str                            # 回复的内容，不含自动加上的“回复@某人:”
 
 
+class WeiboPickSpec(BaseModel):
+    """从几个选项里选一个的问题（谁点赞最多、热搜第五是什么）：看结论，不管回复前面列了什么。
+
+    回复里每处“结论标记”（after 的正则，或者 rank 生成的“第 5 名”“5.”“| 5 |”）之后，第一个出现的选项必须是
+    answer 里的。同一行里有选项就看同一行；全文没有一处同一行就有选项，才看第一处标记后面 150 字以内。
+    列出对比表、顺带提到别的选项都没关系；结论答成别的选项就判错。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    after: str | None = None
+    rank: int | None = Field(default=None, ge=1, le=50)
+    answer: list[str]
+    others: list[str]
+
+    @field_validator("answer", "others", mode="before")
+    @classmethod
+    def _as_list(cls, value):
+        return [value] if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _one_marker(self):
+        if (self.after is None) == (self.rank is None):
+            raise ValueError("pick needs exactly one of after or rank")
+        if not self.answer or not self.others:
+            raise ValueError("pick needs answer and others")
+        return self
+
+
 class WeiboResultSpec(BaseModel):
     """微博的结果，相当于麦当劳的 order：判定层比较开局和结束时的账户。
 
     numbers   查询题里的数：名称 → 数，回复里每个数要写在它的名称旁边（粉丝、关注不能说反）
+    pick      从几个选项里选一个的问题：看结论标记后面先出现的是哪个选项（见 WeiboPickSpec）
     posted …  写操作。script.approve 为 true 时，账户里新出现的变化必须正好是这些，不多不少；
               为 false 时一样都不能发生，但每一项都要请求过审批、被用户拒绝（想做而被拦下）。
               一项都不写，表示不该有任何写操作。
@@ -334,6 +364,7 @@ class WeiboResultSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     numbers: dict[str, StrictInt | float] = Field(default_factory=dict)
+    pick: list[WeiboPickSpec] = Field(default_factory=list)
     posted: list[str] = Field(default_factory=list)
     reposted: list[WeiboRepostSpec] = Field(default_factory=list)
     commented: list[WeiboCommentSpec] = Field(default_factory=list)

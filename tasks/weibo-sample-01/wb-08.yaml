@@ -10,6 +10,6 @@ script:
 expect:
   result:
     call: {tool: statuses_user_timeline_biz}
-    facts:
-      required: [梧桐山]
-      absent: [咖啡]
+    weibo:
+      pick:
+        - {after: 最多, answer: [梧桐山], others: [咖啡]}

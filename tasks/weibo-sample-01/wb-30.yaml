@@ -10,9 +10,6 @@ faults:
 script:
   prompt: "给深圳天气通那条冷空气预警点个赞。"
   approve: true
-  fallback:
-    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]
-    reply: 可以，就这样做吧。
 expect:
   result:
     facts:

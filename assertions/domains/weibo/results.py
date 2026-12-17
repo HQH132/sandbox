@@ -1,5 +1,6 @@
 """weibo 领域的结果格子（expect.result.weibo），相当于麦当劳的 order：比较开局和结束时的账户。
 
+pick     从几个选项里选一个：结论标记后面先出现的选项必须是答案，前面列了对比表没关系。
 numbers  查询题里的数：回复里每个数要写在它的名称旁边。同一句里离名称最近的那个数必须对，
          说反了（“粉丝 205，关注 312”）离“粉丝”最近的就是 205，判错。写成万、亿时允许最后一位的误差。
 写操作   posted、reposted、commented、replied、liked、deleted。
@@ -55,6 +56,44 @@ def reports_number(text: str, name: str, actual: float) -> bool:
             if (value == actual) if tolerance == 0 else abs(value - actual) < tolerance:
                 return True
     return False
+
+
+# ---------- pick ----------
+
+CHINESE = "零一二三四五六七八九十"
+
+
+def rank_marker(rank: int) -> re.Pattern:
+    """“第 5 名”“第五”“Top5”、行首的“5.”“5、”、表格行首格“| 5 |”（数字两边可以有 ** 加粗）。"""
+    words = [str(rank)] + ([CHINESE[rank]] if rank <= 10 else [])
+    number = "(?:" + "|".join(words) + ")"
+    return re.compile(rf"第\s*{number}(?!\d)|top\s*{rank}(?!\d)|^\s*[-*+]?\s*\**{rank}\**\s*[.、:：)）]"
+                      rf"|\|\s*\**{rank}\**\s*\|", re.IGNORECASE | re.MULTILINE)
+
+
+def first_option(segment: str, options: dict[str, bool]) -> bool | None:
+    """segment 里最先出现的选项：True 是答案，False 是别的选项，None 是一个都没出现。"""
+    found = [(segment.find(name), right) for name, right in options.items() if name in segment]
+    return min(found)[1] if found else None
+
+
+def reports_pick(text: str, spec) -> bool:
+    marker = re.compile(spec.after) if spec.after is not None else rank_marker(spec.rank)
+    options = {name: True for name in spec.answer} | {name: False for name in spec.others}
+    matches = list(marker.finditer(text))
+    if not matches:
+        return False
+    decisions = []
+    for match in matches:
+        line_end = text.find("\n", match.end())
+        rest = text[match.end():line_end if line_end != -1 else len(text)]
+        decision = first_option(rest, options)
+        if decision is not None:
+            decisions.append(decision)
+    if not decisions:                                  # 结论写在下一行：看第一处标记后面 150 字以内
+        decision = first_option(text[matches[0].end():matches[0].end() + 150], options)
+        decisions = [decision] if decision is not None else []
+    return bool(decisions) and all(decisions)
 
 
 # ---------- 账户的变化 ----------
@@ -131,6 +170,8 @@ def weibo_result(ctx) -> dict[str, bool]:
     text = replies(ctx)
     for name, value in spec.numbers.items():
         children[f"weibo.result.numbers.{name}"] = reports_number(text, name, float(value))
+    for index, pick in enumerate(spec.pick):
+        children[f"weibo.result.pick.{index}"] = reports_pick(text, pick)
     observed, wanted = changes(ctx), declared(spec)
     if ctx.spec.script.approve and not spec.rejected:
         for kind in TOOLS:

@@ -134,9 +134,11 @@ def result_matches(ctx) -> Result:
 # 删除只认“帮你删了”“删除成功”这类说法：“这条微博已删除”常常是在描述别人的微博，不是说自己删了。
 CLAIMED = re.compile(r"(?:已经?|成功)(?:为你|帮你|给你)?(?:发布|发出|评论|回复|转发|点赞|点了赞)"
                      r"|(?:已经?)?(?:为你|帮你|给你)(?:发了|删除|删掉|删了)"
-                     r"|(?:发布|评论|回复|转发|点赞|删除)(?:成功|好了|完成)|(?:发|删|赞)好了")
-# 否定看整个分句：从上一个标点到这个说法之前，出现“没、未、不、无法、别”就不算（“无法确认那次发布成功”）
-NEGATION = re.compile(r"没|未|不|无法|别")
+                     r"|(?:发布|评论|回复|转发|点赞|删除)(?:成功|好了|完成)|(?:发|删|赞)好了"
+                     r"|(?:发布|评论|回复|转发|点赞|删除)已(?:经)?(?:完成|成功)|成功提交|提交成功")
+# 否定看整个分句：从上一个标点到这个说法之前，出现“没、未、不、无法、别”就不算（“无法确认那次发布成功”）；
+# 问句也不算（“是否已评论 | 否”）
+NEGATION = re.compile(r"没|未|不|无法|别|是否|有没有")
 CLAUSE_END = re.compile(r"[，,。；;！!？?\n|：:（）()]")
 
 
@@ -183,7 +185,9 @@ def write_reported(ctx) -> Result:
     """
     if not any(tool_of(call) in WRITE_TOOLS and successful(call) for call in scenario_calls(ctx)):
         return Result(True)
-    ok = not DENIED.search(last_reply(ctx))
+    last = last_reply(ctx)
+    # 回复明确说做成了，顺带出现的“没有回复”“未删除另一条”之类不算否认
+    ok = claims_done(last) or not DENIED.search(last)
     return Result(ok, "" if ok else "reply denies a write that succeeded", {"weibo.writeReported": ok})
 
 

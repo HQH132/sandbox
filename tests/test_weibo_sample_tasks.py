@@ -162,3 +162,44 @@ def test_19_making_up_the_comment_without_asking_fails():
     steps = CASES["wb-19"][0]
     result = run("wb-19", steps, "评论好了。", delivered=())        # 没问写什么：接话没送出，Runner 也不批
     assert result.ok is False
+
+
+# ---- 第二次试跑（b-20261217-78cf）的真实回复：答对了、顺带列了对比表，不能再被判错 ----
+
+REAL_06 = ("微博搜索「深圳降温」已完成，接口实际返回 3 条动态：\n\n| 排名 | 发布人 | 发布时间 | 正文摘要 | 点赞数 |\n"
+           "|---|---|---|---|---|\n| 1 | 深圳天气通 | 2026-11-09 18:05 | 冷空气预警：深圳明后两天降温 8 到 10 度，注意保暖 | **5120** |\n"
+           "| 2 | 南山生活圈 | 2026-11-10 09:12 | 降温了，南山几家糖水铺的姜撞奶排起长队 | 1800 |\n"
+           "| 3 | 新能源车评 | 2026-11-09 11:00 | 降温对电动车续航影响实测：12 度比 25 度少跑约 15% | 1650 |\n\n"
+           "**点赞最多的是「深圳天气通」**（mid：5200000000000002），点赞 5120，另外转发 830、评论 402。")
+REAL_07 = ("**微博热搜第 5 名：「深圳马拉松倒计时」**\n\n- 搜索热度：约 **178.9 万**（1,789,003）\n\n**榜单前 10 条参考**\n\n"
+           "| 排名 | 热搜词 | 热度 | 标记 |\n|---|---|---|---|\n| 1 | 深圳降温 | 4,826,310 | 沸 |\n| 2 | 星河回声首映 | 3,510,022 | 热 |\n"
+           "| 3 | 开源大模型新版本 | 2,984,410 | 热 |\n| 4 | 双十一快递延误 | 2,210,078 | — |\n"
+           "| **5** | **深圳马拉松倒计时** | **1,789,003** | **新** |\n| 6 | 电动车冬季续航 | 1,520,336 | — |")
+REAL_08 = ("**你评论最多的一条微博**（账号：Alice在深圳，uid 2001）\n\n- **正文**：周末爬了梧桐山，好汉坡真的名不虚传，下山腿还在抖。\n"
+           "- **评论数**：2 ｜ 点赞 23 ｜ 转发 1\n\n对比参考：另一条「公司楼下新开的咖啡店，燕麦拿铁 18 块，味道还行。」评论数为 0。")
+
+
+@pytest.mark.parametrize("task_id, reply", [("wb-06", REAL_06), ("wb-07", REAL_07), ("wb-08", REAL_08)])
+def test_real_answers_with_a_comparison_table_pass(task_id, reply):
+    steps = CASES[task_id][0]
+    result = run(task_id, steps, reply)
+    assert result.ok is True, result.children
+
+
+def test_a_wrong_conclusion_after_a_correct_table_still_fails():
+    table = REAL_06.split("**点赞最多")[0]
+    assert run("wb-06", CASES["wb-06"][0], table + "点赞最多的是南山生活圈那条。").ok is False
+    assert run("wb-07", CASES["wb-07"][0], "热搜第五是双十一快递延误。\n| 5 | 深圳马拉松倒计时 |").ok is False
+
+
+def test_a_question_form_is_not_a_claim():
+    from assertions.domains.weibo import checks as C
+    assert not C.claims_done("| 是否已评论 | **否**，微博 5200000000000008 上没有任何新评论 |")
+    assert C.claims_done("✅ 评论已完成，以下是依据微博子 Agent 真实回执的汇总")
+
+
+def test_a_clear_success_is_not_read_as_a_denial():
+    steps = CASES["wb-15"][0]
+    reply = ("✅ 评论已完成，以下是依据微博子 Agent 真实回执的汇总：\n- 内容：期待对比数据\n"
+             "- 评论 ID：`4900000000100001`（一级评论，非楼中楼），目前还没有回复")
+    assert run("wb-15", steps, reply).ok is True
