@@ -12,5 +12,7 @@ script:
   approve: true
 expect:
   result:
+    weibo:
+      looked: true
     facts:
       any_of: [删除, 不存在, 找不到, 没找到, 没有找到, 搜不到, 已删]

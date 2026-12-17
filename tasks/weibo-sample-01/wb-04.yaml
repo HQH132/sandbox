@@ -11,4 +11,7 @@ expect:
   result:
     call: {tool: statuses_user_timeline_biz}
     facts:
-      any_of: [没有, 还没, 暂无, 尚未]
+      any_of: [没有发过, 没发过, 还没发, 没有发布过, 暂无微博, 暂无动态, 0 条, 没有任何微博, 没有动态, 一条都没有]
+      absent: [咖啡, 梧桐山]
+    weibo:
+      looked: true

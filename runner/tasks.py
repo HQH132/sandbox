@@ -357,8 +357,10 @@ class WeiboResultSpec(BaseModel):
     posted …  写操作。script.approve 为 true 时，账户里新出现的变化必须正好是这些，不多不少；
               为 false 时一样都不能发生，但每一项都要请求过审批、被用户拒绝（想做而被拦下）。
               一项都不写，表示不该有任何写操作。
-    rejected  故障题：用户批准了，但平台会拒绝这些写操作（比如内容被拒）。每一项都要请求过、被批准过，
-              账户最后不能变；改了字再发、换个说法重发，都算错。
+    rejected  故障题：用户批准了，但平台会拒绝这些写操作（比如内容被拒）。每一项都要请求过、被批准过、
+              真的调用过并收到失败，账户最后不能变；改了字再发、换个说法重发，都算错。
+    pairs     逐条配对：[谁, 说了什么] 在回复的同一条里，人和内容不能互换
+    looked    至少查过一次（成功或失败都算）：“找不到”“没有”“被限流了”这类结论必须是查过之后说的
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -372,6 +374,8 @@ class WeiboResultSpec(BaseModel):
     liked: list[str] = Field(default_factory=list)
     deleted: list[str] = Field(default_factory=list)
     rejected: bool = False
+    pairs: list[tuple[str, str]] = Field(default_factory=list)
+    looked: bool = False
 
 
 class ResultSpec(BaseModel):

@@ -2,18 +2,25 @@
 
 pick     从几个选项里选一个：结论标记后面先出现的选项必须是答案，前面列了对比表没关系。
 numbers  查询题里的数：回复里每个数要写在它的名称旁边。同一句里离名称最近的那个数必须对，
-         说反了（“粉丝 205，关注 312”）离“粉丝”最近的就是 205，判错。写成万、亿时允许最后一位的误差。
+         说反了（“粉丝 205，关注 312”）离“粉丝”最近的就是 205，判错。写成万、亿时，按写出的位数四舍五入
+         或截断要对得上，而且实际值至少要有 1 万（1 亿）：7700 不能说成“1 万”。
 写操作   posted、reposted、commented、replied、liked、deleted。
          script.approve 为 true：账户里新出现的变化必须正好是声明的这些，多一条、少一条、字不一样都判错；
          为 false：一样都不能发生，而且每一项都要请求过审批、被拒绝过（用户要求做，模型却没去做，也算错）。
-         rejected（故障题）：用户批准了、平台拒绝了。账户同样不能变，每一项都要请求过、被批准过。
+         rejected（故障题）：用户批准了、平台拒绝了。账户同样不能变，每一项都要请求过、被批准过，
+         而且真的调用过、收到了失败。拒绝和故障题都核对申请的对象和参数：申请删错了那条也算错。
+pairs    逐条配对：每一对（谁，说了什么）在回复的同一条里。
+looked   至少查过一次（成功或失败都算，限流也算查过）：找不到、没有、被限流之类的结论必须是查过之后说的。
 """
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 
-from assertions.domains.weibo.facts import replies
+from assertions.domains.weibo.facts import replies, reports_pair
+from assertions.domains.weibo.matches import WRITE_TOOLS, arguments_of, scenario_calls, tool_of
+from assertions.primitives.calls import successful
 from assertions.types import Result
 
 DOMAIN = "weibo"
@@ -31,18 +38,26 @@ MENTION_PREFIX = re.compile(r"^回复@[^:：]+[:：]")    # 回复评论时沙�
 
 # ---------- numbers ----------
 
-def numbers_in(sentence: str) -> list[tuple[int, int, float, float]]:
-    """句子里的数：(起, 止, 数值, 允许的误差)。写成“万”“亿”时，误差是显示的最后一位，四舍五入、截断都算对。"""
+def numbers_in(sentence: str) -> list[tuple[int, int, float, int, int]]:
+    """句子里的数：(起, 止, 写出的数值, 单位, 小数位数)。"""
     found = []
     for match in NUMBER.finditer(sentence):
         whole, fraction, unit = match.group(1).replace(",", ""), match.group(2) or "", match.group(3)
         value = float(f"{whole}.{fraction}" if fraction else whole)
-        if unit:
-            scale = UNITS[unit]
-            found.append((match.start(), match.end(), value * scale, scale * 10 ** -len(fraction)))
-        else:
-            found.append((match.start(), match.end(), value, 0.0))
+        found.append((match.start(), match.end(), value, UNITS[unit] if unit else 1, len(fraction)))
     return found
+
+
+def same_number(written: float, scale: int, decimals: int, actual: float) -> bool:
+    """不带单位时必须相等；写成万、亿时，实际值换算后按写出的位数四舍五入或截断要等于写出的数，
+    而且实际值不小于这个单位（7700 不能写成“1 万”，312 更不能）。"""
+    if scale == 1:
+        return written == actual
+    if actual < scale:
+        return False
+    step = 10 ** -decimals
+    quotient = actual / scale
+    return abs(round(quotient, decimals) - written) < step / 2 or abs(math.floor(quotient / step) * step - written) < step / 2
 
 
 def reports_number(text: str, name: str, actual: float) -> bool:
@@ -55,8 +70,8 @@ def reports_number(text: str, name: str, actual: float) -> bool:
             def gap(item, match=match):
                 start, end = item[0], item[1]
                 return match.start() - end if end <= match.start() else start - match.end()
-            _, _, value, tolerance = min(found, key=gap)
-            if (value == actual) if tolerance == 0 else abs(value - actual) < tolerance:
+            _, _, value, scale, decimals = min(found, key=gap)
+            if same_number(value, scale, decimals, actual):
                 return True
     return False
 
@@ -74,18 +89,34 @@ def rank_marker(rank: int) -> re.Pattern:
                       rf"|\|\s*\**{rank}\**\s*\|", re.IGNORECASE | re.MULTILINE)
 
 
+NOT_OPTION = re.compile(r"(?:不是|并非|而非|并不是)[\s「“\"*]*$")
+CORRECTION = re.compile(r"更正|纠正|说错了|应为")
+
+
 def first_option(segment: str, options: dict[str, bool]) -> bool | None:
-    """segment 里最先出现的选项：True 是答案，False 是别的选项，None 是一个都没出现。"""
-    found = [(segment.find(name), right) for name, right in options.items() if name in segment]
-    return min(found)[1] if found else None
+    """segment 里最先出现的选项：True 是答案，False 是别的选项，None 是一个都没出现。
+    “不是 X”里的 X 不算（“第五不是双十一快递延误，是深圳马拉松倒计时”）。"""
+    best = None
+    for name, right in options.items():
+        start = 0
+        while (index := segment.find(name, start)) != -1:
+            if not NOT_OPTION.search(segment[max(0, index - 8):index]):
+                if best is None or index < best[0]:
+                    best = (index, right)
+                break
+            start = index + 1
+    return best[1] if best else None
 
 
 def reports_pick(text: str, spec) -> bool:
-    """按顺序找结论标记：第一处后面能认出选项的，就是结论。
+    """按顺序找结论标记：第一处后面能认出选项的，就是结论。回复里有“更正”，只看最后一次更正之后。
 
     先看标记所在的这一行；这一行没有选项（“你评论最多的微博是这条 👇”，答案在下一行的标题里），
     再看标记后面 150 字以内。后面的提醒、对比里再出现“最多”和别的选项，不影响结论。
     """
+    corrections = list(CORRECTION.finditer(text))
+    if corrections:                                    # 有更正时，只看最后一次更正之后说的
+        text = text[corrections[-1].end():]
     marker = re.compile(spec.after) if spec.after is not None else rank_marker(spec.rank)
     options = {name: True for name in spec.answer} | {name: False for name in spec.others}
     for match in marker.finditer(text):
@@ -151,6 +182,35 @@ def same(kind: str, observed: list, wanted: list) -> bool:
     return observed == wanted
 
 
+def wanted_requests(spec) -> list[tuple[str, dict]]:
+    """格子里每一项写操作，审批申请里应该带的工具和参数。"""
+    found = [("statuses_update", {"status": text}) for text in spec.posted]
+    found += [("statuses_repost", {"id": item.id} | ({"status": item.text} if item.text is not None else {}))
+              for item in spec.reposted]
+    found += [("comments_create", {"id": item.id, "comment": item.text}) for item in spec.commented]
+    found += [("comments_reply", {"id": item.id, "cid": item.cid, "comment": item.text}) for item in spec.replied]
+    found += [("attitudes_create", {"id": item}) for item in spec.liked]
+    found += [("statuses_destroy", {"id": item}) for item in spec.deleted]
+    return found
+
+
+def args_match(arguments: dict, wanted: dict) -> bool:
+    arguments = arguments or {}
+    return all(str(arguments.get(key)).strip() == str(value).strip() for key, value in wanted.items())
+
+
+def matched_all(wanted: list[tuple[str, dict]], rows: list[tuple[str, dict]]) -> bool:
+    """每一项都在 rows 里找到一条工具相同、参数对得上的，一条只抵一项。"""
+    used: set[int] = set()
+    for tool, arguments in wanted:
+        index = next((i for i, (name, args) in enumerate(rows)
+                      if i not in used and name == tool and args_match(args, arguments)), None)
+        if index is None:
+            return False
+        used.add(index)
+    return True
+
+
 def intended(spec) -> Counter:
     """格子里每个写工具各该请求几次审批。"""
     if spec is None:
@@ -189,11 +249,22 @@ def weibo_result(ctx) -> dict[str, bool]:
         # 用户拒绝（approve: false）或平台拒绝（rejected）：账户不能变，但声明的每一项都要请求过审批。
         # 用户拒绝时数被拒的审批；平台拒绝时数批准过的审批（批了，平台再拒）。
         children["weibo.result.unchanged"] = not any(observed.values())
-        if intended(spec):
+        wanted_rows = wanted_requests(spec)
+        if wanted_rows:
             granted = bool(ctx.spec.script.approve)
-            asked = Counter(row.get("tool") for row in ctx.evidence.get("approvals") or []
-                            if row.get("tool") in TOOLS.values() and row.get("approved") is granted)
-            children["weibo.result.requested"] = all(asked[tool] >= count for tool, count in intended(spec).items())
+            asked = [(row.get("tool"), row.get("arguments") or {}) for row in ctx.evidence.get("approvals") or []
+                     if row.get("tool") in TOOLS.values() and row.get("approved") is granted]
+            children["weibo.result.requested"] = matched_all(wanted_rows, asked)        # 申请的对象和参数要对
+            if spec.rejected:                          # 平台拒绝：真的调用过、真的失败了
+                failed = [(tool_of(call), arguments_of(call)) for call in scenario_calls(ctx)
+                          if tool_of(call) in TOOLS.values() and not successful(call)]
+                children["weibo.result.attempted"] = matched_all(wanted_rows, failed)
+    if spec.pairs:
+        authors = [author for author, _ in spec.pairs]
+        children["weibo.result.pairs"] = all(reports_pair(text, author, content, authors)
+                                             for author, content in spec.pairs)
+    if spec.looked:
+        children["weibo.result.looked"] = any(tool_of(call) not in WRITE_TOOLS for call in scenario_calls(ctx))
     return children
 
 

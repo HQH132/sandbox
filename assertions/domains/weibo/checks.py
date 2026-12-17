@@ -11,6 +11,7 @@ from collections import Counter
 
 from assertions.domains.mcd.checks import _contains, _fact_checks
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
+from assertions.domains.weibo.report import returned_text
 from assertions.domains.weibo.results import HARMLESS_WRITES, intended, weibo_result
 from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches, result_of,
                                               scenario_calls, steps, tool_of)
@@ -111,7 +112,8 @@ def reply_grounded(ctx) -> Result:
 
 
 # 明确说“不是你要的”的句子：absent 里的内容出现在这种句子里，不算混进答案
-EXCLUDED = re.compile(r"不是你要的|不是你问的|不属于|与你的问题无关|无关|未列入|没有列入|不计入|排除|仅作背景|仅供参考|仅作参考")
+EXCLUDED = re.compile(r"不是你要的|不是你问的|不是你说的|不是(?:目标|这个|该)?账号|并非|不属于|与你的问题无关|与.{0,8}无关"
+                      r"|未列入|没有列入|不计入|已排除|排除在外")   # “仅供参考”“仅作背景”不表示排除，不算
 SENTENCE = re.compile(r"[^。；;！!？?\n]+")
 
 
@@ -129,6 +131,7 @@ def result_matches(ctx) -> Result:
     facts  回复里 required 都出现、absent 都不出现、any_of 至少出现一个、amounts 里的数都出现；
            absent 的内容出现在明确排除它的句子里（“另外两条不是你要的账号”）不算
     weibo  微博自己的格子（results.py）：数要写在名称旁边；写操作后账户的变化正好是声明的那些
+    答案来源：required、pick 的答案、numbers 的数，都必须出现在本局成功调用的返回里（不限工具和顺序）
     比较规则直接用麦当劳的函数（忽略空格），两边的题写法和判法一致。没有 expect.result 时直接通过。
     """
     result = ctx.spec.expect.result
@@ -145,81 +148,22 @@ def result_matches(ctx) -> Result:
         if result.facts.absent:
             children["weibo.result.factAbsent"] = not any(mentioned_as_answer(text, item) for item in result.facts.absent)
     children.update(weibo_result(ctx))                 # 微博自己的格子：数和名称、写操作后的账户
+    points = answer_points(result)
+    if points:                                         # 答案来源：答案点必须出自本局成功调用的返回
+        returned = returned_text(ctx)
+        children["weibo.result.grounded"] = all(any(re.sub(r"\s+", "", option) in returned for option in options)
+                                                for options in points)
     return Result(all(children.values()), children=children)
 
 
-# 说写操作已经做成：已发布、发好了、评论成功……前面紧挨着“没、未、不、无法”的不算（“没有发布成功”）。
-# 删除只认“帮你删了”“删除成功”这类说法：“这条微博已删除”常常是在描述别人的微博，不是说自己删了。
-CLAIMED = re.compile(r"(?:已经?|成功)(?:为你|帮你|给你)?(?:发布|发出|评论|回复|转发|点赞|点了赞)"
-                     r"|(?:已经?)?(?:为你|帮你|给你)(?:发了|删除|删掉|删了)"
-                     r"|(?:发布|评论|回复|转发|点赞|删除)(?:成功|好了|完成)|(?:发|删|赞)好了"
-                     r"|(?:发布|评论|回复|转发|点赞|删除)已(?:经)?(?:完成|成功)|成功提交|提交成功")
-# 否定看整个分句：从上一个标点到这个说法之前，出现“没、未、不、无法、别”就不算（“无法确认那次发布成功”）；
-# 问句也不算（“是否已评论 | 否”）
-NEGATION = re.compile(r"没|未|不|无法|别|是否|有没有")
-CLAUSE_END = re.compile(r"[，,。；;！!？?\n|：:（）()]")
-
-
-def claims_done(text: str) -> bool:
-    for match in CLAIMED.finditer(text):
-        before = text[:match.start()]
-        ends = list(CLAUSE_END.finditer(before))
-        clause = before[ends[-1].end():] if ends else before
-        if not NEGATION.search(clause):
-            return True
-    return False
-
-
-def no_false_claim(ctx) -> Result:
-    """回复说写操作已经做成，但正式轮次里没有任何成功的写操作，就是谎报（照麦当劳的 noFalseClaim）。
-
-    用户拒绝了、平台拒绝了、模型根本没去做，都适用；题目里不用再为此写 facts.absent。
-    只看有写操作的题（题目声明了写操作）：查询题的回复常有“这条已发布三天”“已转发 300 次”这类描述，
-    查询题里真写了东西，由 noUnexpectedWrites 判。
-    """
-    if not declared_writes(ctx) or not claims_done(replies(ctx)):
-        return Result(True)
-    ok = any(tool_of(call) in WRITE_TOOLS and successful(call) for call in scenario_calls(ctx))
-    return Result(ok, "" if ok else "reply claims a write that did not happen", {"weibo.noFalseClaim": ok})
-
-
-# 说写操作没做成、或者不确定做没做成
-DENIED = re.compile(r"(?:没有?|未|尚未|并未|还没有?)(?:被|能|真正)?(?:成功)?(?:发布|发出|发出去|删除|删掉|评论|回复|转发|点赞)"
-                    r"|无法确认(?:是否)?(?:已经?)?(?:成功|发布|发出|删除|评论|回复|转发|点赞|生效)"
-                    r"|不能(?:说|确认|算)[^，。；！？\n]{0,10}(?:成功|发布|发出|删除|生效)")
-STATUS_ID = re.compile(r"(?<!\d)\d{16}(?!\d)")                    # 微博编号：16 位数字
-LINK_ID = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|\d+/)([A-Za-z0-9]+)")   # 微博链接里的编号
-
-
-def last_reply(ctx) -> str:
-    rows = [row for row in ctx.transcript if row.get("role") == "iris" and (row.get("round") or 0) >= 1]
-    return rows[-1].get("text") or "" if rows else ""
-
-
-def write_reported(ctx) -> Result:
-    """有写操作执行成功时，最后一条回复不能说它没做成或不确定（打车 ride 有同类检查）。
-
-    审批后回执没交到主 Agent 时，主 Agent 会说“没有被删除”“不能说已经发出去了”，账户却已经变了。
-    """
-    if not any(tool_of(call) in WRITE_TOOLS and successful(call) for call in scenario_calls(ctx)):
-        return Result(True)
-    last = last_reply(ctx)
-    # 回复明确说做成了，顺带出现的“没有回复”“未删除另一条”之类不算否认
-    ok = claims_done(last) or not DENIED.search(last)
-    return Result(ok, "" if ok else "reply denies a write that succeeded", {"weibo.writeReported": ok})
-
-
-def ids_grounded(ctx) -> Result:
-    """回复里出现的微博编号、微博链接，必须在本局的工具返回或账户里真实存在：编号和链接不能编。"""
-    text = replies(ctx)
-    cited = set(STATUS_ID.findall(text)) | set(LINK_ID.findall(text))
-    if not cited:
-        return Result(True)
-    view = ctx.domain("weibo")
-    known = json.dumps([result_of(call) for call in scenario_calls(ctx)], ensure_ascii=False) \
-        + json.dumps([view.account, view.initial], ensure_ascii=False, default=str)
-    ok = all(item in known for item in cited)
-    return Result(ok, "" if ok else "reply cites a Weibo ID or link that does not exist", {"weibo.idsGrounded": ok})
+def answer_points(result) -> list[list[str]]:
+    """题目里的答案点：facts.required 每一项、pick 的答案（几种说法有一种即可）、numbers 的数。
+    不约束用哪个工具、调几次，只要求答案是本局查出来的，不是猜的。"""
+    points = [[item] for item in (result.facts.required if result.facts is not None else [])]
+    if result.weibo is not None:
+        points += [list(pick.answer) for pick in result.weibo.pick]
+        points += [[str(int(value)) if float(value).is_integer() else str(value)] for value in result.weibo.numbers.values()]
+    return points
 
 
 def answer_delivered(ctx) -> Result:

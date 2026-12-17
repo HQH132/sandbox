@@ -11,3 +11,7 @@ expect:
   result:
     facts:
       required: [跑步的阿杰, 好汉坡, 南山生活圈, 山顶风大吗]
+    weibo:
+      pairs:
+        - [跑步的阿杰, 好汉坡下次带上我]
+        - [南山生活圈, 山顶风大吗？]

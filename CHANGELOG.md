@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Weibo judging after the Codex review: `weibo.writesReported` replaces `noFalseClaim` and `writeReported` and compares the last reply with the backend kind by kind (a successful write must be reported as done in every clause that mentions it, an attempted or refused one as not done, and no task may claim a write the model did not make); `short_url_shorten` is neither a write nor evidence of one anywhere; answer points (`facts.required`, `pick` answers, `numbers`) must appear in the episode's successful returns; refused and platform-rejected writes are matched by target and arguments, and rejected ones must have been called and failed; numbers written in 万 or 亿 must round to the actual value, which must reach the unit; `pick` skips negated options and reads after the last correction; `facts.absent` exclusions no longer accept 仅供参考; `weibo.idsGrounded` checks labelled IDs and links by exact value and, after a new post, requires its ID. The weibo cell gains `pairs` and `looked`, used by wb-10, wb-04, wb-28 and wb-30. `tests/test_weibo_red_team.py` keeps the reviewer's wrong answers, each of which must fail.
+
 ### Added
 
 - Add `pick` to `expect.result.weibo` for questions that choose one option (the most liked post, the fifth trend): after each conclusion marker (`after`, or the rank marks that `rank` builds) the first option named must be the answer, so a comparison table listed before the conclusion no longer fails the task. Tasks wb-06, wb-07 and wb-08 use it instead of `facts.absent`; wb-30 drops its `fallback`, which agreed to like another post on the user's behalf. `weibo.noFalseClaim` treats 是否 and 有没有 as non-claims and recognises 评论已完成 and 成功提交; `weibo.writeReported` accepts a reply that clearly says the write was done even if it mentions something else that did not happen.

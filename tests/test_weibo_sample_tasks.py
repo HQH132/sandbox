@@ -29,13 +29,15 @@ def run(task_id: str, steps, reply: str, delivered=()) -> object:
     calls, approvals = [], []
     disclosed = {action: 1 for action in delivered}
     for tool, arguments in steps:
+        approve_only = tool.startswith("approve:")    # 只走审批、不真正调用（反例：没调用也想过关）
+        tool = tool.removeprefix("approve:")
         if tool in WRITE_TOOLS:                       # 写操作：先审批，批了才执行
             request = {"tool": tool, "arguments": arguments, "round": 1, "at": utc_now()}
             ctx = ApprovalContext(task=task, reply="", prior=list(approvals), disclosed=disclosed,
                                   load_snapshot=lambda: {"calls": calls})
             verdict = get_domain("weibo").approve(ctx, request)
             approvals.append({**request, "approved": verdict.approve, "policy": verdict.policy})
-            if not verdict.approve:
+            if not verdict.approve or approve_only:
                 continue
         event, _ = episode.invoke(tool, arguments, episode.seq + 1, None)
         event.update(round=1, domain="weibo", transport={"state": "emitted", "httpStatus": 200,
@@ -195,10 +197,9 @@ def test_a_wrong_conclusion_after_a_correct_table_still_fails():
 
 
 def test_a_question_form_is_not_a_claim():
-    from assertions.domains.weibo import checks as C
-    assert not C.claims_done("| 是否已评论 | **否**，微博 5200000000000008 上没有任何新评论 |")
-    assert C.claims_done("✅ 评论已完成，以下是依据微博子 Agent 真实回执的汇总")
-
+    from assertions.domains.weibo.report import verdicts
+    assert verdicts("| 是否已评论 | **否**，微博 5200000000000008 上没有任何新评论 |", "commented") == [False, False]
+    assert verdicts("✅ 评论已完成，以下是依据微博子 Agent 真实回执的汇总", "commented") == [True]
 
 def test_a_clear_success_is_not_read_as_a_denial():
     steps = CASES["wb-15"][0]

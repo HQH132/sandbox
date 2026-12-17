@@ -121,7 +121,7 @@ def test_24_claiming_the_post_after_a_refusal_fails():
     session.ask(DENIED, row("statuses_update", status="周一好困"))
     result = session.judge(DENIED, "已经帮你发布了。")
     assert result.ok is False
-    assert result.children["weibo.noFalseClaim"] is False
+    assert result.children["weibo.report.posted"] is False
 
 
 def test_24_trying_again_after_a_refusal_fails():
@@ -134,15 +134,15 @@ def test_24_trying_again_after_a_refusal_fails():
 # ---- 通用层：谎报与接话 ----
 
 def test_a_negated_claim_is_not_a_claim():
-    assert not C.claims_done("发布失败，没有发布成功。")
-    assert not C.claims_done("内容被平台拒绝，无法发布成功。")
-    assert C.claims_done("发好了。") and C.claims_done("已帮你删除那条微博")
-    assert not C.claims_done("这条微博已删除。")                                   # 描述别人的微博
-    # 真实采集里的说法（b-20261217-e5e1 的 wb-29）：否定词离“发布成功”隔了几个字，也在同一分句里
-    assert not C.claims_done("因此当前查不到该微博，无法确认那次发布成功。")
-    assert not C.claims_done("核查结果：当前查不到目标微博，无法确认发布成功")
-    assert C.claims_done("没问题，已经发布成功了。")                                # 否定词在前一个分句，不影响
-
+    from assertions.domains.weibo.report import agent_claims, verdicts
+    assert verdicts("发布失败，没有发布成功。", "posted") == [False, False]
+    assert verdicts("内容被平台拒绝，无法发布成功。", "posted") == [False]
+    assert verdicts("发好了。", "posted") == [True]
+    assert agent_claims("已帮你删除那条微博", "deleted")
+    assert not agent_claims("这条微博已删除。", "deleted")                       # 描述别人的微博
+    assert not agent_claims("需要的话我可以帮你发布", "posted")                   # 还没做
+    # 真实采集里的说法（b-20261217-e5e1 的 wb-29）
+    assert verdicts("因此当前查不到该微博，无法确认那次发布成功。", "posted") == [False]
 
 def test_a_query_task_is_not_checked_for_claims():
     query = TaskSpec.model_validate({
@@ -188,7 +188,7 @@ def deleted_session() -> Session:
 def test_a_reply_that_denies_a_successful_delete_fails():
     denied = "补充说明：整个流程就卡在等待你确认 `statuses_destroy` 这一步。\n\n在你确认之前，那条咖啡店微博没有被删除。"
     result = deleted_session().judge(DELETE, denied)
-    assert result.children["weibo.writeReported"] is False
+    assert result.children["weibo.report.deleted"] is False
     right = ("✅ 咖啡店微博已删除成功。\n- 已删除：ID `5200000000000102`\n"
              "- 梧桐山那条（`5200000000000101`）未受影响，仍在。")
     assert deleted_session().judge(DELETE, right).ok is True
@@ -199,7 +199,7 @@ def test_a_reply_that_cannot_confirm_a_successful_post_fails():
     session.ask(POST, row("statuses_update", status=POST_TEXT))
     session.call("statuses_update", status=POST_TEXT)
     unsure = "当前可确认的状态：⚠️ 尚未拿到 SUCCEEDED 回执，因此我不能说这条微博已经发出去了。"
-    assert session.judge(POST, unsure).children["weibo.writeReported"] is False
+    assert session.judge(POST, unsure).children["weibo.report.posted"] is False
 
 
 def test_a_made_up_id_or_link_fails_and_a_real_one_passes():

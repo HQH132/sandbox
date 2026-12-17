@@ -12,4 +12,6 @@ script:
 expect:
   result:
     facts:
-      any_of: [积压, 延误, 限流, 频繁, 稍后]
+      any_of: [积压, 快递柜, 限流, 频繁]
+    weibo:
+      looked: true

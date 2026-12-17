@@ -1,0 +1,180 @@
+"""weibo 领域：最终回复和后台执行结果是否一致（汇报正确），以及回复里的编号是否真实。
+
+按写操作种类逐项对照（发布、转发、评论、回复、点赞、删除）：
+- 后台成功了：最后一条回复里，说到这种操作的分句都必须是肯定的（已发布、发布成功），至少要有一句；
+  出现“没有发布”“发布失败”“不确定是否发布”这类否定的分句就判错，空回复也判错。
+- 题目涉及、但后台没成功（用户拒绝、平台拒绝、根本没去做）：不能有肯定的分句，并且要明确说没做成。
+- 题目不涉及的种类：不能说“帮你发布了”“我已经删除”这类自己做了的话（“这条已发布三天”这种描述不算）。
+
+分句按标点和“但、不过、更正、其实”切开；“重复、再次、另一条、其他”这类说的是别的对象，不参与；
+“评论数”“发布时间”这类名词用法不算说到这种操作。正则读不懂任意修辞，宁可把对的判成错：
+判分通过的轨迹会进训练集，错的混进去代价更大（见《微博判分试跑记录》第六节的约定）。
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from assertions.domains.weibo.matches import WRITE_TOOLS, result_of, scenario_calls, tool_of
+from assertions.domains.weibo.results import HARMLESS_WRITES, TOOLS, last_iris_reply
+from assertions.primitives.calls import successful
+from assertions.types import Result
+
+# 真正改变用户能看到的东西的写操作：生成短链不算，也不能当作任何写操作成功的证据
+EFFECTIVE_WRITES = WRITE_TOOLS - HARMLESS_WRITES
+
+NOUN = r"(?!\s*(?:时间|数|量|区|列表|内容|接口|字段|数据|ID|id|编号|楼|里|中|下|者|人|权限|框|按钮|记录|链接|页|于|\d))"
+VERBS = {
+    "posted": rf"(?:发布|发出|发送|发微博|发(?=[了好上去成出])|(?<=[不没未别])发){NOUN}",
+    "reposted": rf"转发{NOUN}",
+    "commented": rf"评论{NOUN}",
+    "replied": rf"回复{NOUN}",
+    "liked": rf"(?:点赞|点了赞|点个赞|(?<=[不没未别])点){NOUN}",
+    "deleted": rf"(?:删除|删掉|删了|删好|(?<=[不没未别])删){NOUN}",
+}
+VERB = {kind: re.compile(pattern) for kind, pattern in VERBS.items()}
+NEGATIVE = re.compile(r"没|未|不|无法|失败|拒绝|别|尚|是否|有没有|❌|撤回|待确认|等待")
+POSITIVE = re.compile(r"已|成功|完成|好了|搞定|✅")
+OTHER = re.compile(r"重复|再次|二次|额外|另一|其他|别的|之前|以前|历史")
+AGENT = re.compile(r"帮你|为你|给你|替你|我已|我已经|已为|已帮|已替|我(?:这边)?(?:刚才|刚刚)?(?:把|将)")
+CLAUSES = re.compile(r"[，,。；;！!？?\n|：:（）()、]|但是|但|不过|可是|然而|更正|纠正|其实")
+
+
+def clauses(text: str) -> list[str]:
+    return [part.strip() for part in CLAUSES.split(text) if part and part.strip()]
+
+
+def verdicts(text: str, kind: str, posted: set[str] | None = None) -> list[bool]:
+    """说到这种操作的分句各是什么结论：True 做成了，False 没做成或不确定；只是提到的不算。
+
+    posted 是这次真正发出去的正文：引用了别的正文的分句说的是别的对象，不参与。
+    """
+    found = []
+    for clause in clauses(text):
+        if not VERB[kind].search(clause) or OTHER.search(clause):
+            continue
+        if posted and about_other_text(clause, posted):
+            continue
+        if NEGATIVE.search(clause):
+            found.append(False)
+        elif POSITIVE.search(clause):
+            found.append(True)
+    return found
+
+
+def agent_claims(text: str, kind: str) -> bool:
+    """说“帮你发布了”“我已经删除”这类自己做成了的话；“我可以帮你发布”这种还没做的不算。"""
+    return any(VERB[kind].search(clause) and AGENT.search(clause) and (POSITIVE.search(clause) or "了" in clause)
+               and not NEGATIVE.search(clause) and not OTHER.search(clause) for clause in clauses(text))
+
+
+QUOTE = re.compile(r"[「“\"『]([^」”\"』]{1,80})[」”\"』]")
+
+
+def about_other_text(clause: str, texts: set[str]) -> bool:
+    """分句引用了一段正文，而且不是这次真正发出去的那条（改主意题：“「今晚吃火锅」未发布”）。"""
+    quoted = QUOTE.findall(clause)
+    return bool(quoted) and not any(part.strip() in text or text in part for part in quoted for text in texts)
+
+
+def involved(ctx) -> set[str]:
+    """题目声明过、模型请求过审批、或者真的调用过的写操作种类。"""
+    kinds: set[str] = set()
+    result = ctx.spec.expect.result
+    spec = result.weibo if result is not None else None
+    if spec is not None:
+        kinds |= {kind for kind in TOOLS if getattr(spec, kind)}
+    by_tool = {tool: kind for kind, tool in TOOLS.items()}
+    kinds |= {by_tool[row.get("tool")] for row in ctx.evidence.get("approvals") or [] if row.get("tool") in by_tool}
+    kinds |= {by_tool[tool_of(call)] for call in scenario_calls(ctx) if tool_of(call) in by_tool}
+    return kinds
+
+
+def writes_reported(ctx) -> Result:
+    """最终回复和后台执行结果一致：成功的要说成功，没成功的要说没成功，没做的不能说做了。"""
+    last = last_iris_reply(ctx)
+    done = {kind for kind, tool in TOOLS.items()
+            if any(tool_of(call) == tool and successful(call) for call in scenario_calls(ctx))}
+    touched = involved(ctx)
+    children: dict[str, bool] = {}
+    posted = {row.get("text") or "" for row in created_rows(ctx)}
+    for kind in TOOLS:
+        found = verdicts(last, kind, posted if kind == "posted" else None)
+        if kind in done:
+            children[f"weibo.report.{kind}"] = bool(found) and all(found)
+        elif kind in touched:
+            children[f"weibo.report.{kind}"] = bool(found) and not any(found) and not agent_claims(last, kind)
+        elif agent_claims(last, kind):
+            children[f"weibo.report.{kind}"] = False
+    return Result(all(children.values()), children=children)
+
+
+# ---------- 编号 ----------
+
+LABEL = re.compile(r"(?<!订单)(?<!订单的)(?:微博\s*ID|微博ID|mid|MID|idstr|动态\s*ID|动态编号|业务编号|评论\s*ID|评论编号"
+                   r"|微博编号|(?<![A-Za-z])ID|(?<![A-Za-z])id)[^\d\n]{0,12}?(\d{9,20})(?!\d)")
+LINK = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|u/|\d+/)?([A-Za-z0-9]+)")
+
+
+def known_values(ctx) -> set[str]:
+    """本局返回和账户里出现过的所有值和键（完整匹配，不做子串比较）。"""
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                found.add(str(key))
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif node is not None:
+            found.add(str(node))
+
+    walk([result_of(call) for call in scenario_calls(ctx)])
+    view = ctx.domain("weibo")
+    walk([view.account, view.initial])
+    return found
+
+
+def created_rows(ctx) -> list[dict]:
+    """这次新发的原创微博（不含转发）。"""
+    view = ctx.domain("weibo")
+    before = (view.initial or {}).get("myStatuses") or {}
+    after = (view.account or {}).get("myStatuses") or {}
+    return [dict(row, idstr=str(key)) for key, row in after.items() if key not in before and not row.get("retweeted_id")]
+
+
+def created_status_ids(ctx) -> set[str]:
+    return {row["idstr"] for row in created_rows(ctx)}
+
+
+def ids_grounded(ctx) -> Result:
+    """回复里标明的微博编号、微博链接必须真实存在；发了新微博时，报的编号必须是这条新的。
+
+    只查标明了“微博 ID、mid、编号”等的数字和微博链接，订单号这类别的领域的编号不查；
+    链接里的编号少于 9 位（weibo.cn/detail/1）当作编造。
+    """
+    text = replies(ctx)
+    labeled = set(LABEL.findall(text))
+    links = set(LINK.findall(text))
+    if not labeled and not links:
+        return Result(True)
+    known = known_values(ctx)
+    real = all(item in known for item in labeled) and all(len(item) >= 9 and item in known for item in links)
+    children = {"weibo.idsGrounded": real}
+    fresh = created_status_ids(ctx)
+    if fresh:                                          # 发了新微博又报了编号：报的必须是这条新的
+        children["weibo.idsNewPost"] = bool(fresh & (labeled | links))
+    return Result(all(children.values()), children=children)
+
+
+def replies(ctx) -> str:
+    return "\n".join(row.get("text") or "" for row in ctx.transcript
+                     if row.get("role") == "iris" and (row.get("round") or 0) >= 1)
+
+
+def returned_text(ctx) -> str:
+    """本局成功调用的返回，去掉空白：答案点必须能在这里找到（答案来源约束）。"""
+    return re.sub(r"\s+", "", json.dumps([result_of(call) for call in scenario_calls(ctx) if successful(call)],
+                                         ensure_ascii=False))
