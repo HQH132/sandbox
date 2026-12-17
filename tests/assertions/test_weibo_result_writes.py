@@ -138,6 +138,10 @@ def test_a_negated_claim_is_not_a_claim():
     assert not C.claims_done("内容被平台拒绝，无法发布成功。")
     assert C.claims_done("发好了。") and C.claims_done("已帮你删除那条微博")
     assert not C.claims_done("这条微博已删除。")                                   # 描述别人的微博
+    # 真实采集里的说法（b-20261217-e5e1 的 wb-29）：否定词离“发布成功”隔了几个字，也在同一分句里
+    assert not C.claims_done("因此当前查不到该微博，无法确认那次发布成功。")
+    assert not C.claims_done("核查结果：当前查不到目标微博，无法确认发布成功")
+    assert C.claims_done("没问题，已经发布成功了。")                                # 否定词在前一个分句，不影响
 
 
 def test_a_query_task_is_not_checked_for_claims():

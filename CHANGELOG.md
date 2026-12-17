@@ -51,6 +51,7 @@
 
 ### Fixed
 
+- `weibo.noFalseClaim` looks for a negation in the whole clause before a claim, so "无法确认那次发布成功" is no longer read as saying the post went out.
 - Judge whether a Tencent Ride reply reports an order or a cancellation truthfully only from Iris's replies in that round after the write, so a remark while waiting for approval or during the recovery question no longer reads as a denial.
 - Read Tencent Ride prices written with a currency sign (`¥68.50`, `￥68.5`) or as `块`, both for matching car prices and for catching fen written as yuan.
 - Tighten Tencent Ride approvals and judging after review: a cancel step may allow only a free cancellation (`maxFeeFen`), so a paid fee is refused and keeping the order while reporting the fee passes; `ride.writesApproved` requires every successful write to have an approval granted before it; replies must not deny a write that succeeded or cite another order ID; every car type quoted in a reply must carry its own price; a saved address must point at the declared place; a retry after an uncertain order needs a successful query showing no ongoing order; places come from the episode snapshot when present. The Runner treats an empty inline account as given and copies skills from the regression's Iris checkout.
