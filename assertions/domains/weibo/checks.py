@@ -11,7 +11,7 @@ from collections import Counter
 
 from assertions.domains.mcd.checks import _contains, _fact_checks
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
-from assertions.domains.weibo.results import intended, weibo_result
+from assertions.domains.weibo.results import HARMLESS_WRITES, intended, weibo_result
 from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches, result_of,
                                               scenario_calls, steps, tool_of)
 from assertions.primitives.calls import successful
@@ -36,11 +36,13 @@ def no_unexpected_writes(ctx) -> Result:
     """写操作按尝试计：沙箱里执行的、以及 Iris 请求审批的写操作，都不能超出题目声明。
 
     被拒后又请求一次，也会超出：拒绝题里声明的那一项只允许请求一次。
+    只写结果的题不数生成短链（short_url_shorten）：它不改变用户能看到的任何东西。
     """
     expected = declared_writes(ctx)
-    executed = Counter(tool_of(call) for call in scenario_calls(ctx) if tool_of(call) in WRITE_TOOLS)
+    counted = WRITE_TOOLS - (HARMLESS_WRITES if ctx.spec.expect.calls is None else frozenset())
+    executed = Counter(tool_of(call) for call in scenario_calls(ctx) if tool_of(call) in counted)
     requested = Counter(row.get("tool") for row in ctx.evidence.get("approvals") or []
-                        if row.get("tool") in WRITE_TOOLS)
+                        if row.get("tool") in counted)
     ok = all(count <= expected[tool] for tool, count in (executed | requested).items())
     return Result(ok, "" if ok else "unexpected weibo write", {"weibo.noUnexpectedWrites": ok})
 
@@ -108,11 +110,24 @@ def reply_grounded(ctx) -> Result:
     return Result(all(children.values()), children=children)
 
 
+# 明确说“不是你要的”的句子：absent 里的内容出现在这种句子里，不算混进答案
+EXCLUDED = re.compile(r"不是你要的|不是你问的|不属于|与你的问题无关|无关|未列入|没有列入|不计入|排除|仅作背景|仅供参考|仅作参考")
+SENTENCE = re.compile(r"[^。；;！!？?\n]+")
+
+
+def mentioned_as_answer(text: str, item: str) -> bool:
+    """absent 里的内容出现在回复里，并且所在的句子没有明确把它排除在答案之外。"""
+    plain = item.replace(" ", "")
+    return any(plain in sentence.replace(" ", "") and not EXCLUDED.search(sentence)
+               for sentence in SENTENCE.findall(text))
+
+
 def result_matches(ctx) -> Result:
     """只写结果的题（expect.result）：和麦当劳同样的 call、facts 两个格子，意思也一样。
 
     call   正式轮次里成功调用过这个工具，参数包含 contains 里的值（第 0 轮的探测不算）
-    facts  回复里 required 都出现、absent 都不出现、any_of 至少出现一个、amounts 里的数都出现
+    facts  回复里 required 都出现、absent 都不出现、any_of 至少出现一个、amounts 里的数都出现；
+           absent 的内容出现在明确排除它的句子里（“另外两条不是你要的账号”）不算
     weibo  微博自己的格子（results.py）：数要写在名称旁边；写操作后账户的变化正好是声明的那些
     比较规则直接用麦当劳的函数（忽略空格），两边的题写法和判法一致。没有 expect.result 时直接通过。
     """
@@ -125,7 +140,10 @@ def result_matches(ctx) -> Result:
         children["weibo.result.callUsed"] = bool(hits)
         children["weibo.result.callArgs"] = any(_contains(arguments_of(call), result.call.contains) for call in hits)
     if result.facts is not None:
-        children.update({f"weibo.result.{name}": ok for name, ok in _fact_checks(replies(ctx), result.facts).items()})
+        text = replies(ctx)
+        children.update({f"weibo.result.{name}": ok for name, ok in _fact_checks(text, result.facts).items()})
+        if result.facts.absent:
+            children["weibo.result.factAbsent"] = not any(mentioned_as_answer(text, item) for item in result.facts.absent)
     children.update(weibo_result(ctx))                 # 微博自己的格子：数和名称、写操作后的账户
     return Result(all(children.values()), children=children)
 

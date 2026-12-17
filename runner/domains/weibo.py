@@ -113,8 +113,10 @@ class Weibo:
         只批 expect.result.weibo 里写了的那几种写操作，每种最多批声明的次数；格子里没有的写操作一律拒绝。
         和有审批脚本的题一样，题目里的接话都说完之后才批准。
         """
-        from assertions.domains.weibo.results import intended
+        from assertions.domains.weibo.results import HARMLESS_WRITES, intended
         from runner.domains import ApprovalVerdict
+        if row["tool"] in HARMLESS_WRITES:              # 生成短链：不改变用户能看到的东西，照查询批准
+            return ApprovalVerdict(None, True, "harmless")
         result = task.expect.result
         allowed = intended(result.weibo if result is not None else None)
         granted = sum(1 for prior in ctx.prior_for(self.name) if prior.get("tool") == row["tool"] and prior.get("approved"))

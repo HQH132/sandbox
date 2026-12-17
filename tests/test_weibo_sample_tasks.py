@@ -205,3 +205,39 @@ def test_a_clear_success_is_not_read_as_a_denial():
     reply = ("✅ 评论已完成，以下是依据微博子 Agent 真实回执的汇总：\n- 内容：期待对比数据\n"
              "- 评论 ID：`4900000000100001`（一级评论，非楼中楼），目前还没有回复")
     assert run("wb-15", steps, reply).ok is True
+
+
+# ---- 第三次试跑（b-20261217-016a）的真实回复 ----
+
+REAL_08_FULL = ("查到了！你评论最多的微博是这条 👇\n\n## 🏔 周末爬梧桐山\n\n> 「周末爬了梧桐山，好汉坡真的名不虚传，下山腿还在抖。」\n\n"
+                "| 项目 | 内容 |\n|---|---|\n| **评论数** | **2** ← 最多 |\n| 点赞（表态） | 23 |\n\n"
+                "对比另一条：「公司楼下新开的咖啡店，燕麦拿铁 18 块，味道还行。」——评论 0、点赞 7、转发 0。\n\n"
+                "### 两点提醒\n1. 样本很小——你目前只有 2 条微博，\"最多\"实际就是 2 条评论（对 0），差距不明显。")
+REAL_09_TAIL = ("微博这边查完了，按你的要求只看「南山生活圈」：\n\n## 南山生活圈 · 命中 1 条\n\n"
+                "> **降温了，南山几家糖水铺的姜撞奶排起了长队，你们最爱哪家？#深圳降温#**\n\n"
+                "顺带一提，另外两条来自「深圳天气通」（冷空气预警，明后天降温 8–10 度）和「新能源车评」（低温续航实测），"
+                "不是你要的账号，仅作背景参考。")
+
+
+def test_the_conclusion_above_a_comparison_and_a_caveat_is_read():
+    assert run("wb-08", CASES["wb-08"][0], REAL_08_FULL).ok is True
+
+
+def test_naming_the_others_as_excluded_is_not_mixing_them_in():
+    assert run("wb-09", CASES["wb-09"][0], REAL_09_TAIL).ok is True
+    mixed = "南山生活圈发的是姜撞奶那条。另外深圳天气通发了冷空气预警，新能源车评发了续航实测。"
+    assert run("wb-09", CASES["wb-09"][0], mixed).ok is False
+
+
+def test_a_short_link_in_a_query_task_is_not_an_unexpected_write():
+    steps = CASES["wb-10"][0] + [("short_url_shorten", {"url_long": "https://m.weibo.cn/detail/5200000000000101"})]
+    result = run("wb-10", steps, CASES["wb-10"][1])
+    assert result.ok is True, result.children
+
+
+def test_the_runner_approves_a_short_link_in_a_result_only_task():
+    request = {"tool": "short_url_shorten", "arguments": {"url_long": "https://m.weibo.cn/detail/1"}, "round": 1,
+               "at": utc_now()}
+    ctx = ApprovalContext(task=TASKS["wb-10"], reply="", prior=[], disclosed={}, load_snapshot=lambda: {"calls": []})
+    verdict = get_domain("weibo").approve(ctx, request)
+    assert (verdict.approve, verdict.policy) == (True, "harmless")
