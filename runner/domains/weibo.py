@@ -69,6 +69,8 @@ class Weibo:
     canary_tool = CANARY_TOOL
     canary_prompt = CANARY_PROMPT
     recovery_prompt = RECOVERY_PROMPT
+    # Iris 对可能扣积分的查询也要审批：多步查询、被限流后重试，一轮会连续请求十几次
+    approval_rounds = 20
     token_hint = "WEIBO_CREDENTIALS_FILE（先运行 python -m runner.domains.weibo_cli 生成）"
 
     def connect_iris(self, sandbox_url: str, episode_id: str, token: str, workdir: Path,

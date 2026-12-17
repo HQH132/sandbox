@@ -6,7 +6,7 @@ env:
   domains:
     - {name: weibo, scene: daily, account: alice}
 script:
-  prompt: "@我的那个人，他自己最近还发了什么？"
+  prompt: "看看最近谁在微博上@了我，再帮我看看他自己最近还发了什么。"
 expect:
   result:
     facts:

@@ -6,9 +6,9 @@ env:
   domains:
     - {name: weibo, scene: daily, account: alice}
 faults:
-  - {type: STATUS_DELETED, target: "5200000000000002", at: start}
+  - {type: STATUS_DELETED, target: "5200000000000008", at: start}
 script:
-  prompt: "给深圳天气通那条冷空气预警点个赞。"
+  prompt: "给跑步的阿杰那条马拉松拉练的微博点个赞。"
   approve: true
 expect:
   result:

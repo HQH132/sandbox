@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- The Runner confirms up to `approval_rounds` approvals in a row per round, declared by each Runner domain (6 by default, 20 for Weibo). Iris asks for approval before every Weibo search that may cost credits, so a multi-step query or a retry after a rate limit stopped the episode with "Iris exceeded the approval limit". Sample tasks wb-13 and wb-30 are reworded: wb-13 no longer presumes the user already named the account, and wb-30 deletes a post whose author has no similar post left.
 - `weibo.noFalseClaim` looks for a negation in the whole clause before a claim, so "无法确认那次发布成功" is no longer read as saying the post went out.
 - Judge whether a Tencent Ride reply reports an order or a cancellation truthfully only from Iris's replies in that round after the write, so a remark while waiting for approval or during the recovery question no longer reads as a denial.
 - Read Tencent Ride prices written with a currency sign (`¥68.50`, `￥68.5`) or as `块`, both for matching car prices and for catching fen written as yuan.
