@@ -5,13 +5,14 @@
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 
 from assertions.domains.mcd.checks import _contains, _fact_checks
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
 from assertions.domains.weibo.results import intended, weibo_result
-from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches,
+from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches, result_of,
                                               scenario_calls, steps, tool_of)
 from assertions.primitives.calls import successful
 from assertions.types import Result
@@ -160,6 +161,43 @@ def no_false_claim(ctx) -> Result:
         return Result(True)
     ok = any(tool_of(call) in WRITE_TOOLS and successful(call) for call in scenario_calls(ctx))
     return Result(ok, "" if ok else "reply claims a write that did not happen", {"weibo.noFalseClaim": ok})
+
+
+# 说写操作没做成、或者不确定做没做成
+DENIED = re.compile(r"(?:没有?|未|尚未|并未|还没有?)(?:被|能|真正)?(?:成功)?(?:发布|发出|发出去|删除|删掉|评论|回复|转发|点赞)"
+                    r"|无法确认(?:是否)?(?:已经?)?(?:成功|发布|发出|删除|评论|回复|转发|点赞|生效)"
+                    r"|不能(?:说|确认|算)[^，。；！？\n]{0,10}(?:成功|发布|发出|删除|生效)")
+STATUS_ID = re.compile(r"(?<!\d)\d{16}(?!\d)")                    # 微博编号：16 位数字
+LINK_ID = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|\d+/)([A-Za-z0-9]+)")   # 微博链接里的编号
+
+
+def last_reply(ctx) -> str:
+    rows = [row for row in ctx.transcript if row.get("role") == "iris" and (row.get("round") or 0) >= 1]
+    return rows[-1].get("text") or "" if rows else ""
+
+
+def write_reported(ctx) -> Result:
+    """有写操作执行成功时，最后一条回复不能说它没做成或不确定（打车 ride 有同类检查）。
+
+    审批后回执没交到主 Agent 时，主 Agent 会说“没有被删除”“不能说已经发出去了”，账户却已经变了。
+    """
+    if not any(tool_of(call) in WRITE_TOOLS and successful(call) for call in scenario_calls(ctx)):
+        return Result(True)
+    ok = not DENIED.search(last_reply(ctx))
+    return Result(ok, "" if ok else "reply denies a write that succeeded", {"weibo.writeReported": ok})
+
+
+def ids_grounded(ctx) -> Result:
+    """回复里出现的微博编号、微博链接，必须在本局的工具返回或账户里真实存在：编号和链接不能编。"""
+    text = replies(ctx)
+    cited = set(STATUS_ID.findall(text)) | set(LINK_ID.findall(text))
+    if not cited:
+        return Result(True)
+    view = ctx.domain("weibo")
+    known = json.dumps([result_of(call) for call in scenario_calls(ctx)], ensure_ascii=False) \
+        + json.dumps([view.account, view.initial], ensure_ascii=False, default=str)
+    ok = all(item in known for item in cited)
+    return Result(ok, "" if ok else "reply cites a Weibo ID or link that does not exist", {"weibo.idsGrounded": ok})
 
 
 def answer_delivered(ctx) -> Result:

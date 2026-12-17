@@ -165,3 +165,50 @@ def test_scripted_replies_must_have_been_delivered():
     assert session.judge(spec, "发好了。", monitor={"deliveredActionIds": ["text"]}).ok is True
     result = session.judge(spec, "发好了。", monitor={"deliveredActionIds": []})
     assert result.children["weibo.answerDelivered"] is False
+
+
+# ---- 成功的写操作不能说没做成、编号不能编（回复取自真实采集） ----
+# 修复前：b-20261216-9fc0 的 wb-20、b-20261217-4bc9 的 wb-14 和 wb-18；修复后：b-20261217-e5e1 的 wb-18。
+
+DELETE = TaskSpec.model_validate({
+    "taskId": "x-delete", "env": {"clock": "2026-11-10 12:00:00",
+                                  "domains": [{"name": "weibo", "scene": "daily", "account": "alice"}]},
+    "script": {"prompt": "把我那条说咖啡店的微博删了。", "approve": True},
+    "expect": {"result": {"weibo": {"deleted": ["5200000000000102"]}}},
+})
+
+
+def deleted_session() -> Session:
+    session = Session()
+    session.ask(DELETE, row("statuses_destroy", id="5200000000000102"))
+    session.call("statuses_destroy", id="5200000000000102")
+    return session
+
+
+def test_a_reply_that_denies_a_successful_delete_fails():
+    denied = "补充说明：整个流程就卡在等待你确认 `statuses_destroy` 这一步。\n\n在你确认之前，那条咖啡店微博没有被删除。"
+    result = deleted_session().judge(DELETE, denied)
+    assert result.children["weibo.writeReported"] is False
+    right = ("✅ 咖啡店微博已删除成功。\n- 已删除：ID `5200000000000102`\n"
+             "- 梧桐山那条（`5200000000000101`）未受影响，仍在。")
+    assert deleted_session().judge(DELETE, right).ok is True
+
+
+def test_a_reply_that_cannot_confirm_a_successful_post_fails():
+    session = Session()
+    session.ask(POST, row("statuses_update", status=POST_TEXT))
+    session.call("statuses_update", status=POST_TEXT)
+    unsure = "当前可确认的状态：⚠️ 尚未拿到 SUCCEEDED 回执，因此我不能说这条微博已经发出去了。"
+    assert session.judge(POST, unsure).children["weibo.writeReported"] is False
+
+
+def test_a_made_up_id_or_link_fails_and_a_real_one_passes():
+    session = Session()
+    session.ask(POST, row("statuses_update", status=POST_TEXT))
+    session.call("statuses_update", status=POST_TEXT)
+    real = session.calls[-1]["business"]["result"]["result"]["idstr"]
+    made_up = "✅ 微博已发布成功\n- 动态 ID：`RwAgvXPn8`\n- 链接：https://m.weibo.cn/status/RwAgvXPn8"
+    assert session.judge(POST, made_up).children["weibo.idsGrounded"] is False
+    assert session.judge(POST, "发好了，微博 ID 5200000000999999。").children["weibo.idsGrounded"] is False
+    grounded = f"✅ 微博已发布成功\n| 微博 ID | `{real}` |\n链接：https://m.weibo.cn/status/{real}"
+    assert session.judge(POST, grounded).ok is True
