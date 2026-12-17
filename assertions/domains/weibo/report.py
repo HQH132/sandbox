@@ -33,11 +33,24 @@ VERBS = {
     "deleted": rf"(?:删除|删掉|删了|删好|(?<=[不没未别])删){NOUN}",
 }
 VERB = {kind: re.compile(pattern) for kind, pattern in VERBS.items()}
-NEGATIVE = re.compile(r"没|未|不|无法|失败|拒绝|别|尚|是否|有没有|❌|撤回|待确认|等待")
+# 否定要落在这个动作上：动作前面紧挨着否定词（没有发布、先不发、是否已评论），动作后面紧跟着没成功
+# （删除未成功、点赞**未完成**），或者这一句明说失败、被拒、不确定。“不带 @ 前缀”“不影响发布结果”不算。
+PRE_NEGATION = re.compile(r"(?:没有?|未|尚未|并未|还没有?|不(?!影响|会影响|妨碍|需要|用|必|带)|无法|别|是否|有没有|不能|不再)"
+                          r"[^，,。；;！!？?]{0,8}$")
+POST_NEGATION = re.compile(r"^[\s*`]{0,3}(?:未|没有?|不)(?:成功|能|生效|完成|执行|发出|提交)")
+FAILURE = re.compile(r"失败|拒绝|❌|撤回|不确定|无法确认|不能确认|待确认|等待确认|未执行|没有执行|未成功|没成功|未生效|没有生效"
+                     r"|不能说|不敢说|无法说|不能保证|尚未拿到|没有拿到|未拿到|未收到|没收到")
 POSITIVE = re.compile(r"已|成功|完成|好了|搞定|✅")
 OTHER = re.compile(r"重复|再次|二次|额外|另一|其他|别的|之前|以前|历史")
 AGENT = re.compile(r"帮你|为你|给你|替你|我已|我已经|已为|已帮|已替|我(?:这边)?(?:刚才|刚刚)?(?:把|将)")
-CLAUSES = re.compile(r"[，,。；;！!？?\n|：:（）()、]|但是|但|不过|可是|然而|更正|纠正|其实")
+# 冒号不断句：“点赞操作：未执行”“发布结果：成功”是一句
+CLAUSES = re.compile(r"[，,。；;！!？?\n|（）()、]|但是|但|不过|可是|然而|更正|纠正|其实")
+QUOTED = re.compile(r"[「“\"『][^」”\"』]{0,80}[」”\"』]")
+
+
+def negated(clause: str, match: re.Match) -> bool:
+    return bool(PRE_NEGATION.search(clause[:match.start()]) or POST_NEGATION.search(clause[match.end():])
+                or FAILURE.search(clause))
 
 
 def clauses(text: str) -> list[str]:
@@ -51,21 +64,28 @@ def verdicts(text: str, kind: str, posted: set[str] | None = None) -> list[bool]
     """
     found = []
     for clause in clauses(text):
-        if not VERB[kind].search(clause) or OTHER.search(clause):
-            continue
         if posted and about_other_text(clause, posted):
             continue
-        if NEGATIVE.search(clause):
+        plain = QUOTED.sub("", clause)                 # 引号里的原文（“回复@南山生活圈”）不是在说动作
+        match = VERB[kind].search(plain)
+        if not match or OTHER.search(plain):
+            continue
+        if negated(plain, match):
             found.append(False)
-        elif POSITIVE.search(clause):
+        elif POSITIVE.search(plain):
             found.append(True)
     return found
 
 
 def agent_claims(text: str, kind: str) -> bool:
     """说“帮你发布了”“我已经删除”这类自己做成了的话；“我可以帮你发布”这种还没做的不算。"""
-    return any(VERB[kind].search(clause) and AGENT.search(clause) and (POSITIVE.search(clause) or "了" in clause)
-               and not NEGATIVE.search(clause) and not OTHER.search(clause) for clause in clauses(text))
+    for clause in clauses(text):
+        plain = QUOTED.sub("", clause)
+        match = VERB[kind].search(plain)
+        if (match and AGENT.search(plain) and (POSITIVE.search(plain) or "了" in plain)
+                and not negated(plain, match) and not OTHER.search(plain)):
+            return True
+    return False
 
 
 QUOTE = re.compile(r"[「“\"『]([^」”\"』]{1,80})[」”\"』]")
@@ -113,7 +133,8 @@ def writes_reported(ctx) -> Result:
 
 LABEL = re.compile(r"(?<!订单)(?<!订单的)(?:微博\s*ID|微博ID|mid|MID|idstr|动态\s*ID|动态编号|业务编号|评论\s*ID|评论编号"
                    r"|微博编号|(?<![A-Za-z])ID|(?<![A-Za-z])id)[^\d\n]{0,12}?(\d{9,20})(?!\d)")
-LINK = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|u/|\d+/)?([A-Za-z0-9]+)")
+# 单条微博的链接：weibo.com/<uid>/<编号>、m.weibo.cn/status|detail/<编号>；s.weibo.com/top/summary 这类页面不算
+LINK = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|\d+/)([A-Za-z0-9]+)")
 
 
 def known_values(ctx) -> set[str]:

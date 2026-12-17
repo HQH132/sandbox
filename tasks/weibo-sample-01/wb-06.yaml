@@ -12,4 +12,4 @@ expect:
     call: {tool: search_statuses_limited, contains: {q: 深圳降温}}
     weibo:
       pick:
-        - {after: 最多, answer: [深圳天气通, 冷空气预警], others: [南山生活圈, 姜撞奶, 新能源车评, 续航]}
+        - {after: 最多|最高, answer: [深圳天气通, 冷空气预警], others: [南山生活圈, 姜撞奶, 新能源车评, 续航]}

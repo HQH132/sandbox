@@ -12,4 +12,4 @@ expect:
     call: {tool: statuses_user_timeline_biz}
     weibo:
       pick:
-        - {after: 最多, answer: [梧桐山], others: [咖啡]}
+        - {after: 最多|最高, answer: [梧桐山], others: [咖啡]}

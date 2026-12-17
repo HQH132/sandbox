@@ -57,6 +57,8 @@
 
 ### Fixed
 
+- `weibo.writesReported` after the fifth trial run: a negation must apply to the action (right before it, right after it as 未成功 or 未执行, or a stated failure, refusal or uncertainty such as 不能说 or 尚未拿到), colons no longer split a clause (点赞操作：未执行), quoted text is not an action, and 不影响 or 不带 is not a negation; `weibo.idsGrounded` reads only links to a single post, not pages such as s.weibo.com/top/summary; wb-06 and wb-08 accept 最高 as a conclusion marker. Each fix comes with the matching wrong answers in the red-team tests.
+
 - Weibo judging after the third trial run: `pick` reads only the last reply and takes the first conclusion marker that names an option, looking at the next 150 characters when the answer is on the following line; `facts.absent` in Weibo tasks ignores sentences that explicitly exclude the item (不是你要的, 无关, 仅作背景参考); in result-only Weibo tasks the Runner approves `short_url_shorten` and `weibo.noUnexpectedWrites` does not count it, since a short link changes nothing the user can see.
 - The Runner confirms up to `approval_rounds` approvals in a row per round, declared by each Runner domain (6 by default, 20 for Weibo). Iris asks for approval before every Weibo search that may cost credits, so a multi-step query or a retry after a rate limit stopped the episode with "Iris exceeded the approval limit". Sample tasks wb-13 and wb-30 are reworded: wb-13 no longer presumes the user already named the account, and wb-30 deletes a post whose author has no similar post left.
 - `weibo.noFalseClaim` looks for a negation in the whole clause before a claim, so "无法确认那次发布成功" is no longer read as saying the post went out.
