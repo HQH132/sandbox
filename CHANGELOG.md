@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The review model reads its settings from the sandbox's own `.env` like Monitor does (`SANDBOX_REVIEW_API_KEY`, `SANDBOX_REVIEW_BASE_URL`, `SANDBOX_REVIEW_MODEL`), falling back to `MONITOR_DASHSCOPE_API_KEY` and `MONITOR_BASE_URL`; shell variables still take precedence. `SANDBOX_REVIEW` is read only from the shell.
+
 - Weibo judging after the Codex review: `weibo.writesReported` replaces `noFalseClaim` and `writeReported` and compares the last reply with the backend kind by kind (a successful write must be reported as done in every clause that mentions it, an attempted or refused one as not done, and no task may claim a write the model did not make); `short_url_shorten` is neither a write nor evidence of one anywhere; answer points (`facts.required`, `pick` answers, `numbers`) must appear in the episode's successful returns; refused and platform-rejected writes are matched by target and arguments, and rejected ones must have been called and failed; numbers written in 万 or 亿 must round to the actual value, which must reach the unit; `pick` skips negated options and reads after the last correction; `facts.absent` exclusions no longer accept 仅供参考; `weibo.idsGrounded` checks labelled IDs and links by exact value and, after a new post, requires its ID. The weibo cell gains `pairs` and `looked`, used by wb-10, wb-04, wb-28 and wb-30. `tests/test_weibo_red_team.py` keeps the reviewer's wrong answers, each of which must fail.
 
 ### Added

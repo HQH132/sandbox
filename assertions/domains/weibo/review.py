@@ -22,6 +22,7 @@ _reviewer = None
 
 
 def mode() -> str:
+    """只看当前进程的环境变量，不读 .env：要不要开审查，应该在启动采集的那个窗口里明确地设。"""
     value = os.environ.get("SANDBOX_REVIEW", "off").strip().lower()
     return value if value in ("off", "on", "cache-only") else "off"
 
@@ -50,6 +51,9 @@ def review_record(ctx) -> RV.Record | None:
     sheet = build_sheet(ctx)
     current = mode()
     try:
+        if current != "on":
+            from sandbox.config import load_local_env
+            load_local_env()
         model = reviewer().model if current == "on" else (os.environ.get("SANDBOX_REVIEW_MODEL") or "qwen3.8-flash")
     except Exception as failure:                      # noqa: BLE001 —— 没配好审查模型也只让这一局无法审查
         return RV.Record(key="", model="", prompt_version=RV.PROMPT_VERSION, unavailable=True, error=str(failure))

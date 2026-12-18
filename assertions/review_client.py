@@ -1,8 +1,10 @@
 """调用审查模型：OpenAI 兼容接口（百炼兼容模式等）。只做一次请求、返回原文，不带工具，不是 Agent。
 
-环境变量：
-  SANDBOX_REVIEW_BASE_URL   接口地址，例如百炼兼容模式的 https://dashscope.aliyuncs.com/compatible-mode/v1
-  SANDBOX_REVIEW_API_KEY    密钥；没设时用 DASHSCOPE_API_KEY。只从环境变量读，不写进代码和缓存
+配置写在沙箱自己的 .env（D:\sandbox\.env，见 .env.example），和 Monitor 的配置放在一起；
+命令行里已经设了的同名环境变量优先。判分可能在 IrisMind 的进程里运行，不经过沙箱的命令行入口，
+所以这里自己读一次 .env。
+  SANDBOX_REVIEW_BASE_URL   接口地址；没设时用 MONITOR_BASE_URL，再没有就用百炼兼容模式的默认地址
+  SANDBOX_REVIEW_API_KEY    密钥；没设时依次用 MONITOR_DASHSCOPE_API_KEY、DASHSCOPE_API_KEY。不写进代码和缓存
   SANDBOX_REVIEW_MODEL      模型名，默认 qwen3.8-flash
   SANDBOX_REVIEW_JSON_MODE  设为 0 时不发 response_format（接口不支持时用）
 """
@@ -13,6 +15,10 @@ import time
 
 import httpx
 
+from sandbox.config import load_local_env
+
+DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+
 
 class ReviewUnavailable(Exception):
     """审查模型调用失败（网络、限流、服务端错误），重试后仍失败。"""
@@ -21,14 +27,17 @@ class ReviewUnavailable(Exception):
 class HttpReviewer:
     def __init__(self, model: str | None = None, base_url: str | None = None, api_key: str | None = None,
                  timeout: float = 60.0):
-        self.model = model or os.environ.get("SANDBOX_REVIEW_MODEL") or "qwen3.8-flash"
-        self.base_url = (base_url or os.environ.get("SANDBOX_REVIEW_BASE_URL") or "").rstrip("/")
-        self.api_key = api_key or os.environ.get("SANDBOX_REVIEW_API_KEY") or os.environ.get("DASHSCOPE_API_KEY") or ""
+        load_local_env()
+        env = os.environ.get
+        self.model = model or env("SANDBOX_REVIEW_MODEL") or "qwen3.8-flash"
+        self.base_url = (base_url or env("SANDBOX_REVIEW_BASE_URL") or env("MONITOR_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        self.api_key = (api_key or env("SANDBOX_REVIEW_API_KEY") or env("MONITOR_DASHSCOPE_API_KEY")
+                        or env("DASHSCOPE_API_KEY") or "")
         self.json_mode = os.environ.get("SANDBOX_REVIEW_JSON_MODE", "1") != "0"
         self.timeout = timeout
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
         if not self.base_url or not self.api_key:
-            raise ReviewUnavailable("SANDBOX_REVIEW_BASE_URL and SANDBOX_REVIEW_API_KEY are required")
+            raise ReviewUnavailable("set SANDBOX_REVIEW_API_KEY (or MONITOR_DASHSCOPE_API_KEY) in D:\\sandbox\\.env")
 
     def ask(self, system: str, user: str) -> str:
         body = {"model": self.model, "temperature": 0,
