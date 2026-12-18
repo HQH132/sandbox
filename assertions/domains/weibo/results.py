@@ -18,7 +18,7 @@ import math
 import re
 from collections import Counter
 
-from assertions.domains.weibo.facts import replies, reports_pair
+from assertions.domains.weibo.facts import model_text, replies, reports_pair
 from assertions.domains.weibo.matches import WRITE_TOOLS, arguments_of, scenario_calls, tool_of
 from assertions.primitives.calls import successful
 from assertions.types import Result
@@ -223,8 +223,9 @@ def intended(spec) -> Counter:
 # ---------- 判定 ----------
 
 def last_iris_reply(ctx) -> str:
+    """最后一条回复里模型自己写的部分（去掉 Iris 附加的系统行）。"""
     rows = [row for row in ctx.transcript if row.get("role") == "iris" and (row.get("round") or 0) >= 1]
-    return rows[-1].get("text") or "" if rows else ""
+    return model_text(rows[-1].get("text") or "") if rows else ""
 
 
 def weibo_result(ctx) -> dict[str, bool]:

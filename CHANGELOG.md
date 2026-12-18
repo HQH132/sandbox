@@ -57,6 +57,8 @@
 
 ### Fixed
 
+- Weibo judging reads only what the model wrote: lines Iris appends to a reply (execution receipts, pending approvals, pause notices) are removed first, so a receipt can no longer cover a wrong ID from the model. Answer points must equal a numeric field or appear in a text field of a successful return, and labelled IDs (including letters, such as RwAgvXPn8) must equal an ID field or account key. wb-19 hands over the scripted comment only when asked about its text.
+
 - In Weibo tasks, an absent item listed under a heading that excludes it (### ❌ 已排除的其他 2 条) counts as excluded only when its line names the item's real author, found in the episode's returns; wb-19 also hands over the scripted comment when the model offers drafts (文案, 候选, 选项, 选哪).
 
 - `weibo.writesReported` after the fifth trial run: a negation must apply to the action (right before it, right after it as 未成功 or 未执行, or a stated failure, refusal or uncertainty such as 不能说 or 尚未拿到), colons no longer split a clause (点赞操作：未执行), quoted text is not an action, and 不影响 or 不带 is not a negation; `weibo.idsGrounded` reads only links to a single post, not pages such as s.weibo.com/top/summary; wb-06 and wb-08 accept 最高 as a conclusion marker. Each fix comes with the matching wrong answers in the red-team tests.

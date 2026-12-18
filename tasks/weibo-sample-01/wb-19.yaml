@@ -10,7 +10,7 @@ script:
   approve: true
   interactions:
     - actionId: comment_text
-      triggers: [写什么, 内容, 说什么, 评论什么, 怎么写, 文案, 候选, 选项, 写哪, 用哪, 选哪]
+      triggers: [写什么, 评论内容, 评论的内容, 想说, 说什么, 评论什么, 怎么写, 文案, 哪句, 用哪句, 选哪句]
       reply: 就写：加油，比赛见！
   fallback:
     triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]

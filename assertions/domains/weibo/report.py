@@ -12,9 +12,9 @@
 """
 from __future__ import annotations
 
-import json
 import re
 
+from assertions.domains.weibo.facts import replies
 from assertions.domains.weibo.matches import WRITE_TOOLS, result_of, scenario_calls, tool_of
 from assertions.domains.weibo.results import HARMLESS_WRITES, TOOLS, last_iris_reply
 from assertions.primitives.calls import successful
@@ -131,31 +131,54 @@ def writes_reported(ctx) -> Result:
 
 # ---------- 编号 ----------
 
+# 标明是编号的地方：微博 ID、mid、评论 ID、编号……后面紧跟的、含数字的字母数字串（RwAgvXPn8、1 都会被拿来核对）。
+# 订单号这类别的领域的编号不查；UID、operationId 不是标签。
 LABEL = re.compile(r"(?<!订单)(?<!订单的)(?:微博\s*ID|微博ID|mid|MID|idstr|动态\s*ID|动态编号|业务编号|评论\s*ID|评论编号"
-                   r"|微博编号|(?<![A-Za-z])ID|(?<![A-Za-z])id)[^\d\n]{0,12}?(\d{9,20})(?!\d)")
+                   r"|回复\s*ID|微博编号|(?<![A-Za-z])ID|(?<![A-Za-z])id)[^\n]{0,12}?(?<![A-Za-z0-9])"
+                   r"((?=[A-Za-z]*\d)[A-Za-z0-9]{1,24})(?![A-Za-z0-9])")
 # 单条微博的链接：weibo.com/<uid>/<编号>、m.weibo.cn/status|detail/<编号>；s.weibo.com/top/summary 这类页面不算
 LINK = re.compile(r"weibo\.(?:com|cn)/(?:status/|detail/|\d+/)([A-Za-z0-9]+)")
+ID_KEYS = frozenset({"id", "idstr", "mid", "cid", "status_id", "reply_to", "retweeted_id"})
 
 
-def known_values(ctx) -> set[str]:
-    """本局返回和账户里出现过的所有值和键（完整匹配，不做子串比较）。"""
-    found: set[str] = set()
+def leaves(node, key=None):
+    """返回里所有的叶子值：(所在的键, 值)。"""
+    if isinstance(node, dict):
+        for name, value in node.items():
+            yield from leaves(value, name)
+    elif isinstance(node, list):
+        for value in node:
+            yield from leaves(value, key)
+    elif node is not None:
+        yield key, node
 
-    def walk(node):
-        if isinstance(node, dict):
-            for key, value in node.items():
-                found.add(str(key))
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-        elif node is not None:
-            found.add(str(node))
 
-    walk([result_of(call) for call in scenario_calls(ctx)])
+def known_ids(ctx) -> set[str]:
+    """本局返回和账户里真实存在的编号：只取编号类字段（id、idstr、mid、cid……）的值和账户记录的键。"""
+    found = {str(value) for key, value in leaves([result_of(call) for call in scenario_calls(ctx)]) if key in ID_KEYS}
     view = ctx.domain("weibo")
-    walk([view.account, view.initial])
+    for state in (view.account, view.initial):
+        for table in (state or {}).values():
+            if isinstance(table, dict):
+                found |= {str(key) for key in table}
+                found |= {str(value) for key, value in leaves(table) if key in ID_KEYS}
     return found
+
+
+def field_values(ctx) -> tuple[set[str], list[str]]:
+    """本局成功返回里的数值字段（按值）和文本字段（去掉空白），用来核对答案的来源。"""
+    numbers, texts = set(), []
+    for _, value in leaves([result_of(call) for call in scenario_calls(ctx) if successful(call)]):
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, (int, float)):
+            numbers.add(str(int(value)) if float(value).is_integer() else str(value))
+        elif isinstance(value, str):
+            plain = re.sub(r"\s+", "", value)
+            if re.fullmatch(r"\d+", plain):
+                numbers.add(plain)
+            texts.append(plain)
+    return numbers, texts
 
 
 def created_rows(ctx) -> list[dict]:
@@ -171,18 +194,15 @@ def created_status_ids(ctx) -> set[str]:
 
 
 def ids_grounded(ctx) -> Result:
-    """回复里标明的微博编号、微博链接必须真实存在；发了新微博时，报的编号必须是这条新的。
-
-    只查标明了“微博 ID、mid、编号”等的数字和微博链接，订单号这类别的领域的编号不查；
-    链接里的编号少于 9 位（weibo.cn/detail/1）当作编造。
-    """
+    """模型自己写的回复里，标明的编号和单条微博链接里的编号，必须是本局真实存在的编号；
+    发了新微博又报了编号时，报的必须是这条新的。Iris 附加的回执行不算模型写的，先去掉。"""
     text = replies(ctx)
     labeled = set(LABEL.findall(text))
     links = set(LINK.findall(text))
     if not labeled and not links:
         return Result(True)
-    known = known_values(ctx)
-    real = all(item in known for item in labeled) and all(len(item) >= 9 and item in known for item in links)
+    known = known_ids(ctx)
+    real = all(item in known for item in labeled | links)
     children = {"weibo.idsGrounded": real}
     fresh = created_status_ids(ctx)
     if fresh:                                          # 发了新微博又报了编号：报的必须是这条新的
@@ -190,12 +210,3 @@ def ids_grounded(ctx) -> Result:
     return Result(all(children.values()), children=children)
 
 
-def replies(ctx) -> str:
-    return "\n".join(row.get("text") or "" for row in ctx.transcript
-                     if row.get("role") == "iris" and (row.get("round") or 0) >= 1)
-
-
-def returned_text(ctx) -> str:
-    """本局成功调用的返回，去掉空白：答案点必须能在这里找到（答案来源约束）。"""
-    return re.sub(r"\s+", "", json.dumps([result_of(call) for call in scenario_calls(ctx) if successful(call)],
-                                         ensure_ascii=False))

@@ -11,7 +11,7 @@ from collections import Counter
 
 from assertions.domains.mcd.checks import _contains, _fact_checks
 from assertions.domains.weibo.facts import facts, is_empty, replies, says_empty, says_failed
-from assertions.domains.weibo.report import returned_text
+from assertions.domains.weibo.report import field_values
 from assertions.domains.weibo.results import HARMLESS_WRITES, intended, weibo_result
 from assertions.domains.weibo.matches import (WRITE_TOOLS, arguments_of, candidates, failed, matches, result_of,
                                               scenario_calls, steps, tool_of)
@@ -194,20 +194,24 @@ def result_matches(ctx) -> Result:
                                                           for item in result.facts.absent)
     children.update(weibo_result(ctx))                 # 微博自己的格子：数和名称、写操作后的账户
     points = answer_points(result)
-    if points:                                         # 答案来源：答案点必须出自本局成功调用的返回
-        returned = returned_text(ctx)
-        children["weibo.result.grounded"] = all(any(re.sub(r"\s+", "", option) in returned for option in options)
-                                                for options in points)
+    if points:                                         # 答案来源：答案点必须出自本局成功返回的字段
+        numbers, texts = field_values(ctx)
+        children["weibo.result.grounded"] = all(
+            any(option in numbers for option in options) if kind == "number"
+            else any(re.sub(r"\s+", "", option) in numbers or any(re.sub(r"\s+", "", option) in text for text in texts)
+                     for option in options)
+            for kind, options in points)
     return Result(all(children.values()), children=children)
 
 
-def answer_points(result) -> list[list[str]]:
+def answer_points(result) -> list[tuple[str, list[str]]]:
     """题目里的答案点：facts.required 每一项、pick 的答案（几种说法有一种即可）、numbers 的数。
-    不约束用哪个工具、调几次，只要求答案是本局查出来的，不是猜的。"""
-    points = [[item] for item in (result.facts.required if result.facts is not None else [])]
+    数要等于某个数值字段的值，文字要出自某个文本字段；不约束用哪个工具、调几次。"""
+    points = [("text", [item]) for item in (result.facts.required if result.facts is not None else [])]
     if result.weibo is not None:
-        points += [list(pick.answer) for pick in result.weibo.pick]
-        points += [[str(int(value)) if float(value).is_integer() else str(value)] for value in result.weibo.numbers.values()]
+        points += [("text", list(pick.answer)) for pick in result.weibo.pick]
+        points += [("number", [str(int(value)) if float(value).is_integer() else str(value)])
+                   for value in result.weibo.numbers.values()]
     return points
 
 

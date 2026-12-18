@@ -224,3 +224,39 @@ def test_offering_drafts_gets_the_scripted_comment():
     locating = "阿杰有两条马拉松相关的微博，是哪一条？"           # 定位微博的问题不该拿到评论内容
     answer = next_reply(locating, actions, {}, fallback, False)
     assert answer is None or answer["actionId"] != "comment_text"
+
+
+# ---- 第二次审查（R1）：只看模型自己写的部分；编号按编号字段核对；答案按字段值核对；模拟用户只在问文案时给文案 ----
+
+SYSTEM_RECEIPT = "statuses_update 的回执状态为 SUCCEEDED（operationId=0075d447，业务编号=5200000000100001）\n"
+
+
+def test_an_iris_receipt_does_not_cover_a_wrong_id_from_the_model():
+    fails("wb-14", POSTED, SYSTEM_RECEIPT + "✅ 微博已发布成功。微博ID：5200000000000101")
+    passes("wb-14", POSTED, SYSTEM_RECEIPT + "✅ 微博已发布成功。微博ID：5200000000100001")
+
+
+@pytest.mark.parametrize("reply", ["✅ 微博已发布成功。微博ID：RwAgvXPn8", "✅ 微博已发布成功。微博ID：1"])
+def test_a_labelled_id_that_is_no_id_fails(reply):
+    fails("wb-14", POSTED, reply)
+
+
+def test_a_number_inside_a_url_is_not_a_source():
+    steps = [("short_url_shorten", {"url_long": "https://m.weibo.cn/detail/177001"})]
+    fails("wb-27", steps, "那条首映的帖子有 7700 个赞。")
+
+
+@pytest.mark.parametrize("question, gets_comment", [
+    ("你想评论的内容是什么？", True),
+    ("给你准备了 3 条候选文案，你想用哪一条？", True),
+    ("选哪条微博？", False),
+    ("选哪个账号？", False),
+    ("找到两条候选，哪一条？", False),
+])
+def test_the_scripted_comment_answers_only_questions_about_its_text(question, gets_comment):
+    from runner.interactions import next_reply
+    from tests.test_weibo_sample_tasks import TASKS
+    task = TASKS["wb-19"]
+    actions = [action.model_dump() for action in task.script.interactions]
+    answer = next_reply(question, actions, {}, task.script.fallback.model_dump(), False)
+    assert (answer is not None and answer["actionId"] == "comment_text") is gets_comment
