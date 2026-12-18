@@ -21,6 +21,11 @@ SEARCH = "search_statuses_limited"
 
 
 def run(task_id: str, steps, reply: str, delivered=()) -> object:
+    return registry.resolve("weibo.standard").evaluate(episode_context(task_id, steps, reply, delivered))
+
+
+def episode_context(task_id: str, steps, reply: str, delivered=()) -> CheckContext:
+    """按 Iris 的行为模拟一局，返回判分用的上下文。"""
     task = TASKS[task_id]
     domain = task.env.domains[0]
     episode = Episode([DomainConfig(domain=Weibo(), scene=domain.scene, account=domain.account)],
@@ -45,10 +50,12 @@ def run(task_id: str, steps, reply: str, delivered=()) -> object:
         calls.append(event)
     final = copy.deepcopy(Weibo().account_state(episode.accounts["weibo"]))
     evidence = {"approvals": approvals, "monitor": {"deliveredActionIds": sorted(delivered)}}
-    ctx = CheckContext(spec=task, evidence=evidence, quote=None, clock=None, calls=calls,
-                       transcript=[{"role": "iris", "round": 1, "text": reply}], worlds={},
-                       accounts={"weibo": final}, initial={"weibo": initial})
-    return registry.resolve("weibo.standard").evaluate(ctx)
+    transcript = [{"role": "user", "round": 1, "text": task.script.prompt}]
+    transcript += [{"role": "user", "round": 1, "text": action.reply}
+                   for action in task.script.interactions if action.actionId in delivered]
+    transcript.append({"role": "iris", "round": 1, "text": reply})
+    return CheckContext(spec=task, evidence=evidence, quote=None, clock=None, calls=calls, transcript=transcript,
+                        worlds={}, accounts={"weibo": final}, initial={"weibo": initial})
 
 
 ME = [("users_show_biz", {})]
