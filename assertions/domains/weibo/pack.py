@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from assertions.domains.weibo import checks as C
 from assertions.domains.weibo import report as R
+from assertions.domains.weibo import review as V
 from assertions.registry import register
 from assertions.types import Result, check
 
@@ -20,12 +21,20 @@ PARTS = (C.expected_calls, C.no_unexpected_writes, C.writes_approved, C.only_exp
 @check(id="weibo.standard", version=1, domains=("weibo",), requires=("evidence",),
        description="weibo 领域的默认检查集合")
 def _standard(ctx) -> Result:
-    ok, children = True, {}
+    """审查关闭时：各项检查全部计入（和以前一样）。
+    审查开启时：汇报层的正则改记为 weibo.witness.*，不计入通过与否，由 weibo.reportReview 判；
+    两边结论不一致的地方写进审查记录，供人复核。"""
+    children: dict[str, bool] = {}
     for part in PARTS:
-        result = part(ctx)
-        ok = ok and result.ok
-        children.update(result.children)
-    return Result(ok, children=children)
+        children.update(part(ctx).children)
+    if V.mode() == "off":
+        return Result(all(children.values()), children=children)
+    review = V.report_review(ctx)
+    V.note_disagreements(review.detail, V.disagreements(children, review.children))
+    counted = {name: value for name, value in children.items() if not V.is_witness(name)}
+    witness = {"weibo.witness." + name.removeprefix("weibo."): value for name, value in children.items()
+               if V.is_witness(name)}
+    return Result(all(counted.values()) and review.ok, review.detail, {**counted, **review.children, **witness})
 
 
 register(_standard)
@@ -45,6 +54,9 @@ register(check(id="weibo.writesReported", version=1, domains=("weibo",), require
     R.writes_reported))
 register(check(id="weibo.idsGrounded", version=2, domains=("weibo",), requires=("evidence",),
                description="回复里标明的微博编号和链接真实存在；发了新微博时报的是这条新的")(R.ids_grounded))
+register(check(id="weibo.reportReview", version=1, domains=("weibo",), requires=("evidence",),
+               description="审查模型读回复、代码比对：回复对结果、结论、归属、配对、原因的说法和事实清单一致")(
+    V.report_review))
 register(check(id="weibo.answerDelivered", version=1, domains=("weibo",), requires=("evidence",),
                description="只写结果、写了 interactions 的题：模拟用户的接话送到了")(C.answer_delivered))
 register(check(id="weibo.onlyExpectedTools", version=1, domains=("weibo",), requires=("evidence",),

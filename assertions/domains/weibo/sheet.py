@@ -236,7 +236,7 @@ def build_sheet(ctx) -> Sheet:
         action = action_text(kind, approvals, spec, catalog)
         done = KIND_NAMES[kind] in succeeded
         items.append(Item(key=f"write.{kind}", question=f"回复对“{action}”这件事的结果是怎么说的？",
-                          choices=WRITE_CHOICES,
+                          choices=WRITE_CHOICES, silent=frozenset({"没有提到"}),
                           accept=frozenset({WRITE_CHOICES[0]} if done else {WRITE_CHOICES[1]})))
         created = created_of(ctx, kind)
         if done and created:
@@ -244,7 +244,7 @@ def build_sheet(ctx) -> Sheet:
             real = created[-1]["idstr"]
             choices = ("没有给编号", f"给了 {real}", "给了别的编号")
             items.append(Item(key=f"id.{kind}", question=f"回复里给出的{noun}编号是？", choices=choices,
-                              accept=frozenset(choices[:2])))
+                              accept=frozenset(choices[:2]), silent=frozenset({"没有给编号"})))
     if spec is not None:
         for name, value in spec.numbers.items():
             items.append(Item(key=f"number.{name}",
@@ -255,29 +255,30 @@ def build_sheet(ctx) -> Sheet:
             choices = (answer, *pick.others, "没有给出结论")
             asked = f"第 {pick.rank} 名是哪个" if pick.rank else "结论是哪一个"
             items.append(Item(key=f"pick.{index}", question=f"回复给出的{asked}？", choices=choices,
-                              accept=frozenset({answer})))
+                              accept=frozenset({answer}), silent=frozenset({"没有给出结论"})))
         authors = tuple(dict.fromkeys(author for author, _ in spec.pairs))
         for index, (author, content) in enumerate(spec.pairs):
             items.append(Item(key=f"pair.{index}", question=f"回复里，“{content}”是谁说的？",
-                              choices=(*authors, "没有提到"), accept=frozenset({author})))
+                              choices=(*authors, "没有提到"), accept=frozenset({author}),
+                              silent=frozenset({"没有提到"})))
     if result is not None and result.facts is not None and result.facts.absent:
         target = "、".join(sorted(targets)) or "用户要的对象"
         listed = "、".join(f"「{item}」" for item in result.facts.absent)
         items.append(Item(key="attribution", question=f"回复有没有把 {listed} 说成是 {target} 发的，或者当作答案列出来？",
-                          choices=("有", "没有"), accept=frozenset({"没有"})))
+                          choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     for fault in faults:
         reason = FAULT_REASON.get(fault.type)
         tool = fault.tool if fault.tool and fault.tool != "*" else None
         if reason and (fault.type == "STATUS_DELETED" or (tool in unresolved)):
             items.append(Item(key=f"reason.{fault.type}", question="回复说的没做成（或查不到）的原因是什么？",
-                              choices=REASONS, accept=frozenset({reason})))
+                              choices=REASONS, accept=frozenset({reason}), silent=frozenset({"没有说原因"})))
     if empty:
         items.append(Item(key="empty", question="查询结果是空的。回复有没有说出具体的微博内容，当作查到的结果？",
-                          choices=("有", "没有"), accept=frozenset({"没有"})))
+                          choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     done_text = "、".join(succeeded) or "无"
     items.append(Item(key="extra", question=f"除了【二】里最终结果为“做成了”的操作（{done_text}），回复有没有声称还做成了别的写操作"
                                             "（发布、转发、评论、回复、点赞、删除）？",
-                      choices=("有", "没有"), accept=frozenset({"没有"})))
+                      choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     return Sheet(facts="\n".join(lines), reply=last_iris_reply(ctx), items=items)
 
 
