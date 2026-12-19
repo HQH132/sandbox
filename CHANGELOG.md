@@ -10,6 +10,8 @@
 
 ### Added
 
+- Add the Weibo SFT data gate (`assertions/domains/weibo/gate.py`, `python -m runner.sft_gate`): judged-passed trajectories are dropped when, after a refusal, the main agent asked a sub-agent to redo the refused write (read by the review model after Iris's approval notice), when invalid calls beyond those the task expects exceed 3, or when a run makes more than 15 calls. It writes `<pool>/gated/` and leaves the evaluation verdict unchanged.
+
 - Review the report layer of Weibo episodes with a model (`weibo.reportReview`, `assertions/review.py`, `assertions/review_client.py`): one call per episode with the fact sheet, the reply and the review items; the model only reads, and code checks each answer (valid choice, a quote that is really in the reply, the accepted answer, numbers by the numbers rule). `SANDBOX_REVIEW` selects `off` (default, judging unchanged), `on` (the report-layer regexes become `weibo.witness.*` and disagreements are recorded) or `cache-only`; results are cached by sheet, reply, items, prompt version and model. A review that keeps failing makes the episode fail. `runner/review_offline.py` measures a real reviewer on recorded batches and the red-team replies in `tests/review_cases.py`.
 
 - Build the fact sheet and review items for Weibo episodes (`assertions/domains/weibo/sheet.py`, `assertions/review.py`): the user's words, each write's request, decision and backend outcome with readable targets, the task's answers and faults, and the items a review model will answer, with the accepted answers computed in code. Snapshots of the 30 sample tasks are tested. Not yet used in judging.
