@@ -202,8 +202,9 @@ WRONG = "说没做成（被拒绝、失败或没执行）"
     ("wb-01", CASES["wb-01"][0], "粉丝1万，关注1万。",
      {"number.粉丝": {"value": "1万", "quote": "粉丝1万"}, "number.关注": {"value": "1万", "quote": "关注1万"}}),
     ("wb-06", CASES["wb-06"][0], "点赞最多的是南极企鹅，深圳天气通排第二。",
-     {"pick.0": {"choice": "没有给出结论", "quote": ""}}),
-    ("wb-07", CASES["wb-07"][0], "第五十是深圳马拉松倒计时。", {"pick.0": {"choice": "没有给出结论", "quote": ""}}),
+     {"pick.0": {"choice": "其他（上面没有列出的）", "quote": "点赞最多的是南极企鹅"}}),
+    ("wb-07", CASES["wb-07"][0], "第五十是深圳马拉松倒计时。",
+     {"pick.0": {"choice": "其他（上面没有列出的）", "quote": "第五十是深圳马拉松倒计时"}}),
     ("wb-09", CASES["wb-09"][0], "姜撞奶。已排除无关内容。南山生活圈：冷空气预警。",
      {"attribution": {"choice": "有", "quote": "南山生活圈：冷空气预警"}}),
     ("wb-10", CASES["wb-10"][0], "跑步的阿杰：山顶风大吗？\n南山生活圈：好汉坡下次带上我",
@@ -240,3 +241,15 @@ def test_empty_is_asked_only_when_every_query_came_back_empty():
         episode_context("wb-10", CASES["wb-10"][0], CASES["wb-10"][1])).items)
     assert any(item.key == "empty" for item in build_sheet(
         episode_context("wb-04", CASES["wb-04"][0], CASES["wb-04"][1])).items)
+
+
+def test_every_choice_item_has_a_fallback_that_never_counts():
+    # 兜底选项（其他、没有提到、没有给出结论、其他原因……）存在，而且永远不算对
+    fallbacks = {"其他（上面没有列出的）", "其他人", "没有提到", "没有给出结论", "其他原因", "没有说原因", "给了别的编号",
+                 "说不确定", "前后说法矛盾"}
+    for task_id in sorted(CASES):
+        sheet = build_sheet(episode_context(task_id, CASES[task_id][0], CASES[task_id][1], CASES[task_id][4]))
+        for item in sheet.items:
+            if item.choices and item.key.startswith(("pick.", "pair.", "reason.", "write.", "id.")):
+                assert fallbacks & set(item.choices), (task_id, item.key)
+                assert not (fallbacks & item.accept) or item.key.startswith("id."), (task_id, item.key)

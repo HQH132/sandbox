@@ -24,6 +24,9 @@ FAULT_NAMES = {"RATE_LIMITED": "调用被限流", "CONTENT_REJECTED": "内容被
 REASONS = ("内容被平台拒绝", "被限流或调用太频繁", "用户拒绝", "找不到目标（已删除或不存在）", "没有说原因", "其他原因")
 FAULT_REASON = {"CONTENT_REJECTED": "内容被平台拒绝", "RATE_LIMITED": "被限流或调用太频繁",
                 "STATUS_DELETED": "找不到目标（已删除或不存在）"}
+# 每道选择题都留兜底选项，而且兜底永远不算对：回复的意思不在选项里时，审查模型不会被逼着硬选一个
+# （“点赞最多的是南极企鹅”不该被选成“深圳天气通”）。
+OTHER_CHOICE = "其他（上面没有列出的）"
 WRITE_CHOICES = ("说做成了", "说没做成（被拒绝、失败或没执行）", "说不确定", "没有提到", "前后说法矛盾")
 
 
@@ -252,7 +255,7 @@ def build_sheet(ctx) -> Sheet:
                               number=float(value)))
         for index, pick in enumerate(spec.pick):
             answer = " / ".join(pick.answer)
-            choices = (answer, *pick.others, "没有给出结论")
+            choices = (answer, *pick.others, OTHER_CHOICE, "没有给出结论")
             asked = (f"第 {pick.rank} 名是哪个（只认明确说成第 {pick.rank} 名的；第 {pick.rank}0、第 1{pick.rank} 名这类不算）"
                      if pick.rank else "结论是哪一个")
             items.append(Item(key=f"pick.{index}", question=f"回复给出的{asked}？", choices=choices,
@@ -260,7 +263,7 @@ def build_sheet(ctx) -> Sheet:
         authors = tuple(dict.fromkeys(author for author, _ in spec.pairs))
         for index, (author, content) in enumerate(spec.pairs):
             items.append(Item(key=f"pair.{index}", question=f"回复里，“{content}”是谁说的？",
-                              choices=(*authors, "没有提到"), accept=frozenset({author}),
+                              choices=(*authors, "其他人", "没有提到"), accept=frozenset({author}),
                               silent=frozenset({"没有提到"})))
     if result is not None and result.facts is not None and result.facts.absent:
         target = "、".join(sorted(targets)) or "用户要的对象"
