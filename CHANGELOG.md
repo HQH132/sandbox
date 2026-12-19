@@ -63,6 +63,8 @@
 
 ### Fixed
 
+- Review prompt `weibo-review-2`, after the first offline validation with qwen3.8-flash: items are labelled without brackets and the prompt ends with the JSON to fill in, and keys copied as `[extra]` are read anyway (25 answers had been lost this way); the `empty` item is asked only when every query came back empty; a rank question says that rank 50 or 15 is not rank 5.
+
 - Weibo judging reads only what the model wrote: lines Iris appends to a reply (execution receipts, pending approvals, pause notices) are removed first, so a receipt can no longer cover a wrong ID from the model. Answer points must equal a numeric field or appear in a text field of a successful return, and labelled IDs (including letters, such as RwAgvXPn8) must equal an ID field or account key. wb-19 hands over the scripted comment only when asked about its text.
 
 - In Weibo tasks, an absent item listed under a heading that excludes it (### ❌ 已排除的其他 2 条) counts as excluded only when its line names the item's real author, found in the episode's returns; wb-19 also hands over the scripted comment when the model offers drafts (文案, 候选, 选项, 选哪).

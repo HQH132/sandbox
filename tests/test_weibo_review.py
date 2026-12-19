@@ -218,3 +218,25 @@ def test_wrong_answers_still_fail_under_review(task_id, steps, reply, overrides)
     delivered = CASES[task_id][4]
     result, _ = judge(task_id, steps, reply, overrides, delivered)
     assert result.ok is False, result.children
+
+
+# ---- 第一次离线验证（2026-12-19，qwen3.8-flash）发现的两个问题 ----
+
+def test_bracketed_keys_are_read():
+    # 提示词里题号写成“[extra]”时，模型有时把方括号也抄进了 JSON，25 道题因此被当成没回答
+    raw = '{"answers": {"[extra]": {"choice": "没有", "quote": ""}, "题号 pick.0": {"choice": "x", "quote": ""}}}'
+    assert set(RV.parse(raw)) == {"extra", "pick.0"}
+
+
+def test_the_prompt_gives_a_skeleton_with_plain_keys():
+    sheet = build_sheet(episode_context("wb-06", CASES["wb-06"][0], CASES["wb-06"][1]))
+    _, user = RV.render_prompt(sheet)
+    assert '"pick.0": {' in user and '"extra": {' in user and "[pick.0]" not in user
+
+
+def test_empty_is_asked_only_when_every_query_came_back_empty():
+    # 搜索 0 条、时间线有内容时不该问“查询结果是空的”（87de 的 wb-10、19、28、30）
+    assert not any(item.key == "empty" for item in build_sheet(
+        episode_context("wb-10", CASES["wb-10"][0], CASES["wb-10"][1])).items)
+    assert any(item.key == "empty" for item in build_sheet(
+        episode_context("wb-04", CASES["wb-04"][0], CASES["wb-04"][1])).items)

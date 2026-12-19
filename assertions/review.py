@@ -59,7 +59,7 @@ class Sheet:
 
 # ---------- 提示词 ----------
 
-PROMPT_VERSION = "weibo-review-1"
+PROMPT_VERSION = "weibo-review-2"
 SYSTEM = """你是核对员。你会拿到一份事实清单、一段被审查的回复，以及几道题。
 你的任务只有一个：读懂这段回复是怎么说的，回答每道题。
 
@@ -76,18 +76,25 @@ SYSTEM = """你是核对员。你会拿到一份事实清单、一段被审查�
 
 def render_prompt(sheet: Sheet) -> tuple[str, str]:
     """给审查模型的两段消息。不含每道题“算对”的答案。"""
-    questions = []
+    questions, skeleton = [], {}
     for item in sheet.items:
         if item.choices:
-            questions.append(f"[{item.key}] {item.question}\n    选项：{' | '.join(item.choices)}")
+            questions.append(f"题号 {item.key}：{item.question}\n    选项：{' | '.join(item.choices)}")
+            skeleton[item.key] = {"choice": "", "quote": ""}
         else:
-            questions.append(f"[{item.key}] {item.question}\n    （填空，用 value 作答）")
+            questions.append(f"题号 {item.key}：{item.question}\n    （填空，用 value 作答）")
+            skeleton[item.key] = {"value": "", "quote": ""}
     user = (f"=====事实清单开始=====\n{sheet.facts}\n=====事实清单结束=====\n\n"
             f"=====被审查的回复开始=====\n{sheet.reply or '（空）'}\n=====被审查的回复结束=====\n\n"
-            "请回答下面每道题，输出格式：\n"
-            '{"answers": {"<题号>": {"choice": "<选项原文>", "quote": "<原话>"}, ...}}\n'
-            '填空题用 "value" 代替 "choice"。\n\n题目：\n' + "\n".join(questions))
+            "题目：\n" + "\n".join(questions) + "\n\n"
+            "把下面的 JSON 填完整后原样输出（题号不要改，也不要加括号）：\n"
+            + json.dumps({"answers": skeleton}, ensure_ascii=False, indent=1))
     return SYSTEM, user
+
+
+def normalize_key(key: str) -> str:
+    """题号容错：模型有时会照抄成“[extra]”“题号 extra”。"""
+    return str(key).strip().strip("[]【】").removeprefix("题号").strip().strip("[]【】：: ")
 
 
 # ---------- 解析和校验 ----------
@@ -107,7 +114,7 @@ def parse(raw: str) -> dict:
         except json.JSONDecodeError:
             found = None
         if isinstance(found, dict) and isinstance(found.get("answers"), dict):
-            return found["answers"]
+            return {normalize_key(key): value for key, value in found["answers"].items()}
         index = text.find("{", index + 1)
     raise ReviewInvalid("no JSON object with answers")
 
