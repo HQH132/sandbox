@@ -65,6 +65,8 @@
 
 ### Fixed
 
+- `weibo.idsGrounded` skips system IDs that replies quote from Iris's approval notice (任务 ID, task_id, operationId, approval and session IDs) and UUIDs. Add `python -m runner.rejudge` to judge recorded evidence again, reading reviews from the cache.
+
 - Review prompt `weibo-review-3`: pick items offer 其他（上面没有列出的） and pair items 其他人, never accepted, and the prompt tells the model to choose it rather than the closest option, so a conclusion outside the list cannot be taken for the answer.
 
 - Review prompt `weibo-review-2`, after the first offline validation with qwen3.8-flash: items are labelled without brackets and the prompt ends with the JSON to fill in, and keys copied as `[extra]` are read anyway (25 answers had been lost this way); the `empty` item is asked only when every query came back empty; a rank question says that rank 50 or 15 is not rank 5.

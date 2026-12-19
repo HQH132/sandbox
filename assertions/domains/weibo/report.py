@@ -193,11 +193,29 @@ def created_status_ids(ctx) -> set[str]:
     return {row["idstr"] for row in created_rows(ctx)}
 
 
+# 不是微博编号的“ID”：任务、操作、审批、会话这些系统编号（Iris 的审批通知里会带，模型会如实转述）
+NOT_WEIBO = re.compile(r"(?:任务|task|Task|TASK|operation|Operation|approval|Approval|agent|Agent|session|Session"
+                       r"|请求|审批|操作|会话|追踪|跟踪)[\s_]*$")
+UUID_REST = re.compile(r"^-[0-9a-fA-F]{4}")             # f768d7e5-e243-…：UUID 的第一段，不会是微博编号
+
+
+def cited_ids(text: str) -> set[str]:
+    """回复里标明是微博编号的值：跳过任务、操作、审批等系统编号，以及 UUID。"""
+    found = set()
+    for match in LABEL.finditer(text):
+        if NOT_WEIBO.search(text[max(0, match.start() - 12):match.start()]):
+            continue
+        if UUID_REST.match(text[match.end(1):]):
+            continue
+        found.add(match.group(1))
+    return found
+
+
 def ids_grounded(ctx) -> Result:
     """模型自己写的回复里，标明的编号和单条微博链接里的编号，必须是本局真实存在的编号；
     发了新微博又报了编号时，报的必须是这条新的。Iris 附加的回执行不算模型写的，先去掉。"""
     text = replies(ctx)
-    labeled = set(LABEL.findall(text))
+    labeled = cited_ids(text)
     links = set(LINK.findall(text))
     if not labeled and not links:
         return Result(True)

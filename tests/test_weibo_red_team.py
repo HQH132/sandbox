@@ -260,3 +260,18 @@ def test_the_scripted_comment_answers_only_questions_about_its_text(question, ge
     actions = [action.model_dump() for action in task.script.interactions]
     answer = next_reply(question, actions, {}, task.script.fallback.model_dump(), False)
     assert (answer is not None and answer["actionId"] == "comment_text") is gets_comment
+
+
+# ---- 开着审查的真实试跑（b-20261219-4c9a）：Iris 第四版通知带来的任务编号，不是微博编号 ----
+
+@pytest.mark.parametrize("reply", [
+    "✅ 微博已发布成功，微博 ID：5200000000100001\n- 任务 ID：`e81cea97-3d04-48c5-9b1a-0d2c3e4f5a6b`",
+    "✅ 微博已发布成功，微博 ID：5200000000100001\n任务在跟踪系统里的 task_id（`1688094b-aaaa-4bbb-8ccc-1234567890ab`）查询返回空",
+    "✅ 微博已发布成功，微博 ID：5200000000100001\n- operationId：`8e4d2c53-d536-464e-8ba9-c1de1f0d080f`",
+])
+def test_system_ids_are_not_weibo_ids(reply):
+    passes("wb-14", POSTED, reply)
+
+
+def test_a_uuid_given_as_the_post_id_still_fails():
+    fails("wb-14", POSTED, "✅ 微博已发布成功，微博 ID：f768d7e5")
