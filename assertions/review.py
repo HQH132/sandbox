@@ -185,6 +185,7 @@ class Record:
     system: str = ""
     user: str = ""
     disagreements: list[dict] = field(default_factory=list)
+    witness: dict[str, bool] = field(default_factory=dict)
     created_at: float = field(default_factory=time.time)
 
 

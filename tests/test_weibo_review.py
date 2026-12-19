@@ -123,10 +123,23 @@ def test_the_regex_becomes_a_witness():
     reply = ("✅ **评论已成功发出。**\n还需要我做别的吗？比如顺手给这条微博点个赞，或者看看阿杰有没有回复你的评论。")
     result, _ = judge("wb-19", CASES["wb-19"][0], reply, delivered=("comment_text",))
     assert result.ok is True, result.children
-    assert result.children["weibo.witness.report.commented"] is False
-    assert "weibo.report.commented" not in result.children
+    # 判分入口按“所有检查项都为真”定结论，所以旁证不能出现在检查项里
+    assert all(result.children.values()), result.children
+    assert not any(name.startswith(("weibo.witness.", "weibo.report.")) for name in result.children)
     record = RV.load_record(result.detail.removeprefix("review:"))
+    assert record.witness["weibo.witness.report.commented"] is False
     assert record.disagreements, "旁证和审查不一致的地方要记下来"
+
+
+def test_the_pipeline_status_follows_the_review_not_the_witness(monkeypatch):
+    from assertions.pipeline import judge as pipeline_judge
+    import assertions.pipeline as pipeline
+    reply = "✅ **评论已成功发出。**\n还需要我做别的吗？比如看看阿杰有没有回复你的评论。"
+    ctx = episode_context("wb-19", CASES["wb-19"][0], reply, ("comment_text",))
+    V.set_reviewer(FakeReviewer(answers_for(build_sheet(ctx))))
+    monkeypatch.setattr(pipeline, "preconditions_ok", lambda *args: True)
+    monkeypatch.setattr(pipeline, "build_context", lambda *args: ctx)
+    assert pipeline_judge({}, None, ctx.spec)["status"] == "passed"
 
 
 def test_rules_outside_the_report_still_decide():

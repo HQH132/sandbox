@@ -97,10 +97,11 @@ def disagreements(children: dict[str, bool], review_children: dict[str, bool]) -
     return found
 
 
-def note_disagreements(detail: str, found: list[dict]) -> None:
-    if not found or not detail.startswith("review:"):
+def note_witness(detail: str, witness: dict[str, bool], found: list[dict]) -> None:
+    """把旁证的结论和分歧写进这一局的审查记录（不进判分结果）。"""
+    if not detail.startswith("review:"):
         return
     record = RV.load_record(detail.removeprefix("review:"))
-    if record is not None and record.disagreements != found:
-        record.disagreements = found
+    if record is not None and (record.witness != witness or record.disagreements != found):
+        record.witness, record.disagreements = witness, found
         RV.save_record(record)

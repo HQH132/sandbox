@@ -65,6 +65,8 @@
 
 ### Fixed
 
+- With the review on, the report-layer regex witnesses are kept only in the review record, not in the verdict checks: `assertions/pipeline.py` passes an episode only when every check is true, so a false witness failed episodes the review had passed.
+
 - `weibo.idsGrounded` skips system IDs that replies quote from Iris's approval notice (任务 ID, task_id, operationId, approval and session IDs) and UUIDs. Add `python -m runner.rejudge` to judge recorded evidence again, reading reviews from the cache.
 
 - Review prompt `weibo-review-3`: pick items offer 其他（上面没有列出的） and pair items 其他人, never accepted, and the prompt tells the model to choose it rather than the closest option, so a conclusion outside the list cannot be taken for the answer.

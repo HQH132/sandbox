@@ -22,19 +22,21 @@ PARTS = (C.expected_calls, C.no_unexpected_writes, C.writes_approved, C.only_exp
        description="weibo 领域的默认检查集合")
 def _standard(ctx) -> Result:
     """审查关闭时：各项检查全部计入（和以前一样）。
-    审查开启时：汇报层的正则改记为 weibo.witness.*，不计入通过与否，由 weibo.reportReview 判；
-    两边结论不一致的地方写进审查记录，供人复核。"""
+    审查开启时：汇报层的正则改记为旁证（weibo.witness.*），只写进审查记录，不进判分结果，由 weibo.reportReview 判；
+    两边结论不一致的地方也写进审查记录，供人复核。"""
     children: dict[str, bool] = {}
     for part in PARTS:
         children.update(part(ctx).children)
     if V.mode() == "off":
         return Result(all(children.values()), children=children)
     review = V.report_review(ctx)
-    V.note_disagreements(review.detail, V.disagreements(children, review.children))
     counted = {name: value for name, value in children.items() if not V.is_witness(name)}
     witness = {"weibo.witness." + name.removeprefix("weibo."): value for name, value in children.items()
                if V.is_witness(name)}
-    return Result(all(counted.values()) and review.ok, review.detail, {**counted, **review.children, **witness})
+    # 旁证只记在审查记录里，不写进判分结果：判分入口（assertions/pipeline.py）按“所有检查项都为真”定通过与否，
+    # 旁证写进去就会影响结论（2026-12-19 的 b-20261219-4f15：wb-05、wb-10 审查判对，却因旁证为假被判失败）。
+    V.note_witness(review.detail, witness, V.disagreements(children, review.children))
+    return Result(all(counted.values()) and review.ok, review.detail, {**counted, **review.children})
 
 
 register(_standard)
