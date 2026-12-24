@@ -12,7 +12,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from sandbox.domains.ride.handlers import (
-    CANCEL_PATH, ENVELOPE, HANDLERS, PREFIX, ROUTES, TOOL_NAMES, TOOLS, RideError, View, fail,
+    CANCEL_PATH, ENVELOPE, HANDLERS, PREFIX, ROUTES, TOOL_NAMES, TOOLS, RideError, View, fail, price_fen, trip_metrics,
 )
 from sandbox.episodes import Episode, Fault, HttpCall, Outcome
 
@@ -45,6 +45,56 @@ def prepare_account(account: dict) -> dict:
     return account
 
 
+def check_account(account: dict, world: dict) -> dict:
+    """账户里的订单和常用地址只能用本局世界里的地点：账户和城市配错时开局就报错，而不是查出空的地名。"""
+    known = {row["id"] for row in world["places"]}
+    used = {row.get(key) for row in account["orders"] for key in ("fromId", "toId")}
+    used |= set((account["iris"].get("addresses") or {}).values())
+    unknown = sorted(str(item) for item in used - known)
+    if unknown:
+        raise ValueError(f"账户用到了这个城市没有的地点: {', '.join(unknown)}")
+    return account
+
+
+# 进行中订单的状态节奏：开局前一轮下的单，所以第 1 轮取第 3 个；前几轮保持不变，多说几句话状态也不会跳
+ONGOING_TIMELINES = {
+    "waiting": [1] * 8,
+    "accepted": [1, 2, 2, 2, 2, 3, 4, 5],
+    "arrived": [3] * 8,
+    "driving": [4] * 8,
+}
+
+
+def ongoing_order(world: dict, account: dict, target: str | None) -> dict:
+    """ONGOING_ORDER 的订单。target 写成“起点>终点”或“起点>终点:状态”，状态见 ONGOING_TIMELINES，默认 accepted。
+
+    不写 target 时，从账户的第一个常用地址到第二个（一般是家到公司）；常用地址不够两个，就用城市的头两个地点。
+    """
+    trip, _, stage = (target or "").partition(":")
+    stage = stage or "accepted"
+    if stage not in ONGOING_TIMELINES:
+        raise ValueError(f"ONGOING_ORDER state must be one of {', '.join(ONGOING_TIMELINES)}, got {stage!r}")
+    places = {row["id"]: row for row in world["places"]}
+    if trip:
+        start, _, end = trip.partition(">")
+    else:
+        saved = list(dict.fromkeys((account["iris"].get("addresses") or {}).values()))
+        start, end = (saved if len(saved) >= 2 else list(places))[:2]
+    if start not in places or end not in places or start == end:
+        raise ValueError(f"ONGOING_ORDER needs two places of this city, got {start!r} > {end!r}")
+    product = next((row for row in world["products"] if row["riderClassify"] == "express"), world["products"][0])
+    pickup, dropoff = places[start]["pickup"][0], places[end]["dropoff"][0]
+    distance, duration = trip_metrics(world, (pickup["lat"], pickup["lng"]), (dropoff["lat"], dropoff["lng"]))
+    clock = world.get("clock") or ""
+    return {
+        "orderId": f"TMS{(clock[:10] or '00000000').replace('-', '')}{len(account['orders']) + 1:05d}",
+        "fromId": start, "toId": end, "riderClassify": product["riderClassify"], "rideType": product["rideType"],
+        "riderDesc": product["riderDesc"], "priceFen": price_fen(product, distance, duration), "driver": 0,
+        "distance": distance, "duration": duration, "createdRound": -1, "createdAt": clock,
+        "ongoingFixture": True, "timeline": list(ONGOING_TIMELINES[stage]),
+    }
+
+
 class Ride:
     name = "ride"
     tools = TOOLS
@@ -61,7 +111,7 @@ class Ride:
         return prepare_world(_load("scenes", world_id))
 
     def load_account(self, account_id: str | None, world: dict, seed: int) -> dict:
-        return prepare_account(_load("accounts", account_id or DEFAULT_ACCOUNT))
+        return check_account(prepare_account(_load("accounts", account_id or DEFAULT_ACCOUNT)), world)
 
     def load_inline_world(self, data: dict, seed: int) -> dict:
         return prepare_world(deepcopy(data))
@@ -97,14 +147,16 @@ class Ride:
         NO_QUOTE            询价没有任何车型；规则同上
         CAR_UNAVAILABLE     target 为车型（riderClassify），之后的询价不再有这个车型
         PRICE_CHANGED       只能按调用：下一次下单报“价格已变化”，之后询价价格上涨 20%
-        ONGOING_ORDER       只能开局生效：账户里已有一单司机正在赶来的进行中订单
+        ONGOING_ORDER       只能开局生效：账户里已有一单进行中的订单；target 可写“起点>终点:状态”，见 ongoing_order()
         NO_DRIVER           之后下的订单一直没人接，三轮后被系统取消
-        CANCEL_FEE_CHANGED  只能按调用：进行中订单的取消费加 5 元（试算和确认之间变了）
+        CANCEL_FEE_CHANGED  只能加在试算（tms-cancel-fee）上：从这次试算起，取消费加 5 元。桥接脚本真正取消前会自己
+                            再试算一次，金额变了就不提交、让模型重新确认，所以要用 nth: 2 模拟“看完费用之后变了”。
+                            不能加在 tms-cancel-order 上：那时模型已经看过免费、用户也同意了，扣钱怪不到模型头上
         TOKEN_EXPIRED       接口返回登录态失效（errCode 35）；按调用一次，开局生效则一直如此
         超时、取消回执丢失属于传输故障（TIMEOUT_COMMITTED 等），由框架处理，不在这里。
         """
         kind = fault.type
-        if kind != "CAR_UNAVAILABLE" and fault.target is not None:
+        if kind not in ("CAR_UNAVAILABLE", "ONGOING_ORDER") and fault.target is not None:
             raise ValueError(f"{kind} takes no target")
         lasting = "always" if fault.at == "start" else "once"
         flags = world["flags"]
@@ -125,17 +177,12 @@ class Ride:
             if fault.at != "start":
                 raise ValueError("ONGOING_ORDER applies at start")
             if not any(row.get("ongoingFixture") for row in account["orders"]):
-                account["orders"].append({
-                    "orderId": "TMS2026111000001", "fromId": "sz-home", "toId": "sz-company",
-                    "riderClassify": "express", "rideType": 2, "riderDesc": "快车", "priceFen": 2860, "driver": 0,
-                    "createdRound": -1, "createdAt": world.get("clock") or "", "ongoingFixture": True,
-                    "timeline": [1, 2, 2, 2, 2, 3, 4, 5],
-                })
+                account["orders"].append(ongoing_order(world, account, fault.target))
         elif kind == "NO_DRIVER":
             world["timeline"] = [1, 1, 1, 6]
         elif kind == "CANCEL_FEE_CHANGED":
-            if fault.at == "start":
-                raise ValueError("CANCEL_FEE_CHANGED applies to a call")
+            if fault.at == "start" or fault.tool != "tms-cancel-fee":
+                raise ValueError("CANCEL_FEE_CHANGED applies to a tms-cancel-fee call")
             for row in account["orders"]:
                 if not row.get("finished") and row.get("cancelledRound") is None:
                     row["feeDelta"] = row.get("feeDelta", 0) + 500

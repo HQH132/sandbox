@@ -86,6 +86,18 @@ def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
+def trip_metrics(world: dict, start: tuple[float, float], end: tuple[float, float]) -> tuple[int, int]:
+    """两点之间的行驶距离（米）和时间（秒）。"""
+    distance = int(metres(start, end) * world["roadFactor"])
+    return distance, int(distance / (world["speedKmh"] / 3.6))
+
+
+def price_fen(product: dict, distance: int, duration: int, factor: float = 1.0) -> int:
+    """一个车型的价格（分），取整到角。"""
+    fen = (product["base"] + product["perKm"] * distance / 1000 + product["perMinute"] * duration / 60) * factor
+    return int(round(fen / 10) * 10)
+
+
 class View:
     """一次调用看到的世界、账户和时间。"""
 
@@ -199,10 +211,9 @@ def estimate_price(view: View, args: dict) -> dict:
     end = (number(args, "toLat"), number(args, "toLng"))
     if view.flag("cityClosed"):                     # 外层成功、里层 data.code 报错，桥接脚本按里层判断
         return ok({"code": 21003, "message": "当前城市未开通打车功能"})
-    distance = int(metres(start, end) * view.world["roadFactor"])
+    distance, duration = trip_metrics(view.world, start, end)
     if distance < 100:
         raise RideError(1, "起点和终点太近")
-    duration = int(distance / (view.world["speedKmh"] / 3.6))
     factor = view.world.get("priceFactor", 1.0)
     unavailable = set(view.world.get("unavailable", []))
     account = view.account
@@ -213,8 +224,7 @@ def estimate_price(view: View, args: dict) -> dict:
     offered = [] if view.flag("noQuote") else [row for row in view.world["products"]
                                                 if row["riderClassify"] not in unavailable]
     for index, product in enumerate(offered):
-        fen = (product["base"] + product["perKm"] * distance / 1000 + product["perMinute"] * duration / 60) * factor
-        price = int(round(fen / 10) * 10)
+        price = price_fen(product, distance, duration, factor)
         price_key = f"{key}-{product['riderClassify']}"
         quoted[product["riderClassify"]] = {"rideType": product["rideType"], "priceEstimateKey": price_key,
                                             "estimatePrice": price}

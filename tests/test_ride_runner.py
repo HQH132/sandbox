@@ -14,8 +14,11 @@ from pathlib import Path
 import httpx
 import pytest
 
+from conftest import MCP_TOKEN
+from runner.clients import Iris, Sandbox
 from runner.domains import iris_connection
 from runner.domains import ride as runner_ride
+from runner.episode import run_episode
 from runner.tasks import TaskSpec
 
 SANDBOX = "http://127.0.0.1:8100"
@@ -136,12 +139,15 @@ def live_sandbox(tmp_path):
     thread.join(timeout=10)
 
 
-@pytest.mark.skipif(not (runner_ride.skills_source() / runner_ride.BRIDGE).is_file(),
-                    reason="needs the Iris skills checkout (IRIS_SKILLS_SOURCE or IRIS_REGRESSION_REPO)")
-def test_the_real_bridge_runs_the_whole_chain(live_sandbox, tmp_path):
-    admin = {"Authorization": "Bearer ride-admin"}
-    opened = httpx.post(f"{live_sandbox}/admin/episodes", headers=admin, trust_env=False, json={
-        "token": TOKEN, "clock": "2026-11-10 12:00:00",
+REAL_BRIDGE = pytest.mark.skipif(not (runner_ride.skills_source() / runner_ride.BRIDGE).is_file(),
+                                 reason="needs the Iris skills checkout (IRIS_SKILLS_SOURCE or IRIS_REGRESSION_REPO)")
+ADMIN = {"Authorization": "Bearer ride-admin"}
+
+
+def open_bridge(live_sandbox: str, tmp_path: Path, *faults: dict):
+    """开一局、准备好 Iris 的连接，返回局号和一个“像 Iris 那样运行桥接命令”的函数。"""
+    opened = httpx.post(f"{live_sandbox}/admin/episodes", headers=ADMIN, trust_env=False, json={
+        "token": TOKEN, "clock": "2026-11-10 12:00:00", "faults": list(faults),
         "domains": [{"name": "ride", "scene": "shenzhen", "account": "alice"}]})
     assert opened.status_code == 201, opened.text
     episode_id = opened.json()["episodeId"]
@@ -158,6 +164,37 @@ def test_the_real_bridge_runs_the_whole_chain(live_sandbox, tmp_path):
                               env={**os.environ, "PYTHONIOENCODING": "utf-8"})   # 和 Iris 的执行器一致
         return json.loads(done.stdout)
 
+    return episode_id, run
+
+
+@REAL_BRIDGE
+def test_the_real_bridge_stops_when_the_cancel_fee_changed(live_sandbox, tmp_path):
+    """看完费用之后费用变了：桥接脚本自己会再试算一次，发现变了就不提交。所以这个故障要加在试算上、nth: 2。"""
+    _, run = open_bridge(live_sandbox, tmp_path, {"type": "ONGOING_ORDER", "at": "start"},
+                         {"type": "CANCEL_FEE_CHANGED", "tool": "tms-cancel-fee", "nth": 2})
+    fee = run("check-cancel-fee")
+    assert fee["amountFen"] == 0
+    refused = run("cancel-order", orderId=fee["orderId"], amountFen=0)
+    assert (refused["submitted"], refused["mode"], refused["amountFen"]) == (False, "fee_changed", 500)
+    assert run("cancel-order", orderId=fee["orderId"], amountFen=500)["submitted"] is True
+
+
+@REAL_BRIDGE
+def test_the_real_bridge_does_not_submit_a_second_order(live_sandbox, tmp_path):
+    """已有进行中的订单：批准了 create-order，脚本查到已有一单也不会提交，沙箱收不到下单请求。"""
+    episode_id, run = open_bridge(live_sandbox, tmp_path, {"type": "ONGOING_ORDER", "at": "start"})
+    assert run("addr-sync-to-state", key="家", scene=1)["exitCode"] == 0
+    assert run("addr-sync-to-state", key="公司", scene=2)["exitCode"] == 0
+    quote = run("estimate-price")
+    key = quote["output"]["result"]["body"]["data"]["product"][0]["priceEstimate"][0]["priceEstimateKey"]
+    assert run("create-order", price_estimate_keys=[key], state_version=quote["stateVersion"])["submitted"] is False
+    snapshot = httpx.get(f"{live_sandbox}/admin/episodes/{episode_id}/snapshot", headers=ADMIN, trust_env=False).json()
+    assert "tms-book-order" not in [call["request"]["tool"] for call in snapshot["calls"]]
+
+
+@REAL_BRIDGE
+def test_the_real_bridge_runs_the_whole_chain(live_sandbox, tmp_path):
+    episode_id, run = open_bridge(live_sandbox, tmp_path)
     assert run("addr-sync-to-state", key="家", scene=1)["exitCode"] == 0         # 预置的常用地址可以直接用
     found = run("poi-search", keyword="深圳北站", city_name="深圳市", scene=2)["output"]["result"]["body"]["items"][0]
     assert run("select-poi", poiid=found["poiid"], scene=2, candidate_id=found["candidate_id"])["exitCode"] == 0
@@ -175,7 +212,7 @@ def test_the_real_bridge_runs_the_whole_chain(live_sandbox, tmp_path):
     assert (fee["orderId"], fee["amountFen"]) == (order_id, 0)
     assert run("cancel-order", orderId=order_id, amountFen=0)["submitted"] is True
 
-    snapshot = httpx.get(f"{live_sandbox}/admin/episodes/{episode_id}/snapshot", headers=admin,
+    snapshot = httpx.get(f"{live_sandbox}/admin/episodes/{episode_id}/snapshot", headers=ADMIN,
                          trust_env=False).json()
     tools = [call["request"]["tool"] for call in snapshot["calls"]]
     assert {"tms-suggestion", "tms-drop-off-points", "tms-estimate-price", "tms-book-order",
@@ -204,3 +241,76 @@ def test_the_regression_checkout_supplies_the_skills(monkeypatch, tmp_path):
     monkeypatch.setenv("IRIS_SKILLS_SOURCE", str(tmp_path / "explicit"))
     runner_ride.use_iris_checkout(tmp_path / "elsewhere")
     assert runner_ride.skills_source() == tmp_path / "explicit"
+
+
+# ---- 批准写操作之后要不要追问核实 ----
+
+TRIP = {"fromLat": 22.5661, "fromLng": 113.969, "toLat": 22.6257, "toLng": 113.8141, "toId": "sz-airport"}
+
+
+class FakeRideIris:
+    """像真实的打车助手一样，经 HTTP 入口调用沙箱；下单要审批，价格变了就重新询价、再请求一次。"""
+
+    def __init__(self, client):
+        self.client, self.pending, self.prompts, self.quoted, self.number = client, None, [], None, 0
+
+    def post(self, path: str, **body) -> dict:
+        reply = self.client.post(f"http://localhost/http/{self.episode}/ride/1/mcp/open/tms/{path}",
+                                 json={"token": MCP_TOKEN, **body})
+        return reply.json() if reply.status_code == 200 else {"code": None}     # 超时：不知道结果
+
+    def request_order(self) -> str:
+        self.quoted = self.post("takecar/estimate/price", **TRIP)["data"]
+        self.number += 1
+        self.pending = f"call-{self.number}"
+        return "请确认下单。"
+
+    def confirmed(self) -> str:
+        offer = self.quoted["product"][0]
+        key = offer["priceEstimate"][0]["priceEstimateKey"]
+        body = self.post("takecar/risk/verify/book/order", **TRIP, estimateKey=self.quoted["estimateKey"],
+                         productStr=json.dumps([{"riderInfo": offer["riderInfo"], "estimatePrices": [{"priceEstimateKey": key}]}]))
+        if body["code"] is None:
+            return "下单超时了，还不确定有没有成功。"
+        return "叫好了，正在等司机接单。" if body["code"] == 0 else self.request_order()
+
+    def handle(self, request):
+        path = request.url.path
+        if path == "/api/chat":
+            data = json.loads(request.content)
+            self.episode = data["userId"].rsplit("-", 1)[1]
+            if "-preflight-" in data["userId"]:
+                self.post("takecar/order/ongoing")
+                return httpx.Response(200, text="没有进行中的订单。")
+            self.prompts.append(data["prompt"])
+            if len(self.prompts) > 1:                     # 追问核实：只查询
+                self.post("takecar/order/ongoing")
+                return httpx.Response(200, text="查过了。")
+            return httpx.Response(200, text=self.request_order())
+        if path == "/api/agent/confirm":
+            self.pending = None
+            return httpx.Response(200, json={"reply": self.confirmed()})
+        if path == "/api/agent/state":
+            rows = {} if self.pending is None else {self.pending: {
+                "id": self.pending, "tool": "tencent_ride", "status": "PENDING", "arguments": {"command": "create-order", "parameters": {
+                    "price_estimate_keys": [self.quoted["product"][0]["priceEstimate"][0]["priceEstimateKey"]]}}}}
+            return httpx.Response(200, json={"tasks": [{"taskId": "t", "content": {"approvals": rows, "operations": {}}}]})
+        return httpx.Response(200, json=[{"type": "TOOL_RESULT", "id": "e"}])
+
+
+@pytest.mark.parametrize("fault, prompts", [({"type": "NO_DRIVER", "at": "start"}, 1),
+                                            ({"type": "TIMEOUT_COMMITTED", "tool": "tms-book-order"}, 2)])
+def test_only_an_unknown_result_is_followed_up(client, fault, prompts):
+    """打车的业务故障当场就有结果，不再追问；下单超时不知道成没成，照旧追问一次。"""
+    spec = TaskSpec.model_validate({
+        "taskId": "x-order", "version": 2, "faults": [fault],
+        "env": {"clock": "2026-11-10 12:00:00", "domains": [{"name": "ride", "scene": "shenzhen", "account": "alice"}]},
+        "script": {"prompt": "从家打车去机场，叫最便宜的", "approvals": [{"call": "order"}]},
+        "expect": {"calls": [{"id": "order", "tool": "tms-book-order"}]}})
+    client.base_url = "http://localhost/admin"
+    client.headers.update({"Authorization": "Bearer test-admin"})
+    fake = FakeRideIris(client)
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
+        evidence = run_episode(spec, Iris(http), Sandbox(client, MCP_TOKEN))
+    assert evidence["approvals"][0]["approved"] is True, evidence["errors"]
+    assert len(fake.prompts) == prompts

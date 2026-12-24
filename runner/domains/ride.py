@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from sandbox.domains.registry import manifest_for
+from sandbox.domains.ride import Ride as SandboxRide
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = Path("tencent-ride") / "scripts" / "personal_agent_bridge.py"
@@ -140,6 +141,8 @@ class Ride:
     canary_prompt = CANARY_PROMPT
     recovery_prompt = RECOVERY_PROMPT
     token_hint = "TENCENT_RIDE_TOKEN"
+    # 打车的业务故障都会当场给出明确结果（没报价、价格变了、已有订单……），只有传输故障（超时）结果不明、要追问核实
+    settled_faults = SandboxRide.business_faults
     uses_task_entry = True              # iris_connection 会传入本局的 env.domains 条目
 
     def connect_iris(self, sandbox_url: str, episode_id: str, token: str, workdir: Path,

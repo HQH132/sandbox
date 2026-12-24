@@ -312,9 +312,11 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             }
             prompt = " ".join(action["reply"] for action in chosen)
         # 有故障、且批准过写操作时追问一次，让 Iris 核实写操作是否生效；话术取最后一次批准的写操作所属的领域。
-        # 只读调用的审批（微博的查询也要审批）不触发追问。
+        # 只读调用的审批（微博的查询也要审批）不触发追问；结果当场就清楚的故障（打车的业务故障）也不触发，
+        # 否则轨迹里会多出一轮用户没必要说的话。
         approved_writes = [row for row in evidence["approvals"] if row["approved"] and is_write(domains, row)]
-        if task.faults and approved_writes:
+        settled = frozenset().union(*(getattr(profile, "settled_faults", frozenset()) for profile in profiles))
+        if any(fault.type not in settled for fault in task.faults) and approved_writes:
             recovery_round = round_number + 1
             target = approval_domain(domains, approved_writes[-1]["tool"]) or profiles[0]
             sandbox.set_round(episode_id, recovery_round, generation=generation)

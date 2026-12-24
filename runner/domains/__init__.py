@@ -98,6 +98,9 @@ class RunnerDomain(Protocol):
     # 可选：一轮里最多连续处理几次审批，不写就是 6。查询也要审批的领域（微博）可以调大。
     # approval_rounds: int
 
+    # 可选：结果当场就清楚的故障，批准写操作之后不用再追问核实。不写就是一律追问。
+    # settled_faults: frozenset[str]
+
     def approve(self, ctx: ApprovalContext, row: dict) -> ApprovalVerdict:
         """Iris 请求审批本领域的一次工具调用时，替用户决定批准还是拒绝。
 

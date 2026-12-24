@@ -323,3 +323,45 @@ def test_order_detail_names_both_ends_and_reports_the_estimate():
     assert detail["fromAddress"]["name"] == "桃源村" and detail["toAddress"]["name"] == "深圳北站"
     assert detail["estimatePrice"] == data["product"][0]["priceEstimate"][0]["estimatePrice"]
     assert detail["estimateDistance"] == data["distance"] and detail["estimateDuration"] == data["estimateTime"]
+
+
+# ---- 换到别的城市也能用的故障 ----
+
+WORLD = DOMAIN.load_world("shenzhen", 0)
+HOME, COMPANY, AIRPORT, NORTH = "sz-home", "sz-company", "sz-airport", "sz-north-station"
+
+
+def ongoing(target=None, **world):
+    base = {**WORLD, **world, "clock": CLOCK}
+    account = DOMAIN.load_account("alice", base, 0)
+    DOMAIN.fault(base, account, Fault(type="ONGOING_ORDER", at="start", target=target))
+    return account["orders"][-1]
+
+
+def test_an_ongoing_order_uses_the_places_of_its_own_city():
+    assert (ongoing()["fromId"], ongoing()["toId"]) == (HOME, COMPANY)
+    order = ongoing(f"{NORTH}>{AIRPORT}:arrived")
+    assert (order["fromId"], order["toId"], order["timeline"][2]) == (NORTH, AIRPORT, 3)
+    assert order["priceFen"] > ongoing()["priceFen"]                    # 价格按路程算，不再写死
+    places = [{**row, "id": row["id"].replace("sz-", "sh-")} for row in WORLD["places"]]
+    world = {**WORLD, "places": places, "clock": CLOCK}
+    account = {"orders": [], "iris": {}}                                 # 别的城市、没有常用地址：用这个城市自己的地点
+    DOMAIN.fault(world, account, Fault(type="ONGOING_ORDER", at="start"))
+    assert {account["orders"][0]["fromId"], account["orders"][0]["toId"]} <= {row["id"] for row in places}
+
+
+@pytest.mark.parametrize("target", ["sz-home>nowhere", "sz-home>sz-home", "sz-home", "sz-home>sz-airport:flying"])
+def test_a_wrong_ongoing_target_is_refused(target):
+    with pytest.raises(ValueError):
+        ongoing(target)
+
+
+def test_an_account_of_another_city_is_refused():
+    with pytest.raises(ValueError, match="没有的地点"):
+        DOMAIN.load_account("alice", {**WORLD, "places": WORLD["places"][2:]}, 0)
+
+
+def test_the_cancel_fee_cannot_change_after_the_user_agreed():
+    account = {"orders": [], "iris": {}}
+    with pytest.raises(ValueError):
+        DOMAIN.fault(dict(WORLD), account, Fault(type="CANCEL_FEE_CHANGED", tool="tms-cancel-order"))
