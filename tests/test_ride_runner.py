@@ -234,7 +234,8 @@ def test_an_empty_inline_account_writes_no_addresses(monkeypatch, tmp_path):
 
 def test_the_regression_checkout_supplies_the_skills(monkeypatch, tmp_path):
     """回归入口用 --iris-repo 选了 checkout，打车就从同一个 checkout 复制技能；显式的 IRIS_SKILLS_SOURCE 优先。"""
-    monkeypatch.delenv("IRIS_SKILLS_SOURCE", raising=False)
+    monkeypatch.setenv("IRIS_SKILLS_SOURCE", "")          # 先设再删：本来没有这个变量时，monkeypatch 也会在结束后清掉它，
+    monkeypatch.delenv("IRIS_SKILLS_SOURCE")              # 否则 use_iris_checkout 设的临时目录会留给后面的测试
     monkeypatch.delenv("IRIS_REGRESSION_REPO", raising=False)
     runner_ride.use_iris_checkout(tmp_path / "elsewhere")
     assert runner_ride.skills_source() == tmp_path / "elsewhere" / "skills"
