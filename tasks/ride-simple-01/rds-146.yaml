@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - P2停车库
-      looked: true
+      source: place
+      place: sh-pvg-t2
+      answers:
+        推荐的上车点: P2停车库

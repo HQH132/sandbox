@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 绿色
-      - AYA
+      source: order
+      answers:
+        车身颜色: 绿色
+        车型: AYA

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 深南大道
-      looked: true
+      source: place
+      place: sz-mixc-world
+      answers:
+        这个地点所在的路: 深南大道

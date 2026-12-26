@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 白色
-      - 秦PLUS
+      source: order
+      answers:
+        车身颜色: 白色
+        车型: 秦PLUS

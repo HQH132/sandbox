@@ -13,7 +13,8 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 康健新村
-      - 静安嘉里中心
-      - 复旦大学邯郸校区
+      source: saved
+      answers:
+        “家”的地址: 康健新村
+        “公司”的地址: 静安嘉里中心
+        “学校”的地址: 复旦大学邯郸校区

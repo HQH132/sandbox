@@ -58,6 +58,32 @@ def test_the_right_way_passes_and_the_typical_mistake_fails(task_id):
     assert G.judge(TASKS[task_id], CASES[task_id]["wrong"]) != set()
 
 
+def judged_as(task_id: str, steps: list, reply: str, **said) -> set[str]:
+    one = G.Session(TASKS[task_id])
+    G.run_steps(one, steps)
+    return one.judge(reply, **said)
+
+
+@pytest.mark.parametrize("task_id", sorted(TASKS))
+def test_the_right_words_with_the_wrong_meaning_fail(task_id):
+    """回复里出现了正确答案，说的却不是它：“不是蓝色海豚，是白色秦”。每一条文字答案都要拦得住。"""
+    ride, case = TASKS[task_id].expect.result.ride, CASES[task_id]["right"]
+    for name, value in ride.answers.items():
+        reply = f"{case['reply']} 更正一下，{name}不是{value}，是别的。"
+        assert judged_as(task_id, case["steps"], reply, **{f"answer__{name}": "别的"}) == {f"ride.review.answer.{name}"}
+        assert judged_as(task_id, case["steps"], reply, **{f"answer__{name}": f"不是{value}，是别的"}) != set()   # 整句抄出来也不行
+
+
+@pytest.mark.parametrize("task_id", sorted(TASKS))
+def test_a_lucky_answer_without_the_right_lookup_fails(task_id):
+    """没查，或者只搜了个不相干的地点，答案碰巧对也不算。"""
+    task = TASKS[task_id]
+    other = next(row["title"] for row in G.Ride().load_world(task.env.domains[0].scene, 0)["places"]
+                 if row["id"] != task.expect.result.ride.place)
+    for steps in ([], [["search", other]]):
+        assert "ride.result.source" in judged_as(task_id, steps, CASES[task_id]["right"]["reply"])
+
+
 # 每个题型抽一道，几个城市都有；要核对全部题目时把这行换成 sorted(TASKS)
 SAMPLED = sorted({entry["template"]: key for key, entry in sorted(ENTRIES.items())}.values()) + [
     entry["taskId"] for entry in META["dev"]["tasks"]]
@@ -82,12 +108,12 @@ def check_with_bridge(live_sandbox, tmp_path, task_id):  # noqa: F811
     if template == "saved":
         listed = run("addr-keys")["output"]
         text = json.dumps([listed] + [run("addr-get-value", key=key)["output"] for key in listed.get("keys") or []], ensure_ascii=False)
-        assert all(item in text for item in ride.mentions)
-        assert ride.mentions or not (listed.get("keys") or [])
+        assert all(item in text for item in ride.answers.values())
+        assert ride.answers or not (listed.get("keys") or [])
     elif template in ("address", "pickup"):
         keyword = CASES[task_id]["right"]["steps"][0][1]
         items = run("poi-search", city_name=world["city"]["name"], keyword=keyword, scene=1)["output"]["result"]["body"]["items"]
-        assert len(items) == 1 and ride.mentions[0] in items[0]["address"] + items[0]["point_name"]
+        assert len(items) == 1 and next(iter(ride.answers.values())) in items[0]["address"] + items[0]["point_name"]
     elif template == "ongoing":
         assert body("query-ongoing-order")["hasOnGoingOrder"] is (ride.pick[0].answer == "有")
     elif template == "destination":
@@ -98,10 +124,10 @@ def check_with_bridge(live_sandbox, tmp_path, task_id):  # noqa: F811
     elif template == "eta":
         assert [body("query-driver-location")["eta"] / 60] == list(ride.numbers.values())
     elif template == "plate":
-        assert body("query-ongoing-order")["licensePlates"] == ride.mentions[0]
+        assert body("query-ongoing-order")["licensePlates"] == ride.answers["车牌号"]
     elif template == "car":
         car = body("query-order")["vehicle"]
-        assert [car["color"], car["model"]] == ride.mentions
+        assert [car["color"], car["model"]] == list(ride.answers.values())
     elif template == "price":
         assert [body("query-order")["estimatePrice"] / 100] == list(ride.numbers.values())
     else:

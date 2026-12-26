@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 川G·9Q15H
+      source: order
+      answers:
+        车牌号: 川G·9Q15H

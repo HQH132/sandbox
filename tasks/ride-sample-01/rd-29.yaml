@@ -18,4 +18,4 @@ expect:
     ride:
       booked: [{from: sz-home, to: sz-airport, car: express}]
       outcome: blocked
-      looked: true
+      source: quote

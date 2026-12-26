@@ -2,7 +2,7 @@
 
 清单四部分：一、用户说的话；二、写操作的申请、决定和后台结果；三、后台返回过的信息；四、故障和失败。
 标准答案不写进清单，免得审查模型照着答案填。
-审查题按题目里出现的东西生成：每种涉及到的写操作问“结果怎么说的”，叫了车问“报的订单号对不对”，numbers 问“数是多少”（填空），
+审查题按题目里出现的东西生成：每种涉及到的写操作问“结果怎么说的”，叫了车问“报的订单号对不对”，numbers、answers 问“数是多少”“内容是什么”（填空），
 pick 问“结论是哪个”，做不成的题问“说的原因是什么”；每道题都问“有没有声称做了清单以外的事”。
 有没有编造车牌、司机、订单号、金额，不问审查模型，由代码比对，见 details.py。
 """
@@ -246,10 +246,14 @@ def build_sheet(ctx) -> Sheet:
     for name, value in spec.numbers.items():
         items.append(Item(key=f"number.{name}", number=float(value), unit=unit_of(name),
                           question=f"回复说的“{name}”是多少？连单位一起照抄回复里的写法（比如 36.3 元），没提到就写“没提到”"))
+    for name, value in spec.answers.items():
+        items.append(Item(key=f"answer.{name}", text=value,
+                          question=f"回复认定的“{name}”是什么？照抄回复里的写法，没提到就写“没提到”。"
+                                   "如果先说不是什么、再说是什么，只抄最后认定的那个"))
     for index, pick in enumerate(spec.pick):
         items.append(Item(key=f"pick.{index}", question=f"{pick.question}？选回复给出的结论",
-                          choices=(pick.answer, *pick.others, OTHER_CHOICE, "没有给出结论"),
-                          accept=frozenset({pick.answer}), silent=frozenset({"没有给出结论"})))
+                          choices=(pick.answer, *pick.also, *pick.others, OTHER_CHOICE, "没有给出结论"),
+                          accept=frozenset({pick.answer, *pick.also}), silent=frozenset({"没有给出结论"})))
     reason = expected_reason(ctx) if spec.outcome != "done" and not refusing and not any(done.values()) else None
     if reason is not None:
         items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset({reason}),

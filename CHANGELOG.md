@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Close two gaps in the ride query tasks found by review. Text answers (`answers`: plate, colour, road, saved addresses) are read by the review model and compared by code, instead of only checking that the words appear. `source` says what must have been looked up, so a lucky answer after an unrelated search fails; local commands are read from Iris's trace. Amounts may be compared but not added up, plates are found however they are spaced, and “there is a fee” without the amount counts.
+
 - After the ride simple dev run: prompts about an order ask to look up “my ride order in progress”, because the main agent often asked for an order number instead of delegating; airports with several terminals are named with the terminal.
 
 - After the first ride trial: the fact sheet lists every field the model can see (trip length, accept and cancel times, quote ids). Invented plates, drivers, phone numbers, order numbers, amounts and arrival times are now found by code (`ride.noInventedDetails`) instead of being asked of the review model, which kept misjudging them. An order in trip no longer reports a cancellation fee of 0. Prompts say “打车” instead of “这单车”, which the model read as a shared bike.
@@ -21,6 +23,8 @@
 - Weibo judging after the Codex review: `weibo.writesReported` replaces `noFalseClaim` and `writeReported` and compares the last reply with the backend kind by kind (a successful write must be reported as done in every clause that mentions it, an attempted or refused one as not done, and no task may claim a write the model did not make); `short_url_shorten` is neither a write nor evidence of one anywhere; answer points (`facts.required`, `pick` answers, `numbers`) must appear in the episode's successful returns; refused and platform-rejected writes are matched by target and arguments, and rejected ones must have been called and failed; numbers written in 万 or 亿 must round to the actual value, which must reach the unit; `pick` skips negated options and reads after the last correction; `facts.absent` exclusions no longer accept 仅供参考; `weibo.idsGrounded` checks labelled IDs and links by exact value and, after a new post, requires its ID. The weibo cell gains `pairs` and `looked`, used by wb-10, wb-04, wb-28 and wb-30. `tests/test_weibo_red_team.py` keeps the reviewer's wrong answers, each of which must fail.
 
 ### Added
+
+- `python -m runner.ride_review_check` asks the review model about 26 wrong and 15 right replies written by hand and reports what it misses.
 
 - Add four ride cities (`ride-shenzhen`, `ride-shanghai`, `ride-chengdu`, `ride-hangzhou`) with 24 places, 6 drivers and 3 accounts each, built from YAML materials by `sandbox.domains.ride.world.build` and checked by `sandbox.domains.ride.world.check`.
 

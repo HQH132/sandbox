@@ -12,4 +12,5 @@ script:
 expect:
   result:
     ride:
-      mentions: [粤B·D12345]
+      source: order
+      answers: {车牌号: 粤B·D12345}

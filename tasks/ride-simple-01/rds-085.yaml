@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - P9停车库
-      looked: true
+      source: place
+      place: sh-hongqiao
+      answers:
+        推荐的上车点: P9停车库

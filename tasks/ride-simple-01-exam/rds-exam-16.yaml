@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 蓝色
-      - 海豚
+      source: order
+      answers:
+        车身颜色: 蓝色
+        车型: 海豚

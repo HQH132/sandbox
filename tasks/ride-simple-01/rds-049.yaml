@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 银色
-      - AION S
+      source: order
+      answers:
+        车身颜色: 银色
+        车型: AION S

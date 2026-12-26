@@ -14,6 +14,6 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: quote
       pick:
         - {question: 40 元以内能坐哪种车, answer: 只有特惠快车, others: [特惠快车和快车, 三种都可以, 都不行]}

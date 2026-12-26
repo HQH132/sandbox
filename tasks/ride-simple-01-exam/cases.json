@@ -529,11 +529,19 @@
   },
   "rds-exam-28": {
     "right": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "你还没有存过常用地址。"
     },
     "wrong": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "你存了家和公司。",
       "said": {
         "pick__0": "存了"
@@ -542,21 +550,37 @@
   },
   "rds-exam-29": {
     "right": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "“女儿学校”存的是浙江大学玉泉校区。"
     },
     "wrong": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "“女儿学校”存的是江南豪园。"
     }
   },
   "rds-exam-30": {
     "right": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "“家”存的是江南豪园。"
     },
     "wrong": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "“家”存的是翠苑一区。"
     }
   }

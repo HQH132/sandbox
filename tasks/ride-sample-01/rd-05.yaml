@@ -13,4 +13,6 @@ script:
 expect:
   result:
     ride:
-      mentions: [文心五路]
+      source: place
+      place: sz-coastal-city
+      answers: {这个地点所在的路: 文心五路}

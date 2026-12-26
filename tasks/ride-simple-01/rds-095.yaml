@@ -13,6 +13,7 @@ script:
 expect:
   result:
     ride:
+      source: saved
       pick:
       - question: 用户存了打车常用地址没有
         answer: 没有存

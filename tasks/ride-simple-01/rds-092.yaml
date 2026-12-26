@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 网约车停车场
-      looked: true
+      source: place
+      place: cd-shuangliu
+      answers:
+        推荐的上车点: 网约车停车场

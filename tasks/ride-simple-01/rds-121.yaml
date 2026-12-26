@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 粤B·C9H31
+      source: order
+      answers:
+        车牌号: 粤B·C9H31

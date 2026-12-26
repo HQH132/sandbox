@@ -13,5 +13,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 江南豪园
+      source: saved
+      answers:
+        “家”的地址: 江南豪园

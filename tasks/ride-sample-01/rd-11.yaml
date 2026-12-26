@@ -13,4 +13,5 @@ script:
 expect:
   result:
     ride:
+      source: quote
       numbers: {路上的时间（分钟）: 27.4}

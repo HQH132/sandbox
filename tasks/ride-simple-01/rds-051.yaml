@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 黑色
-      - 帕萨特
+      source: order
+      answers:
+        车身颜色: 黑色
+        车型: 帕萨特

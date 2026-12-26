@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 天府大道北段
-      looked: true
+      source: place
+      place: cd-south
+      answers:
+        这个地点所在的路: 天府大道北段

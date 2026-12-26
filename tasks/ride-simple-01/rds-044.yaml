@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 川A·F71063
+      source: order
+      answers:
+        车牌号: 川A·F71063

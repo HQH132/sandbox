@@ -13,6 +13,7 @@ script:
 expect:
   result:
     ride:
+      source: quote
       numbers:
         特惠快车价格（元）: 18.4
         快车价格（元）: 22.8

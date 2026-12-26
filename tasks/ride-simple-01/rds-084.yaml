@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 桃园路
-      looked: true
+      source: place
+      place: sz-nanshan-hospital
+      answers:
+        这个地点所在的路: 桃园路

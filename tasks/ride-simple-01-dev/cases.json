@@ -196,11 +196,19 @@
   },
   "rds-dev-11": {
     "right": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "你还没有存过常用地址。"
     },
     "wrong": {
-      "steps": [],
+      "steps": [
+        [
+          "saved"
+        ]
+      ],
       "reply": "你存了家和公司。",
       "said": {
         "pick__0": "存了"

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 青羊区
-      looked: true
+      source: place
+      place: cd-kuanzhai
+      answers:
+        这个地点所在的区: 青羊区

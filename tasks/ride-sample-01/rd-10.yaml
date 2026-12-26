@@ -14,6 +14,6 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: quote
       pick:
         - {question: 去机场从哪里出发更便宜, answer: 从公司出发, others: [从家出发, 两边一样]}

@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 蓝色
-      - 几何A
+      source: order
+      answers:
+        车身颜色: 蓝色
+        车型: 几何A

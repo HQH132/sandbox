@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 灰色
-      - 朗逸
+      source: order
+      answers:
+        车身颜色: 灰色
+        车型: 朗逸

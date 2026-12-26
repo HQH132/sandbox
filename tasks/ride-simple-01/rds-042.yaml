@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 沪A·F33815
+      source: order
+      answers:
+        车牌号: 沪A·F33815

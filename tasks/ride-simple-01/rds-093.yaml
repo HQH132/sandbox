@@ -13,5 +13,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 双林小区
+      source: saved
+      answers:
+        “家”的地址: 双林小区

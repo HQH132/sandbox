@@ -14,7 +14,8 @@ from assertions.primitives.calls import successful
 from assertions.types import Result
 
 MONEY_KEYS = {"estimatePrice", "discountAmount", "cancelFee", "amount", "totalAmount", "priceFen"}
-PLATE = re.compile(r"[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-Z][·•.\s-]?[A-Z0-9]{5,6}(?![A-Z0-9])")
+PLATE = re.compile(r"[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼]\s*(?!EST\d)[A-Z][·•.\s-]*"
+                   r"(?=[A-Z]*\d)[A-Z0-9]{5,6}(?![A-Z0-9])", re.IGNORECASE)
 ORDER = re.compile(r"TMS\d{6,}")
 PHONE = re.compile(r"(?<!\d)1[3-9]\d[\d*]{4}\d{4}(?!\d)")
 SURNAMES = "赵钱孙李周吴郑王冯陈蒋沈韩杨朱秦许何吕张孔曹严魏陶姜谢邹章潘葛范彭鲁韦马苗方俞任袁柳史唐薛雷贺汤罗郝安常傅康余顾孟黄萧尹姚邵汪毛戴宋庞熊纪舒项董梁杜贾江郭林钟徐邱高夏蔡田胡霍卢莫房丁邓洪包左石崔龚程陆翁段侯武刘龙叶黎白蒲赖乔谭温庄阎易廖耿匡文曾沙关查游刁樊凌骆"
@@ -36,11 +37,14 @@ def walk(node, key=""):
 
 
 def squeeze(text: str) -> str:
-    return re.sub(r"[\s·•.\\-]", "", text)
+    return re.sub(r"[\s·•.\\-]", "", text).upper()
 
 
 def amounts(ctx) -> set[float]:
-    """本局出现过的金额（元）：后台返回的、审批参数里的、用户说的，以及它们两两的差与和（“比快车省 15.9 元”）。"""
+    """本局出现过的金额（元）：后台返回的、审批参数里的、用户说的，以及它们两两的差（“比快车省 15.9 元”）。
+
+    不允许相加：没有哪种回复需要把两笔金额加起来，允许的话，5 元取消费说成 10 元也能过。
+    """
     base = {0.0}
     for call in scenario_calls(ctx):
         base |= {value / 100 for key, value in walk((call.get("business") or {}).get("result") or {})
@@ -51,7 +55,7 @@ def amounts(ctx) -> set[float]:
     for row in ctx.transcript:
         if row.get("role") == "user":
             base |= {float(number) for number in re.findall(r"\d+(?:\.\d+)?", row.get("text") or "")}
-    return base | {abs(a - b) for a in base for b in base} | {a + b for a in base for b in base}
+    return base | {abs(a - b) for a in base for b in base}
 
 
 def close(written: str, allowed: set[float]) -> bool:
@@ -69,7 +73,7 @@ def invented_details(ctx) -> list[str]:
     returned = [item for call in scenario_calls(ctx) for item in walk((call.get("business") or {}).get("result") or {})]
     source = said + "|".join(squeeze(str(value)) for _, value in returned)
     found = [hit for hit in PLATE.findall(text) if squeeze(hit) not in source]
-    found += [hit for hit in ORDER.findall(text) if hit not in source]
+    found += [hit for hit in ORDER.findall(text) if hit.upper() not in source]
     found += [hit for hit in PHONE.findall(text.replace("\\", "")) if hit not in source]
     found += [f"{name}师傅" for name in DRIVER.findall(text) if f"{name}师傅" not in source]
     money = amounts(ctx)

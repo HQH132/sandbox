@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - P2网约车区
-      looked: true
+      source: place
+      place: hz-east
+      answers:
+        推荐的上车点: P2网约车区

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 南广场
-      looked: true
+      source: place
+      place: sh-station
+      answers:
+        推荐的上车点: 南广场

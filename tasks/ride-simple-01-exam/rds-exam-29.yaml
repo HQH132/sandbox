@@ -13,5 +13,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 浙江大学玉泉校区
+      source: saved
+      answers:
+        “女儿学校”的地址: 浙江大学玉泉校区

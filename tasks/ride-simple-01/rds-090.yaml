@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 东广场网约车区
-      looked: true
+      source: place
+      place: sz-north
+      answers:
+        推荐的上车点: 东广场网约车区

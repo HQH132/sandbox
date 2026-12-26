@@ -17,7 +17,7 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: order
       pick:
       - question: 这个打车订单的目的地是哪里
         answer: 深圳市人民医院

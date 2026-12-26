@@ -11,6 +11,8 @@ Iris 审批里的工具是 tencent_ride，具体操作在 arguments.command，�
 """
 from __future__ import annotations
 
+import json
+
 from assertions.primitives.calls import completed_by, successful
 from sandbox.domains.ride.manifest import COMMAND_TOOLS, IRIS_TOOLS
 
@@ -27,6 +29,30 @@ def arguments_of(call: dict) -> dict:
 
 def result_of(call: dict) -> dict:
     return (call.get("business") or {}).get("result") or {}
+
+
+def issued_commands(ctx) -> list[tuple[str, bool]]:
+    """这一局模型发出的打车命令和是否成功，按 Iris 的执行记录数，包括只查本机、沙箱收不到的命令。"""
+    calls: dict[str, str] = {}
+    failed: set[str] = set()
+    for event in (ctx.evidence.get("iris") or {}).get("trace") or []:
+        if str(event.get("node") or "").removeprefix("tool:") not in IRIS_TOOLS:
+            continue
+        try:
+            detail = event["detail"] if isinstance(event.get("detail"), dict) else json.loads(event.get("detail") or "{}")
+        except json.JSONDecodeError:
+            continue
+        key = str(detail.get("callId"))
+        if event.get("type") == "TOOL_CALL":
+            calls.setdefault(key, str((detail.get("arguments") or {}).get("command") or ""))
+        elif event.get("type") == "TOOL_RESULT":
+            try:
+                output = json.loads(detail.get("output") or "{}")
+            except json.JSONDecodeError:
+                output = {}                       # 写操作的回执不是 JSON，成没成功看沙箱的记录
+            if isinstance(output, dict) and (output.get("mode") == "error" or output.get("exitCode") not in (0, None)):
+                failed.add(key)
+    return [(command, key not in failed) for key, command in calls.items()]
 
 
 def command_of(row: dict) -> tuple[str | None, dict]:

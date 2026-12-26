@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 川A·6T38K
+      source: order
+      answers:
+        车牌号: 川A·6T38K

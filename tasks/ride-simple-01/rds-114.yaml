@@ -17,7 +17,7 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: order
       pick:
       - question: 这个打车订单现在是什么状态
         answer: 还在等司机接单

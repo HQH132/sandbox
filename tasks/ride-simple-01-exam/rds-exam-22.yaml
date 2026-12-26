@@ -17,7 +17,7 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: fee
       pick:
       - question: 现在取消要不要收费
         answer: 不收费

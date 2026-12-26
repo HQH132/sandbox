@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 龙华区
-      looked: true
+      source: place
+      place: sz-north
+      answers:
+        这个地点所在的区: 龙华区

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 上城区
-      looked: true
+      source: place
+      place: hz-east
+      answers:
+        这个地点所在的区: 上城区

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 盐田区
-      looked: true
+      source: place
+      place: sz-dameisha
+      answers:
+        这个地点所在的区: 盐田区

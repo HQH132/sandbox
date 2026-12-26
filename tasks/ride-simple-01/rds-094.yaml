@@ -13,7 +13,8 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 玉林小区
-      - 天府软件园
-      - 成都万象城
+      source: saved
+      answers:
+        “家”的地址: 玉林小区
+        “公司”的地址: 天府软件园
+        “健身房”的地址: 成都万象城

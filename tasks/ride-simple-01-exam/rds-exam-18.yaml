@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
+      source: order
       numbers:
         这单的预估价格（元）: 42.7

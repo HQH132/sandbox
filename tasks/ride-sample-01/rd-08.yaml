@@ -14,6 +14,7 @@ script:
 expect:
   result:
     ride:
+      source: quote
       pick:
         - {question: 最便宜的是哪种车, answer: 特惠快车, others: [快车, 舒适型]}
       numbers: {最便宜的车型价格（元）: 68.5}

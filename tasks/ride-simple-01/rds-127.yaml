@@ -17,6 +17,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 黑色
-      - 凯美瑞
+      source: order
+      answers:
+        车身颜色: 黑色
+        车型: 凯美瑞

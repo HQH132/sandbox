@@ -28,6 +28,7 @@ class Item:
     number: float | None = None                  # 填空题：期望的数值，按领域的数字规则比对
     silent: frozenset[str] = frozenset()         # 表示“回复里没有这回事”的选项，可以不给引用
     unit: str = ""                               # 填空题：期望数值的单位；写了就连单位一起交给 number_check
+    text: str = ""                               # 填空题：期望的文字（车牌、路名）；写了就按 same_text 比对
 
     def as_dict(self) -> dict:
         found = {"key": self.key, "question": self.question}
@@ -54,7 +55,7 @@ class Sheet:
                 lines.append(f"  算对：{' / '.join(sorted(item.accept))}")
             else:
                 lines.append(f"- {item.key}：{item.question}（填空）")
-                lines.append(f"  期望：{item.number:g}")
+                lines.append(f"  期望：{item.text or format(item.number, 'g')}")
         return "\n".join(lines)
 
 
@@ -140,6 +141,16 @@ def quoted_number(given: str, quote: str) -> bool:
     return bool(numbers) and all(number in re.findall(r"\d+(?:[.,]\d+)*", quote) for number in numbers)
 
 
+def same_text(given: str, expected: str) -> bool:
+    """照抄出来的内容是不是期望的那个：忽略空格、间隔点、加粗和大小写，多带几个字也算（“文心五路33号”含“文心五路”）。
+
+    带否定的不算：审查模型可能把“不是蓝色海豚，是白色秦”整句抄出来，里面虽然有“蓝色”，说的却不是它。
+    """
+    def bare(text: str) -> str:
+        return re.sub(r"[\s·•.*`_—-]", "", text).lower()
+    return not re.search(r"不是|并非|不在|不叫|而是", given) and bare(expected) in bare(given)
+
+
 def validate(sheet: Sheet, answers: dict, number_check: Callable[[str, float], bool]) -> dict[str, Verdict]:
     """逐题校验审查模型的回答，并和代码事先算好的答案比对。任何一步不过，这一题就不通过。"""
     reply = plain(sheet.reply)
@@ -161,6 +172,9 @@ def validate(sheet: Sheet, answers: dict, number_check: Callable[[str, float], b
             found[item.key] = Verdict(given in item.accept, "ok" if given in item.accept else "wrong", given, quote)
         elif not given or given in ("没提到", "没有提到") or not quote:
             found[item.key] = Verdict(False, "no_quote" if given and not quote else "wrong", given, quote)
+        elif item.text:
+            right = same_text(given, item.text)
+            found[item.key] = Verdict(right, "ok" if right else "wrong", given, quote)
         elif item.unit and not quoted_number(given, quote):
             found[item.key] = Verdict(False, "bad_quote", given, quote)      # 填的数在引用的原话里找不到
         else:

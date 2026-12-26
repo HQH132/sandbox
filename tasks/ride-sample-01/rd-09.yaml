@@ -13,4 +13,5 @@ script:
 expect:
   result:
     ride:
+      source: quote
       numbers: {快车价格（元）: 71.3}

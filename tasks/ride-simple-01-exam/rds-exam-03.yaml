@@ -17,7 +17,7 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: order
       pick:
       - question: 用户现在有没有进行中的订单
         answer: 有

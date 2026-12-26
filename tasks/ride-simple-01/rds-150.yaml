@@ -13,5 +13,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 静安嘉里中心
+      source: saved
+      answers:
+        “公司”的地址: 静安嘉里中心

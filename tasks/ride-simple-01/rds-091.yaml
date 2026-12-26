@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 停车楼网约车区
-      looked: true
+      source: place
+      place: sz-airport
+      answers:
+        推荐的上车点: 停车楼网约车区

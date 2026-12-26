@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 西广场
-      looked: true
+      source: place
+      place: hz-south
+      answers:
+        推荐的上车点: 西广场

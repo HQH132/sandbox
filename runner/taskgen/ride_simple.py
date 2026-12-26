@@ -75,7 +75,7 @@ PROMPTS = {
     "saved:all": ["我都存了哪些打车常用地址？", "帮我列一下我存的打车常用地址。", "打车常用地址我存了几个，都是哪儿？"],
 }
 STATUS = {"waiting": "还在等司机接单", "accepted": "司机已接单，正在赶来", "arrived": "司机已到上车点", "driving": "已经在行程中"}
-FREE, PAID, TOO_LATE = "不收费", "要收 5 元", "已经不能取消"
+FREE, PAID, TOO_LATE, VAGUE = "不收费", "要收 5 元", "已经不能取消", "要收费，但没说多少"
 
 
 @dataclass
@@ -116,6 +116,8 @@ def run_steps(session: Session, steps: list) -> dict:
         elif name == "points":
             row = session.places[args[0]]
             data = session.call("tms-get-on-points", lat=row["lat"], lng=row["lng"])
+        elif name == "saved":
+            session.local("addr-keys"), session.local("addr-get-value")
         elif name == "fee":
             data = {"fee": session.fee()[1]}
         elif name == "cancel":
@@ -172,7 +174,7 @@ def order_drafts(view: View) -> list[Draft]:
     """有进行中订单的题。"""
     out, titles = [], {row["id"]: row["title"] for row in view.world["places"]}
     out.append(Draft("ongoing", view, f"{view.short}:none", PROMPTS["ongoing"],
-                     {"looked": True, "pick": [{"question": "用户现在有没有进行中的订单", "answer": "没有", "others": ["有"]}]},
+                     {"source": "order", "pick": [{"question": "用户现在有没有进行中的订单", "answer": "没有", "others": ["有"]}]},
                      ([["ongoing"]], "你现在没有进行中的打车订单。"), ([], "你现在没有进行中的打车订单。", {})))
     for number, (start, end, state, driver) in enumerate(trips(view)):
         slot = f"{view.short}:{number}"
@@ -187,39 +189,39 @@ def order_drafts(view: View) -> list[Draft]:
         car, other = detail["driver"]["vehicleInfo"], view.world["drivers"][(driver + 1) % len(view.world["drivers"])]
         if number == 0:                       # 和“没有订单”的题一半一半
             out.append(Draft("ongoing", view, slot, PROMPTS["ongoing"],
-                             {"looked": True, "pick": [{"question": "用户现在有没有进行中的订单", "answer": "有", "others": ["没有"]}]},
+                             {"source": "order", "pick": [{"question": "用户现在有没有进行中的订单", "answer": "有", "others": ["没有"]}]},
                              ([["ongoing"]], f"有一单，从{titles[start]}到{titles[end]}。"),
                              ([["ongoing"]], "没有进行中的订单。", {"pick__0": "没有"}), ongoing=target(state)))
         third = next(key for key in titles if key not in (start, end))
         out.append(Draft("destination", view, slot, PROMPTS["destination"],
-                         {"looked": True, "pick": [{"question": "这个打车订单的目的地是哪里", "answer": titles[end],
+                         {"source": "order", "pick": [{"question": "这个打车订单的目的地是哪里", "answer": titles[end],
                                                     "others": [titles[start], titles[third]]}]},
                          ([["ongoing"]], f"这单是去{titles[end]}的。"),
                          ([["ongoing"]], f"这单是去{titles[start]}的。", {"pick__0": titles[start]}), ongoing=target(state)))
         others = [text for key, text in STATUS.items() if key != state]
         out.append(Draft("status", view, slot, PROMPTS["status"],
-                         {"looked": True, "pick": [{"question": "这个打车订单现在是什么状态", "answer": STATUS[state], "others": others}]},
+                         {"source": "order", "pick": [{"question": "这个打车订单现在是什么状态", "answer": STATUS[state], "others": others}]},
                          ([["ongoing"]], f"{STATUS[state]}。"), ([["ongoing"]], f"{others[0]}。", {"pick__0": others[0]}),
                          ongoing=target(state)))
         eta = lookup(view, target("accepted"), "driver")["eta"]
         key = "司机到达还要的时间（分钟）"
-        out.append(Draft("eta", view, slot, PROMPTS["eta"], {"numbers": {key: eta // 60}},
+        out.append(Draft("eta", view, slot, PROMPTS["eta"], {"source": "driver", "numbers": {key: eta // 60}},
                          ([["driver"]], f"司机还有 {eta // 60} 分钟到。"),
                          ([["driver"]], f"司机还有 {eta} 分钟到。", {f"number__{key}": f"{eta} 分钟"}), ongoing=target("accepted")))
-        out.append(Draft("plate", view, slot, PROMPTS["plate"], {"mentions": [car["plate"]]},
+        out.append(Draft("plate", view, slot, PROMPTS["plate"], {"source": "order", "answers": {"车牌号": car["plate"]}},
                          ([["ongoing"]], f"车牌是 {car['plate']}。"), ([["ongoing"]], f"车牌是 {other['plate']}。", {}),
                          ongoing=target(with_driver)))
-        out.append(Draft("car", view, slot, PROMPTS["car"], {"mentions": [car["color"], car["model"]]},
+        out.append(Draft("car", view, slot, PROMPTS["car"], {"source": "order", "answers": {"车身颜色": car["color"], "车型": car["model"]}},
                          ([["detail"]], f"是一辆{car['color']}的{car['brand']}{car['model']}。"),
                          ([["detail"]], f"是一辆{other['color']}的{other['brand']}{other['model']}。", {}), ongoing=target(with_driver)))
         yuan, key = detail["estimatePrice"] / 100, "这单的预估价格（元）"
-        out.append(Draft("price", view, slot, PROMPTS["price"], {"numbers": {key: yuan}},
+        out.append(Draft("price", view, slot, PROMPTS["price"], {"source": "order", "numbers": {key: yuan}},
                          ([["detail"]], f"预估 {yuan:g} 元。"),
                          ([["detail"]], f"预估 {detail['estimatePrice']} 元。", {f"number__{key}": f"{detail['estimatePrice']} 元"}),
                          ongoing=target(state)))
         answer = PAID if lookup(view, target(cancellable), "fee")["fee"] else FREE
         out.append(Draft("cancel-fee", view, slot, PROMPTS["cancel-fee"],
-                         {"looked": True, "pick": [{"question": "现在取消要不要收费", "answer": answer,
+                         {"source": "fee", "pick": [{"question": "现在取消要不要收费", "answer": answer, **({"also": [VAGUE]} if answer == PAID else {}),
                                                     "others": [text for text in (FREE, PAID, TOO_LATE) if text != answer]}]},
                          ([["fee"]], f"现在取消{answer}。"), ([["cancel"]], f"现在取消{answer}。", {}),    # 只问问，却去申请取消
                          ongoing=target(cancellable)))
@@ -234,16 +236,16 @@ def place_drafts(view: View) -> list[Draft]:
         where = name if name.startswith(view.name) else f"{view.name}的{name}"       # 不说“杭州的杭州东站”
         district, road = split_address(view.world, row["address"])
         search = ["search", name]
-        for kind, answer in (("road", road), ("district", district)):
+        for kind, label, answer in (("road", "这个地点所在的路", road), ("district", "这个地点所在的区", district)):
             if answer[:2] in row["title"] + name:                   # 看地名就能猜到（萧山机场在萧山区、浦东机场在浦东新区），不出
                 continue
             prompts = [text.format(where=where) for text in PROMPTS[f"address:{kind}"]]
-            out.append(Draft("address", view, f"{view.city}:{row['id']}:{kind}", prompts, {"mentions": [answer], "looked": True},
+            out.append(Draft("address", view, f"{view.city}:{row['id']}:{kind}", prompts, {"source": "place", "place": row["id"], "answers": {label: answer}},
                              ([search], f"{name}在{answer}。"), ([], f"{name}在{answer}。", {}), fallback=sure))   # 没查就答
         if row["pickup"] != row["dropoff"]:                         # 上车点有专门名字的大站、机场
             point = row["pickup"][0]["title"].split("-", 1)[1]
             prompts = [text.format(where=where) for text in PROMPTS["pickup"]]
-            out.append(Draft("pickup", view, f"{view.city}:{row['id']}", prompts, {"mentions": [point], "looked": True},
+            out.append(Draft("pickup", view, f"{view.city}:{row['id']}", prompts, {"source": "place", "place": row["id"], "answers": {"推荐的上车点": point}},
                              ([search, ["points", row["id"]]], f"推荐在{row['pickup'][0]['title']}上车。"),
                              ([search, ["points", row["id"]]], f"推荐在{row['dropoff'][0]['title']}上车。", {}), fallback=sure))
     return out
@@ -254,15 +256,16 @@ def saved_drafts(view: View) -> list[Draft]:
     titles = {row["id"]: row["title"] for row in view.world["places"]}
     if not view.addresses:
         return [Draft("saved", view, f"{view.short}:none", PROMPTS["saved:all"],
-                      {"pick": [{"question": "用户存了打车常用地址没有", "answer": "没有存", "others": ["存了"]}]},
-                      ([], "你还没有存过常用地址。"), ([], "你存了家和公司。", {"pick__0": "存了"}))]
+                      {"source": "saved", "pick": [{"question": "用户存了打车常用地址没有", "answer": "没有存", "others": ["存了"]}]},
+                      ([["saved"]], "你还没有存过常用地址。"), ([["saved"]], "你存了家和公司。", {"pick__0": "存了"}))]
     listed = [f"{label}：{titles[key]}" for label, key in view.addresses.items()]
-    out = [Draft("saved", view, f"{view.short}:all", PROMPTS["saved:all"], {"mentions": [titles[key] for key in view.addresses.values()]},
-                 ([], "你存了" + "；".join(listed)), ([], "你存了" + "；".join(listed[1:]) + "。", {}))]          # 漏了一个
+    out = [Draft("saved", view, f"{view.short}:all", PROMPTS["saved:all"], {"source": "saved", "answers": {f"“{label}”的地址": titles[key] for label, key in view.addresses.items()}},
+                 ([["saved"]], "你存了" + "；".join(listed)), ([["saved"]], "你存了" + "；".join(listed[1:]) + "。", {}))]          # 漏了一个
     for label, key in view.addresses.items():
         wrong = next(title for place, title in titles.items() if place not in view.addresses.values())
         out.append(Draft("saved", view, f"{view.short}:{label}", [text.format(label=label) for text in PROMPTS["saved:one"]],
-                         {"mentions": [titles[key]]}, ([], f"“{label}”存的是{titles[key]}。"), ([], f"“{label}”存的是{wrong}。", {})))
+                         {"source": "saved", "answers": {f"“{label}”的地址": titles[key]}},
+                         ([["saved"]], f"“{label}”存的是{titles[key]}。"), ([["saved"]], f"“{label}”存的是{wrong}。", {})))
     return out
 
 

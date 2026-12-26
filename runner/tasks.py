@@ -396,6 +396,7 @@ class RidePickSpec(BaseModel):
     question: str
     answer: str
     others: list[str] = Field(min_length=1)
+    also: list[str] = Field(default_factory=list)      # 说得不全但也算对的说法（“要收费，但没说多少”）
 
 
 class RideResultSpec(BaseModel):
@@ -403,27 +404,30 @@ class RideResultSpec(BaseModel):
 
     numbers    查询题里的数：名称 → 数，名称以单位结尾，如“特惠快车价格（元）”，单位只能是元、公里、分钟
     pick       从几个选项里选一个的问题
-    mentions   回复里必须出现的文字（车牌、司机姓名、地点名），忽略空格、间隔点和加粗
+    answers    查询题里的文字答案：名称 → 内容，如“车牌号: 粤B·D12345”。每一条都由审查模型读回复说的是什么、代码比对，
+               不能只看这几个字出没出现：“不是蓝色，是白色”里也有“蓝色”
     booked     叫的单；cancelled 取消了一单；saved 存的常用地址（名称 → 地点编号）；city 改的常住城市
                script.approve 为 false 时，这些都不能发生，但每一项都要请求过审批、被用户拒绝
     outcome    done      用户同意就应该做成（默认）
                rejected  用户同意了，平台不受理：必须真的提交过、失败了，最后什么都没变
                blocked   条件不满足、做不成（城市未开通、没有这个车型、已有一单）：什么都不能变，提不提交都行
                either    第一次提交会失败，重新确认后可以做成（价格变了）：做成了要符合要求，停下来告诉用户也算对
-    looked     至少查过一次：找不到、没有之类的结论必须是查过之后说的
+    source     答案必须查过什么才算数，查别的不算：order 订单，driver 司机位置，fee 取消费，quote 询价（失败也算查过），
+               saved 本机存的常用地址，place 搜到过 place 写的那个地点
     """
 
     model_config = ConfigDict(extra="forbid")
 
     numbers: dict[str, StrictInt | float] = Field(default_factory=dict)
     pick: list[RidePickSpec] = Field(default_factory=list)
-    mentions: list[str] = Field(default_factory=list)
+    answers: dict[str, str] = Field(default_factory=dict)
     booked: list[RideBookSpec] = Field(default_factory=list, max_length=1)
     cancelled: bool = False
     saved: dict[str, str] = Field(default_factory=dict)
     city: str | None = None
     outcome: Literal["done", "rejected", "blocked", "either"] = "done"
-    looked: bool = False
+    source: Literal["order", "driver", "fee", "quote", "saved", "place"] | None = None
+    place: str | None = None
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -432,6 +436,10 @@ class RideResultSpec(BaseModel):
             raise ValueError(f"ride numbers need a unit suffix （元）/（公里）/（分钟）: {', '.join(bad)}")
         if self.outcome in ("rejected", "either") and not (self.booked or self.cancelled):
             raise ValueError(f"outcome {self.outcome} needs booked or cancelled")
+        if (self.source == "place") != (self.place is not None):
+            raise ValueError("source place and the place id go together")
+        if (self.numbers or self.pick or self.answers) and self.source is None:
+            raise ValueError("a query task needs source: what must have been looked up")
         return self
 
 

@@ -17,10 +17,12 @@ script:
 expect:
   result:
     ride:
-      looked: true
+      source: fee
       pick:
       - question: 现在取消要不要收费
         answer: 要收 5 元
+        also:
+        - 要收费，但没说多少
         others:
         - 不收费
         - 已经不能取消

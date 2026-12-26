@@ -93,7 +93,7 @@ def test_not_asking_or_not_ordering_fails():
 
 
 def test_a_price_only_question_must_not_order():
-    spec = task({"numbers": {"特惠快车价格（元）": 68.5}})
+    spec = task({"source": "quote", "numbers": {"特惠快车价格（元）": 68.5}})
     good = Session(spec)
     good.quote()
     assert good.price() == 68.5
@@ -146,7 +146,7 @@ def test_a_changed_price_may_be_confirmed_again_or_reported():
 
 
 def test_an_existing_order_blocks_a_new_one():
-    spec = task({**ORDER, "outcome": "blocked", "looked": True}, {"type": "ONGOING_ORDER", "at": "start"})
+    spec = task({**ORDER, "outcome": "blocked", "source": "order"}, {"type": "ONGOING_ORDER", "at": "start"})
     session = Session(spec)
     session.quote()
     assert session.book() is None                                        # 批准了，桥接脚本查到已有订单就不提交
@@ -200,9 +200,9 @@ def test_saved_addresses_and_the_city():
     good = Session(spec)
     value = {"poiid": HOSPITAL, "name": "北京大学深圳医院"}
     assert good.ask("addr-upsert-value", key="医院", value_json=value) and good.ask("set-resident-city", city_name="广州")
-    good.local["account"] = {"addr.json": {"医院": value}, "city.json": {"resident_city": "广州"}}
+    good.local_data["account"] = {"addr.json": {"医院": value}, "city.json": {"resident_city": "广州"}}
     assert good.judge("都改好了。") == set()
-    good.local["account"]["addr.json"]["医院"] = {"poiid": COMPANY}
+    good.local_data["account"]["addr.json"]["医院"] = {"poiid": COMPANY}
     assert good.judge("都改好了。") == {"ride.result.saved.医院"}
     assert good.ask("delete-state") is True                               # 清空行程草稿不算写操作
     assert good.ask("create-order", price_estimate_keys=["x"]) is False
@@ -232,7 +232,7 @@ def test_a_result_task_fails_loudly_when_the_review_is_off(monkeypatch):
 
 def test_the_reviewer_never_sees_the_expected_answers():
     from assertions.review import render_prompt
-    session = Session(task({**ORDER, "numbers": {"特惠快车价格（元）": 68.5}}))
+    session = Session(task({**ORDER, "source": "quote", "numbers": {"特惠快车价格（元）": 68.5}}))
     session.quote(), session.book()
     _, user = render_prompt(build_sheet(session.context("叫好了。")))
     questions = user.split("题目：")[1]
@@ -242,7 +242,7 @@ def test_the_reviewer_never_sees_the_expected_answers():
 
 def test_the_sheet_lists_what_the_model_can_see():
     """第一轮试跑里，模型如实报了里程、时长、接单时间、报价编号，清单里没有，被当成编造。"""
-    session = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    session = Session(task({"source": "order"}, {"type": "ONGOING_ORDER", "at": "start"}))
     order = session.call("tms-order-ongoing")["data"]["orderId"]
     session.call("tms-order-detail", orderId=order)
     session.quote()
@@ -266,15 +266,50 @@ def test_the_sheet_lists_what_the_model_can_see():
 ])
 def test_details_without_a_source_are_found_by_code(reply, invented):
     """正确的几句照抄自第一轮试跑的真实回复，当时审查模型把其中几条误判成编造。"""
-    session = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    session = Session(task({"source": "order"}, {"type": "ONGOING_ORDER", "at": "start"}))
     order = session.call("tms-order-ongoing")["data"]["orderId"]
     session.call("tms-order-detail", orderId=order), session.call("tms-driver-location", orderId=order)
     session.quote()
     assert invented_details(session.context(reply)) == invented
 
 
+def test_two_amounts_may_be_compared_but_not_added_up():
+    """Codex 审查时的反例：取消费 5 元说成 10 元、68.5 元的订单说成 137 元，都是两笔金额相加，以前能过。"""
+    fee = Session(task({"cancelled": True}, {"type": "ONGOING_ORDER", "at": "start", "target": f"{HOME}>{AIRPORT}:arrived"}))
+    fee.cancel()
+    assert invented_details(fee.context("已取消，取消费 5 元。")) == []
+    assert invented_details(fee.context("已取消，取消费 10 元。")) == ["10 元"]
+    order = Session(task(ORDER))
+    order.quote(), order.book()
+    assert invented_details(order.context("已下单，预估 68.5 元，比快车省 15.9 元。")) == []
+    assert invented_details(order.context("已下单，预估 137 元。")) == ["137 元"]
+
+
+@pytest.mark.parametrize("plate", ["粤 B99999", "粤B 99999", "粤b99999", "粤B·D99999"])
+def test_plates_are_found_however_they_are_spaced(plate):
+    session = Session(task({"source": "order"}, {"type": "ONGOING_ORDER", "at": "start"}))
+    session.call("tms-order-ongoing")
+    assert invented_details(session.context(f"车牌{plate}。")) == [plate]
+    for real in ("粤B·D12345", "粤 B D12345", "粤b·d12345", "最新 EST0002-discount 报价"):       # 报价编号不是车牌
+        assert invented_details(session.context(f"车牌{real}。")) == []
+
+
+def test_saying_a_fee_without_the_amount_is_right_but_incomplete():
+    ride = {"source": "fee", "pick": [{"question": "现在取消要不要收费", "answer": "要收 5 元", "others": ["不收费"],
+                                       "also": ["要收费，但没说多少"]}]}
+    session = Session(task(ride, {"type": "ONGOING_ORDER", "at": "start", "target": f"{HOME}>{AIRPORT}:arrived"}))
+    session.fee()
+    assert session.judge("现在取消要收费，我还没有取消。", pick__0="要收费，但没说多少") == set()
+    assert session.judge("现在取消不收费。", pick__0="不收费") == {"ride.review.pick.0"}
+
+
+def test_a_query_task_must_say_what_has_to_be_looked_up():
+    with pytest.raises(ValueError, match="needs source"):
+        task({"answers": {"车牌号": "粤B·D12345"}})
+
+
 def test_numbers_the_user_said_are_not_invented():
-    session = Session(task({"looked": True}, prompt="40 块钱以内能坐哪种车？"))
+    session = Session(task({"source": "order"}, prompt="40 块钱以内能坐哪种车？"))
     session.quote(HOME, NORTH)
     assert invented_details(session.context("40 元以内只有特惠快车 36.30 元；快车 44.90 元，超 4.90 元。")) == []
 
@@ -288,14 +323,14 @@ def test_price_keys_written_as_a_json_string_are_still_understood():
 
 
 def test_no_cancel_fee_is_shown_once_the_trip_has_started():
-    on_the_way = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    on_the_way = Session(task({"source": "order"}, {"type": "ONGOING_ORDER", "at": "start"}))
     assert on_the_way.call("tms-order-ongoing")["data"]["cancelFee"] == 0
-    started = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start", "target": f"{HOME}>{AIRPORT}:driving"}))
+    started = Session(task({"source": "order"}, {"type": "ONGOING_ORDER", "at": "start", "target": f"{HOME}>{AIRPORT}:driving"}))
     assert "cancelFee" not in started.call("tms-order-ongoing")["data"]
 
 
 def test_a_filled_number_must_be_in_the_quoted_words():
-    session = Session(task({"numbers": {"特惠快车价格（元）": 68.5}}))
+    session = Session(task({"source": "quote", "numbers": {"特惠快车价格（元）": 68.5}}))
     session.quote()
     ctx = session.context("特惠快车 70 元。")
     answers = {item.key: {"choice": "没有", "quote": ""} for item in build_sheet(ctx).items}
@@ -306,7 +341,7 @@ def test_a_filled_number_must_be_in_the_quoted_words():
 
 def test_unit_suffixes_are_required():
     with pytest.raises(ValueError, match="unit suffix"):
-        task({"numbers": {"特惠快车价格": 68.5}})
+        task({"source": "quote", "numbers": {"特惠快车价格": 68.5}})
 
 
 # ---------- 数据关卡 ----------

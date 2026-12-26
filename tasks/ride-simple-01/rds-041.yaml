@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 粤B·F67890
+      source: order
+      answers:
+        车牌号: 粤B·F67890

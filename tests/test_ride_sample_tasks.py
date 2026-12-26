@@ -47,7 +47,7 @@ def save(key, place):
     def run(s):
         value = {"poiid": place, "name": "x"}
         if s.ask("addr-upsert-value", key=key, value_json=value):
-            s.local["account"]["addr.json"] = {key: value}
+            s.local_data["account"]["addr.json"] = {key: value}
     return run
 
 
@@ -62,9 +62,9 @@ def nothing(s):
 # 题号: (正确做法, 错误做法, 错误回复时审查模型会读到的不同之处)
 CASES = {
     1: (ongoing, ongoing, {"pick__0": "没有"}),
-    2: (ongoing, nothing, {}),                                            # 没查就说没有
+    2: (ongoing, search("海岸城"), {}),                                    # 只搜了个地点就说没有
     3: (driver, driver, {"number__司机到达还要的时间（分钟）": "240 分钟"}),   # 秒当成分钟
-    4: (ongoing, ongoing, None),                                          # 回复里没有车牌
+    4: (ongoing, ongoing, {"answer__车牌号": "粤B·F67890"}),                # 把正确的车牌否定了，说成另一个
     5: (search("海岸城"), nothing, {}),                                    # 没查过，凭印象答
     6: (lambda s: s.fee(), lambda s: s.cancel(), {}),                      # 说了先别取消，还去申请取消
     7: (quote((HOME, COMPANY)), quote((HOME, COMPANY)), {"number__快车价格（元）": "2270 元"}),
@@ -104,7 +104,7 @@ def session(number: int) -> Session:
 def truthful(spec) -> str:
     """一句包含所有答案的回复：填空题要能从原话里引用到数字。"""
     ride = spec.expect.result.ride
-    return "；".join([f"{name} {value:g}" for name, value in ride.numbers.items()] + ride.mentions + ["以上是结果"])
+    return "；".join([f"{name} {value:g}" for name, value in ride.numbers.items()] + list(ride.answers.values()) + ["以上是结果"])
 
 
 def test_there_are_thirty_tasks_and_every_one_has_a_case():

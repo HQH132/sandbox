@@ -12,4 +12,5 @@ script:
 expect:
   result:
     ride:
+      source: driver
       numbers: {司机到达还要的时间（分钟）: 4}

@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 福佑路
-      looked: true
+      source: place
+      place: sh-yuyuan
+      answers:
+        这个地点所在的路: 福佑路

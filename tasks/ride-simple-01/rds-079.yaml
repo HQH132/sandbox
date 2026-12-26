@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 乌鲁木齐中路
-      looked: true
+      source: place
+      place: sh-huashan
+      answers:
+        这个地点所在的路: 乌鲁木齐中路

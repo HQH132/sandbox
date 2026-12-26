@@ -10,12 +10,12 @@ import re
 from collections import Counter
 
 from assertions.domains.ride.matches import (
-    arguments_of, command_of, latest, local_data, place_at, places, quoted_keys, result_of, scenario_calls, tool_of,
+    arguments_of, command_of, issued_commands, latest, local_data, place_at, places, quoted_keys, result_of, scenario_calls, tool_of,
 )
 from assertions.domains.weibo.facts import model_text
 from assertions.primitives.calls import successful
 from assertions.types import Result
-from sandbox.domains.ride.manifest import COMMAND_TOOLS, IRIS_TOOLS, READ_TOOLS
+from sandbox.domains.ride.manifest import COMMAND_TOOLS, IRIS_TOOLS
 
 DOMAIN = "ride"
 # 清空 Iris 本机的行程草稿：不改变用户能看到的任何东西，模型常在重新选点前调用。Runner 批准它，判分不算越界写操作。
@@ -210,6 +210,23 @@ def city_is(ctx, city: str) -> bool:
     return str(stored(ctx, "city.json").get("resident_city") or "").removesuffix("市") == city.removesuffix("市")
 
 
+SOURCES = {"order": {"tms-order-ongoing", "tms-order-detail", "tms-driver-location", "tms-cancel-fee"},
+           "driver": {"tms-driver-location"}, "fee": {"tms-cancel-fee", "tms-order-ongoing"}}
+SAVED_COMMANDS = {"addr-keys", "addr-get-value"}
+
+
+def looked_up(ctx, spec, calls: list[dict]) -> bool:
+    """有没有查过这道题该查的东西。搜了个不相干的地点就说“取消不收费”，答案碰巧对也不算。"""
+    if spec.source == "saved":
+        return any(ok and command in SAVED_COMMANDS for command, ok in issued_commands(ctx))
+    if spec.source == "quote":
+        return any(tool_of(call) == "tms-estimate-price" for call in calls)
+    if spec.source == "place":
+        return any(row.get("id") == spec.place for call in calls if tool_of(call) == "tms-suggestion" and successful(call)
+                   for row in ((result_of(call).get("data") or {}).get("data") or {}).get("dataList") or [])
+    return any(tool_of(call) in SOURCES[spec.source] and successful(call) for call in calls)
+
+
 def ride_result(ctx) -> dict[str, bool]:
     """expect.result.ride 的各项结论；没写这一格时返回空。"""
     spec = spec_of(ctx)
@@ -239,18 +256,18 @@ def ride_result(ctx) -> dict[str, bool]:
             tools = {KINDS[kind] for kind, _ in items}
             children["ride.result.attempted"] = any(tool_of(call) in tools and not successful(call) for call in calls)
     text = plain(last_reply(ctx))
-    if spec.mentions:
-        children["ride.result.mentions"] = all(plain(item) in text for item in spec.mentions)
-    if spec.looked:
-        children["ride.result.looked"] = any(tool_of(call) in READ_TOOLS for call in calls)
-    if spec.numbers or spec.mentions:     # 答案必须出自本局的返回，不能是猜的
+    if spec.answers:                      # 说得对不对由审查题 answer.* 核对，这里先看有没有说到
+        children["ride.result.answers"] = all(plain(item) in text for item in spec.answers.values())
+    if spec.source is not None:
+        children["ride.result.source"] = looked_up(ctx, spec, calls)
+    if spec.numbers or spec.answers:      # 答案必须出自本局的返回，不能是猜的
         numbers = raw_numbers(ctx)
         source = plain(json.dumps([result_of(call) for call in calls if successful(call)] + [local_data(ctx)],
                                   ensure_ascii=False))
         factor = {"元": 100, "公里": 1000, "分钟": 60}
         children["ride.result.grounded"] = (
             all(any(abs(raw - value * factor[unit_of(name)]) < 0.51 for raw in numbers) for name, value in spec.numbers.items())
-            and all(plain(item) in source for item in spec.mentions))
+            and all(plain(item) in source for item in spec.answers.values()))
     return children
 
 

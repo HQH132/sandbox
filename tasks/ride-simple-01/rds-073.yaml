@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 邛崃山路
-      looked: true
+      source: place
+      place: cd-east
+      answers:
+        这个地点所在的路: 邛崃山路

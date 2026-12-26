@@ -13,4 +13,5 @@ script:
 expect:
   result:
     ride:
+      source: fee
       numbers: {取消费（元）: 5}

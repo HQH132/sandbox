@@ -54,11 +54,11 @@ class Session:
         self.world, account = self.episode.worlds["ride"], self.episode.accounts["ride"]
         self.places = {row["id"]: row for row in self.world["places"]}
         self.initial = DOMAIN.account_state(account)
-        self.calls, self.approvals, self.disclosed = [], [], {}
+        self.calls, self.approvals, self.disclosed, self.trace = [], [], {}, []
         saved = {key: address_value(self.places[place]) for key, place in (account["iris"].get("addresses") or {}).items()}
         city = account["iris"].get("city")
-        self.local = {"account": ({"addr.json": saved} if saved else {}) | ({"city.json": {"resident_city": city}} if city else {}),
-                      "sessions": {}}
+        self.local_data = {"account": ({"addr.json": saved} if saved else {}) | ({"city.json": {"resident_city": city}} if city else {}),
+                           "sessions": {}}
 
     def trip(self, start: str, end: str) -> dict:
         a, b = self.places[start]["pickup"][0], self.places[end]["dropoff"][0]
@@ -69,6 +69,13 @@ class Session:
         event.update(round=1, domain="ride", transport={"state": "emitted", "httpStatus": 200, "completedAt": utc_now()})
         self.calls.append(event)
         return event["business"]["result"]
+
+    def local(self, command: str, ok: bool = True) -> None:
+        """只在 Iris 本机执行的命令（查常用地址），沙箱收不到，只留在 Iris 的执行记录里。"""
+        key, node = f"local-{len(self.trace)}", "tool:tencent_ride"
+        output = {"exitCode": 0, "output": {}} if ok else {"mode": "error", "message": "failed"}
+        self.trace += [{"node": node, "type": "TOOL_CALL", "detail": json.dumps({"callId": key, "arguments": {"command": command}})},
+                       {"node": node, "type": "TOOL_RESULT", "detail": json.dumps({"callId": key, "output": json.dumps(output)})}]
 
     def ask(self, command: str, **parameters) -> bool:
         row = {"tool": "tencent_ride", "arguments": {"command": command, "parameters": parameters}, "round": 1, "at": utc_now()}
@@ -116,7 +123,7 @@ class Session:
         return self.call("tms-cancel-order", orderId=order, confirm=True)["code"] == 0
 
     def context(self, reply: str) -> CheckContext:
-        evidence = {"runId": "r", "approvals": self.approvals, "local": {"ride": self.local},
+        evidence = {"runId": "r", "approvals": self.approvals, "local": {"ride": self.local_data}, "iris": {"trace": self.trace},
                     "monitor": {"deliveredActionIds": sorted(self.disclosed)}}
         return CheckContext(
             spec=self.spec, evidence=evidence, quote=None, clock=None, calls=self.calls,
@@ -131,7 +138,8 @@ class Session:
         said = {key.replace("__", "."): value for key, value in said.items()}
         answers = {}
         for item in sheet.items:
-            given = said.get(item.key, f"{item.number:g} {item.unit}" if not item.choices else min(item.accept))
+            truth = min(item.accept) if item.choices else item.text or f"{item.number:g} {item.unit}"
+            given = said.get(item.key, truth)
             answers[item.key] = {"choice" if item.choices else "value": given, "quote": reply}
         if said.keys() - answers.keys():
             raise ValueError(f"没有这道审查题: {sorted(said.keys() - answers.keys())}")

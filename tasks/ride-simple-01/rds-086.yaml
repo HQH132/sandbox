@@ -20,6 +20,7 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 综合交通中心
-      looked: true
+      source: place
+      place: cd-tianfu
+      answers:
+        推荐的上车点: 综合交通中心

@@ -13,7 +13,8 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 前海花园
-      - 深圳湾科技生态园
-      - 梅林一村
+      source: saved
+      answers:
+        “家”的地址: 前海花园
+        “公司”的地址: 深圳湾科技生态园
+        “爸妈家”的地址: 梅林一村

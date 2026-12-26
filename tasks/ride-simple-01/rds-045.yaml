@@ -17,5 +17,6 @@ script:
 expect:
   result:
     ride:
-      mentions:
-      - 沪B·K8720
+      source: order
+      answers:
+        车牌号: 沪B·K8720
