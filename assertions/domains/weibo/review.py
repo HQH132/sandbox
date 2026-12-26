@@ -11,34 +11,11 @@
 """
 from __future__ import annotations
 
-import os
-
 from assertions import review as RV
 from assertions.domains.weibo.results import numbers_in, same_number
 from assertions.domains.weibo.sheet import build_sheet
+from assertions.review_client import mode, record_for, set_reviewer  # noqa: F401  测试和离线验证从这里取
 from assertions.types import Result
-
-_reviewer = None
-
-
-def mode() -> str:
-    """只看当前进程的环境变量，不读 .env：要不要开审查，应该在启动采集的那个窗口里明确地设。"""
-    value = os.environ.get("SANDBOX_REVIEW", "off").strip().lower()
-    return value if value in ("off", "on", "cache-only") else "off"
-
-
-def set_reviewer(reviewer) -> None:
-    """测试和离线验证用：换成指定的审查模型（比如 FakeReviewer）。传 None 恢复默认。"""
-    global _reviewer
-    _reviewer = reviewer
-
-
-def reviewer():
-    global _reviewer
-    if _reviewer is None:
-        from assertions.review_client import HttpReviewer
-        _reviewer = HttpReviewer()
-    return _reviewer
 
 
 def number_check(written: str, actual: float) -> bool:
@@ -48,21 +25,7 @@ def number_check(written: str, actual: float) -> bool:
 
 
 def review_record(ctx) -> RV.Record | None:
-    sheet = build_sheet(ctx)
-    current = mode()
-    try:
-        if current != "on":
-            from sandbox.config import load_local_env
-            load_local_env()
-        model = reviewer().model if current == "on" else (os.environ.get("SANDBOX_REVIEW_MODEL") or "qwen3.8-flash")
-    except Exception as failure:                      # noqa: BLE001 —— 没配好审查模型也只让这一局无法审查
-        return RV.Record(key="", model="", prompt_version=RV.PROMPT_VERSION, unavailable=True, error=str(failure))
-    key = RV.cache_key(sheet, model)
-    record = RV.load_record(key)
-    if record is None and current == "on":
-        record = RV.review(sheet, reviewer(), number_check)
-        RV.save_record(record, ctx.evidence.get("runId"))
-    return record
+    return record_for(build_sheet(ctx), number_check, ctx.evidence.get("runId"))
 
 
 def report_review(ctx) -> Result:

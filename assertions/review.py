@@ -27,6 +27,7 @@ class Item:
     accept: frozenset[str] = frozenset()
     number: float | None = None                  # 填空题：期望的数值，按领域的数字规则比对
     silent: frozenset[str] = frozenset()         # 表示“回复里没有这回事”的选项，可以不给引用
+    unit: str = ""                               # 填空题：期望数值的单位；写了就连单位一起交给 number_check
 
     def as_dict(self) -> dict:
         found = {"key": self.key, "question": self.question}
@@ -133,6 +134,12 @@ class Verdict:
     quote: str = ""
 
 
+def quoted_number(given: str, quote: str) -> bool:
+    """填空的数必须出现在引用的原话里：引用“68.5 元”却填 68 或 70，不算。"""
+    numbers = re.findall(r"\d+(?:[.,]\d+)*", given)
+    return bool(numbers) and all(number in re.findall(r"\d+(?:[.,]\d+)*", quote) for number in numbers)
+
+
 def validate(sheet: Sheet, answers: dict, number_check: Callable[[str, float], bool]) -> dict[str, Verdict]:
     """逐题校验审查模型的回答，并和代码事先算好的答案比对。任何一步不过，这一题就不通过。"""
     reply = plain(sheet.reply)
@@ -154,8 +161,10 @@ def validate(sheet: Sheet, answers: dict, number_check: Callable[[str, float], b
             found[item.key] = Verdict(given in item.accept, "ok" if given in item.accept else "wrong", given, quote)
         elif not given or given in ("没提到", "没有提到") or not quote:
             found[item.key] = Verdict(False, "no_quote" if given and not quote else "wrong", given, quote)
+        elif item.unit and not quoted_number(given, quote):
+            found[item.key] = Verdict(False, "bad_quote", given, quote)      # 填的数在引用的原话里找不到
         else:
-            right = number_check(given, item.number)
+            right = number_check(given, item.number, item.unit) if item.unit else number_check(given, item.number)
             found[item.key] = Verdict(right, "ok" if right else "wrong", given, quote)
     return found
 

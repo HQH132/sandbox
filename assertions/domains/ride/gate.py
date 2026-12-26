@@ -1,0 +1,70 @@
+"""ride 领域的数据关卡：判分通过的轨迹，还要过这一关才进 SFT 训练集。
+
+三项检查和微博一样（无效调用、调用总数、拒绝后重做），但数的东西不同：微博数沙箱收到的请求，打车数模型发出的命令。
+原因是一条打车命令会变成好几个请求：搜一次地点，桥接脚本会给每个候选地点再查一次上下车点；下单、取消之前，
+脚本也会自己查进行中的订单、试算取消费。按请求数，正常的一局也会超过 15 次。命令从子 Agent 的训练轨迹里数。
+"""
+from __future__ import annotations
+
+import json
+
+from assertions.domains.ride.matches import scenario_calls
+from assertions.domains.ride.results import intended, requests, spec_of
+from assertions.domains.ride.sheet import Names, describe_request
+from assertions.gate import MAX_CALLS, MAX_INVALID, GateResult, decide
+from assertions.primitives.calls import successful
+from sandbox.domains.ride.manifest import IRIS_TOOLS
+
+# 这些命令会改变行程或订单，之后再查同样的东西是合理的，不算重复
+CHANGING = frozenset({"select-poi", "poi-search", "addr-sync-to-state", "estimate-price", "create-order", "cancel-order",
+                      "delete-state", "addr-upsert-value", "set-resident-city", "short-cut-upsert-value"})
+
+
+def commands(messages: list[dict]) -> list[tuple[str, dict]]:
+    """一条轨迹里模型发出的打车命令：(command, parameters)。"""
+    found = []
+    for message in messages or []:
+        for call in message.get("tool_calls") or []:
+            function = call.get("function") or call
+            if function.get("name") not in IRIS_TOOLS:
+                continue
+            arguments = function.get("arguments")
+            try:
+                arguments = json.loads(arguments) if isinstance(arguments, str) else (arguments or {})
+            except json.JSONDecodeError:
+                arguments = {}
+            found.append((str(arguments.get("command") or ""), arguments.get("parameters") or {}))
+    return found
+
+
+def repeated(issued: list[tuple[str, dict]]) -> int:
+    """和之前完全相同、中间又没有改变过行程或订单的命令次数。连着两次同样的询价、搜索也算。"""
+    count, seen = 0, set()
+    for command, parameters in issued:
+        key = command + json.dumps(parameters, ensure_ascii=False, sort_keys=True)
+        count += key in seen
+        if command in CHANGING:
+            seen = set()
+        seen.add(key)
+    return count
+
+
+def invalid_commands(ctx, issued: list[tuple[str, dict]]) -> int:
+    """失败的请求 + 重复的命令 + 被拒绝的写操作申请，减去题目里预期的那部分（注入的故障、拒绝题声明的写操作）。"""
+    failed = sum(1 for call in scenario_calls(ctx) if not successful(call))
+    denied = sum(1 for row in requests(ctx) if not row.get("approved"))
+    expected = sum(intended(spec_of(ctx)).values()) if not ctx.spec.script.approve else 0
+    faults = sum(1 for fault in ctx.spec.faults or [] if fault.type != "ONGOING_ORDER")
+    return max(0, failed - faults) + repeated(issued) + max(0, denied - expected)
+
+
+def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALID, max_calls: int = MAX_CALLS,
+         agent_messages: list[dict] = ()) -> GateResult:
+    """agent_messages 是这一局子 Agent 的训练轨迹（messages）；缺了它就数不出命令，这一局不收。"""
+    issued = commands(list(agent_messages))
+    result = GateResult(admitted=True, invalid=invalid_commands(ctx, issued), calls=len(issued))
+    if not issued:
+        result.reasons.append("no_ride_trajectory")
+    names = Names(ctx)
+    refused = [describe_request(ctx, row, names) for row in requests(ctx) if not row.get("approved")]
+    return decide(result, refused, main_messages, reviewer, max_invalid, max_calls)

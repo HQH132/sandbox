@@ -15,6 +15,7 @@ import time
 
 import httpx
 
+from assertions import review as RV
 from sandbox.config import load_local_env
 
 DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -84,3 +85,48 @@ class FakeReviewer:
             return self.raw
         answers = self.answers(user) if callable(self.answers) else self.answers
         return json.dumps({"answers": answers}, ensure_ascii=False)
+
+
+# ---------- 判分时怎么用：各领域共用 ----------
+
+_reviewer = None
+
+
+def mode() -> str:
+    """环境变量 SANDBOX_REVIEW：off（默认）、on、cache-only。
+
+    只看当前进程的环境变量，不读 .env：要不要开审查，应该在启动采集的那个窗口里明确地设。
+    """
+    value = os.environ.get("SANDBOX_REVIEW", "off").strip().lower()
+    return value if value in ("off", "on", "cache-only") else "off"
+
+
+def set_reviewer(reviewer) -> None:
+    """测试和离线验证用：换成指定的审查模型（比如 FakeReviewer）。传 None 恢复默认。"""
+    global _reviewer
+    _reviewer = reviewer
+
+
+def current_reviewer():
+    global _reviewer
+    if _reviewer is None:
+        _reviewer = HttpReviewer()
+    return _reviewer
+
+
+def record_for(sheet, number_check, run_id: str | None = None):
+    """一份清单的审查记录：先读缓存，没有再调用。cache-only 时缓存里没有就返回 None。"""
+    current = mode()
+    try:
+        if current != "on":
+            load_local_env()
+        model = (current_reviewer().model if current == "on"
+                 else (os.environ.get("SANDBOX_REVIEW_MODEL") or "qwen3.8-flash"))
+    except Exception as failure:                      # noqa: BLE001 —— 没配好审查模型也只让这一局无法审查
+        return RV.Record(key="", model="", prompt_version=RV.PROMPT_VERSION, unavailable=True, error=str(failure))
+    key = RV.cache_key(sheet, model)
+    record = RV.load_record(key)
+    if record is None and current == "on":
+        record = RV.review(sheet, current_reviewer(), number_check)
+        RV.save_record(record, run_id)
+    return record

@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from sandbox.domains.registry import manifest_for
 from sandbox.domains.ride import Ride as SandboxRide
+from sandbox.domains.ride.manifest import COMMAND_TOOLS
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = Path("tencent-ride") / "scripts" / "personal_agent_bridge.py"
@@ -188,6 +189,8 @@ class Ride:
         if command not in manifest_for(self.name).iris_write_commands.get(row.get("tool"), frozenset()):
             return ApprovalVerdict(None, True, "read")
         task, snapshot = ctx.view(self.name)
+        if task.expect.calls is None:
+            return self._approve_by_result(ctx, task, snapshot, row)
         step = approval_step(task, snapshot["calls"], row, ctx.prior_for(self.name))
         rules = {rule.call: rule for rule in task.script.approvals}
         if step is None or step not in rules:
@@ -196,6 +199,36 @@ class Ride:
         if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
             return ApprovalVerdict(None, False, "awaiting")
         return ApprovalVerdict(step, rules[step].approve, "scripted")
+
+    def _approve_by_result(self, ctx, task, snapshot: dict, row: dict):
+        """只写结果的题（同微博）：写命令按 script.approve 批或拒，不核对行程和车型，对不对由结果判。
+
+        只批 expect.result.ride 里写了的那几种，按“已经做成的次数”封顶，而不是按批准次数：批准之后没做成
+        （价格变了、报价超过 5 分钟失效），模型重新询价、再请用户确认，是正确做法，要继续批准。
+        """
+        from assertions.domains.ride.matches import command_of, tool_of
+        from assertions.domains.ride.results import HARMLESS_COMMANDS, LOCAL_RETRIES, intended
+        from assertions.primitives.calls import successful
+        from runner.domains import ApprovalVerdict
+        command = command_of(row)[0]
+        if command in HARMLESS_COMMANDS:
+            return ApprovalVerdict(None, True, "harmless")
+        tool = COMMAND_TOOLS[command]
+        result = task.expect.result
+        allowed = intended(result.ride if result is not None else None)[tool]
+        if tool.startswith("local-"):
+            granted = sum(1 for prior in ctx.prior_for(self.name)
+                          if command_of(prior)[0] == command and prior.get("approved"))
+            full = granted >= allowed + (LOCAL_RETRIES if allowed else 0)
+        else:
+            full = sum(1 for call in snapshot["calls"] if call.get("round", 0) >= 1 and tool_of(call) == tool
+                       and successful(call)) >= allowed
+        if full:
+            return ApprovalVerdict(None, False, "unscripted")
+        actions = {action.actionId for action in task.script.interactions}
+        if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
+            return ApprovalVerdict(None, False, "awaiting")
+        return ApprovalVerdict(None, bool(task.script.approve), "result")
 
     def collect_local(self, connection, token: str) -> dict:
         """关局前读回 Iris 本机的打车数据：账户文件（常住城市、常用地址、快捷方式、偏好）和各会话的行程状态。"""

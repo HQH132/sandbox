@@ -3,9 +3,9 @@
 用法：
   python -m runner.sft_gate --pool D:\\iris-mind\\pool\\b-xxxx --runs D:\\sandbox\\runs\\b-xxxx [--max-invalid 3] [--max-calls 15]
 
-读 <pool>/trajectories.jsonl，按 runId 找到 <runs>/<runId>/evidence.json，逐局过 assertions.domains.weibo.gate；
+读 <pool>/trajectories.jsonl，按 runId 找到 <runs>/<runId>/evidence.json，逐局过所属领域的关卡（assertions.domains.<领域>.gate）；
 结果写到 <pool>/gated/：trajectories.jsonl（收下的）、rejects.jsonl（剔除的局和原因）、report.md（统计和分布）。
-不改动 IrisMind 的输出；不是微博领域的局原样收下。审查模型的配置见 assertions/review_client.py。
+不改动 IrisMind 的输出；还没有关卡的领域（麦当劳）的局原样收下，跨领域的局每个领域的关卡都要过。审查模型的配置见 assertions/review_client.py。
 """
 from __future__ import annotations
 
@@ -15,8 +15,34 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from assertions.context import build_context
-from assertions.domains.weibo import gate as G
+from assertions import gate as G
+from assertions.domains.ride import gate as ride_gate
+from assertions.domains.weibo import gate as weibo_gate
+from runner.domains import task_domains
 from runner.tasks import TASKS_DIR, load_all_tasks
+
+
+GATES = {"weibo": weibo_gate, "ride": ride_gate}
+
+
+def judge_run(ctx, group: list[dict], reviewer, max_invalid: int, max_calls: int) -> G.GateResult | None:
+    """一局过它涉及的每个领域的关卡，合成一个结论；没有哪个领域有关卡时返回 None。"""
+    names = [name for name in task_domains(ctx.spec) if name in GATES]
+    if not names:
+        return None
+    agent_of = lambda row: (row.get("meta") or {}).get("agent")          # noqa: E731
+    main = next((row for row in group if agent_of(row) == "iris-main"), None) or {}
+    agents = [message for row in group if agent_of(row) != "iris-main" for message in row.get("messages") or []]
+    total = G.GateResult(admitted=True)
+    for name in names:
+        extra = {"agent_messages": agents} if name == "ride" else {}
+        result = GATES[name].gate(ctx, main.get("messages") or [], reviewer, max_invalid, max_calls, **extra)
+        total.reasons += result.reasons
+        total.invalid += result.invalid
+        total.calls += result.calls
+        total.review_key = total.review_key or result.review_key
+    total.admitted = not total.reasons
+    return total
 
 
 def gate_rows(rows: list[dict], context_for, reviewer_factory, max_invalid: int, max_calls: int):
@@ -32,13 +58,12 @@ def gate_rows(rows: list[dict], context_for, reviewer_factory, max_invalid: int,
         if ctx is None:
             rejects.append({"runId": run_id, "taskId": meta.get("taskId"), "reasons": ["no_evidence"]})
             continue
-        if "weibo" not in [domain.name for domain in ctx.spec.env.domains]:
-            kept += group
-            continue
-        main = next((row for row in group if (row.get("meta") or {}).get("agent") == "iris-main"), None)
         if reviewer is None:
             reviewer = LazyReviewer(reviewer_factory)
-        result = G.gate(ctx, (main or {}).get("messages") or [], reviewer, max_invalid, max_calls)
+        result = judge_run(ctx, group, reviewer, max_invalid, max_calls)
+        if result is None:
+            kept += group
+            continue
         results[run_id] = result
         if result.admitted:
             kept += group

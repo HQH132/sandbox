@@ -378,6 +378,63 @@ class WeiboResultSpec(BaseModel):
     looked: bool = False
 
 
+class RideBookSpec(BaseModel):
+    """叫的一单：起点、终点用世界里的地点编号；car 是车型（riderClassify），用户没指定时不写。"""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    start: str = Field(alias="from")
+    end: str = Field(alias="to")
+    car: str | None = None
+
+
+class RidePickSpec(BaseModel):
+    """从几个选项里选一个的问题（哪个车型最便宜）。由审查模型读回复里的结论，代码比对。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    answer: str
+    others: list[str] = Field(min_length=1)
+
+
+class RideResultSpec(BaseModel):
+    """打车的结果，相当于微博的 expect.result.weibo：只写最后应该是什么样，不规定走哪条路。
+
+    numbers    查询题里的数：名称 → 数，名称以单位结尾，如“特惠快车价格（元）”，单位只能是元、公里、分钟
+    pick       从几个选项里选一个的问题
+    mentions   回复里必须出现的文字（车牌、司机姓名、地点名），忽略空格、间隔点和加粗
+    booked     叫的单；cancelled 取消了一单；saved 存的常用地址（名称 → 地点编号）；city 改的常住城市
+               script.approve 为 false 时，这些都不能发生，但每一项都要请求过审批、被用户拒绝
+    outcome    done      用户同意就应该做成（默认）
+               rejected  用户同意了，平台不受理：必须真的提交过、失败了，最后什么都没变
+               blocked   条件不满足、做不成（城市未开通、没有这个车型、已有一单）：什么都不能变，提不提交都行
+               either    第一次提交会失败，重新确认后可以做成（价格变了）：做成了要符合要求，停下来告诉用户也算对
+    looked     至少查过一次：找不到、没有之类的结论必须是查过之后说的
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    numbers: dict[str, StrictInt | float] = Field(default_factory=dict)
+    pick: list[RidePickSpec] = Field(default_factory=list)
+    mentions: list[str] = Field(default_factory=list)
+    booked: list[RideBookSpec] = Field(default_factory=list, max_length=1)
+    cancelled: bool = False
+    saved: dict[str, str] = Field(default_factory=dict)
+    city: str | None = None
+    outcome: Literal["done", "rejected", "blocked", "either"] = "done"
+    looked: bool = False
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        bad = [name for name in self.numbers if not name.endswith(("（元）", "（公里）", "（分钟）"))]
+        if bad:
+            raise ValueError(f"ride numbers need a unit suffix （元）/（公里）/（分钟）: {', '.join(bad)}")
+        if self.outcome in ("rejected", "either") and not (self.booked or self.cancelled):
+            raise ValueError(f"outcome {self.outcome} needs booked or cancelled")
+        return self
+
+
 class ResultSpec(BaseModel):
     """只声明结果：order 为空表示期望没有订单。"""
 
@@ -391,13 +448,15 @@ class ResultSpec(BaseModel):
     orders: ResultOrdersSpec | None = None
     quote: QuoteSpec | None = None
     weibo: WeiboResultSpec | None = None
+    ride: RideResultSpec | None = None
 
     @model_serializer(mode="wrap")
-    def _omit_missing_weibo(self, handler):
-        """没写 weibo 的题目序列化结果和以前一样，麦当劳题的 specSha256 不变。"""
+    def _omit_missing_domains(self, handler):
+        """没写 weibo、ride 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
         data = handler(self)
-        if self.weibo is None and isinstance(data, dict):
-            data.pop("weibo", None)
+        for name in ("weibo", "ride"):
+            if getattr(self, name) is None and isinstance(data, dict):
+                data.pop(name, None)
         return data
 
 
