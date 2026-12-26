@@ -1,0 +1,21 @@
+taskId: rds-117
+version: 1
+capability: ride/simple/eta
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-scu>cd-yulin:accepted:3
+script:
+  prompt: 看看我的打车订单，司机还要几分钟能到。
+expect:
+  result:
+    ride:
+      numbers:
+        司机到达还要的时间（分钟）: 9

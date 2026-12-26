@@ -1,0 +1,27 @@
+taskId: rds-111
+version: 1
+capability: ride/simple/status
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-pvg-t2>sh-pearl:driving:4
+script:
+  prompt: 帮我查一下我的打车订单，现在到哪一步了？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这个打车订单现在是什么状态
+        answer: 已经在行程中
+        others:
+        - 还在等司机接单
+        - 司机已接单，正在赶来
+        - 司机已到上车点

@@ -24,7 +24,7 @@
 
 - Add four ride cities (`ride-shenzhen`, `ride-shanghai`, `ride-chengdu`, `ride-hangzhou`) with 24 places, 6 drivers and 3 accounts each, built from YAML materials by `sandbox.domains.ride.world.build` and checked by `sandbox.domains.ride.world.check`.
 
-- Add the ride simple task sets: 100 practice, 11 dev and 30 exam tasks in eleven templates, all of them queries. `python -m runner.taskgen.ride_simple` generates them from the sandbox's own answers. Hangzhou is used by the exam only.
+- Add the ride simple task sets: 150 practice, 11 dev and 30 exam tasks in eleven templates, all of them queries. `python -m runner.taskgen.ride_simple` generates them from the sandbox's own answers. Hangzhou is used by the exam only.
 
 - Add `tasks/ride-sample-01`: 30 hand-written ride tasks that declare results only, five groups of six. Every task has a right way that passes and a typical mistake that fails, and the prices are checked against the real bridge.
 

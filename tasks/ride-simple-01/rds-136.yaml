@@ -1,0 +1,26 @@
+taskId: rds-136
+version: 1
+capability: ride/simple/cancel-fee
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-bay-park>sz-futian-port:waiting:5
+script:
+  prompt: 帮我查一下，我正在进行的打车订单现在取消要收钱吗？先别取消。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 现在取消要不要收费
+        answer: 不收费
+        others:
+        - 要收 5 元
+        - 已经不能取消

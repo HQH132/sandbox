@@ -1,0 +1,26 @@
+taskId: rds-110
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-chunxi>cd-scu:driving:3
+script:
+  prompt: 帮我查一下我正在进行的打车订单是去哪儿的。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这个打车订单的目的地是哪里
+        answer: 四川大学望江校区
+        others:
+        - 春熙路
+        - 玉林小区

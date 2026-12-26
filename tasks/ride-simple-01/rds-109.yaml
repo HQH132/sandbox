@@ -1,0 +1,26 @@
+taskId: rds-109
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-east>cd-jinli:driving:5
+script:
+  prompt: 看看我现在这个打车订单，目的地是哪里。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这个打车订单的目的地是哪里
+        answer: 锦里古街
+        others:
+        - 成都东站
+        - 玉林小区

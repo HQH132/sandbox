@@ -1,0 +1,17 @@
+taskId: rds-148
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 我都存了哪些打车常用地址？
+expect:
+  result:
+    ride:
+      mentions:
+      - 双林小区

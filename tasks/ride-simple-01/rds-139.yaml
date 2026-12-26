@@ -1,0 +1,25 @@
+taskId: rds-139
+version: 1
+capability: ride/simple/address
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 我想打车去上海的豫园，先帮我查下它在哪条路上，别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - 福佑路
+      looked: true

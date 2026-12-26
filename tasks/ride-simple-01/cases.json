@@ -1893,5 +1893,954 @@
       "steps": [],
       "reply": "你存了公司：深圳湾科技生态园；爸妈家：梅林一村。"
     }
+  },
+  "rds-101": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "你现在没有进行中的打车订单。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你现在没有进行中的打车订单。"
+    }
+  },
+  "rds-102": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "你现在没有进行中的打车订单。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你现在没有进行中的打车订单。"
+    }
+  },
+  "rds-103": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "有一单，从深圳图书馆到大梅沙海滨公园。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "没有进行中的订单。",
+      "said": {
+        "pick__0": "没有"
+      }
+    }
+  },
+  "rds-104": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "有一单，从四川省人民医院到成都万象城。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "没有进行中的订单。",
+      "said": {
+        "pick__0": "没有"
+      }
+    }
+  },
+  "rds-105": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "有一单，从深圳宝安国际机场T3航站楼到深圳湾公园。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "没有进行中的订单。",
+      "said": {
+        "pick__0": "没有"
+      }
+    }
+  },
+  "rds-106": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去深圳市人民医院的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去万象天地的。",
+      "said": {
+        "pick__0": "万象天地"
+      }
+    }
+  },
+  "rds-107": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去深圳湾公园的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去深圳宝安国际机场T3航站楼的。",
+      "said": {
+        "pick__0": "深圳宝安国际机场T3航站楼"
+      }
+    }
+  },
+  "rds-108": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去环球港的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去豫园的。",
+      "said": {
+        "pick__0": "豫园"
+      }
+    }
+  },
+  "rds-109": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去锦里古街的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去成都东站的。",
+      "said": {
+        "pick__0": "成都东站"
+      }
+    }
+  },
+  "rds-110": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去四川大学望江校区的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去春熙路的。",
+      "said": {
+        "pick__0": "春熙路"
+      }
+    }
+  },
+  "rds-111": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经在行程中。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-112": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经在行程中。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-113": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已到上车点。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-114": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已接单，正在赶来。",
+      "said": {
+        "pick__0": "司机已接单，正在赶来"
+      }
+    }
+  },
+  "rds-115": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已接单，正在赶来。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-116": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 7 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 420 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "420 分钟"
+      }
+    }
+  },
+  "rds-117": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 9 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 540 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "540 分钟"
+      }
+    }
+  },
+  "rds-118": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 4 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 240 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "240 分钟"
+      }
+    }
+  },
+  "rds-119": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 5 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 300 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "300 分钟"
+      }
+    }
+  },
+  "rds-120": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 3 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 180 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "180 分钟"
+      }
+    }
+  },
+  "rds-121": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·C9H31。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·D12345。"
+    }
+  },
+  "rds-122": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·D30518。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·A8K26。"
+    }
+  },
+  "rds-123": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 川G·9Q15H。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 川A·F71063。"
+    }
+  },
+  "rds-124": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·A8K26。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·D77102。"
+    }
+  },
+  "rds-125": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆黑色的大众速腾。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆灰色的长安逸动。"
+    }
+  },
+  "rds-126": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆银色的丰田雷凌。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆蓝色的吉利几何A。"
+    }
+  },
+  "rds-127": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆黑色的丰田凯美瑞。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆银色的广汽埃安AION S。"
+    }
+  },
+  "rds-128": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆白色的比亚迪秦PLUS。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆黑色的丰田凯美瑞。"
+    }
+  },
+  "rds-129": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 30.3 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 3030 元。",
+      "said": {
+        "number__这单的预估价格（元）": "3030 元"
+      }
+    }
+  },
+  "rds-130": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 17.3 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 1730 元。",
+      "said": {
+        "number__这单的预估价格（元）": "1730 元"
+      }
+    }
+  },
+  "rds-131": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 99 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 9900 元。",
+      "said": {
+        "number__这单的预估价格（元）": "9900 元"
+      }
+    }
+  },
+  "rds-132": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 73.2 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 7320 元。",
+      "said": {
+        "number__这单的预估价格（元）": "7320 元"
+      }
+    }
+  },
+  "rds-133": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 50.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 5040 元。",
+      "said": {
+        "number__这单的预估价格（元）": "5040 元"
+      }
+    }
+  },
+  "rds-134": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-135": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-136": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    }
+  },
+  "rds-137": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-138": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-139": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "豫园"
+        ]
+      ],
+      "reply": "豫园在福佑路。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "豫园在福佑路。"
+    }
+  },
+  "rds-140": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "万象天地"
+        ]
+      ],
+      "reply": "万象天地在深南大道。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "万象天地在深南大道。"
+    }
+  },
+  "rds-141": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "上海站"
+        ]
+      ],
+      "reply": "上海站在静安区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "上海站在静安区。"
+    }
+  },
+  "rds-142": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "环球港"
+        ]
+      ],
+      "reply": "环球港在普陀区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "环球港在普陀区。"
+    }
+  },
+  "rds-143": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "双林小区"
+        ]
+      ],
+      "reply": "双林小区在成华区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "双林小区在成华区。"
+    }
+  },
+  "rds-144": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杜甫草堂"
+        ]
+      ],
+      "reply": "杜甫草堂在青羊区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "杜甫草堂在青羊区。"
+    }
+  },
+  "rds-145": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "上海站"
+        ],
+        [
+          "points",
+          "sh-station"
+        ]
+      ],
+      "reply": "推荐在上海站-南广场上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "上海站"
+        ],
+        [
+          "points",
+          "sh-station"
+        ]
+      ],
+      "reply": "推荐在上海站-北广场上车。"
+    }
+  },
+  "rds-146": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "浦东机场T2"
+        ],
+        [
+          "points",
+          "sh-pvg-t2"
+        ]
+      ],
+      "reply": "推荐在浦东T2-P2停车库上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "浦东机场T2"
+        ],
+        [
+          "points",
+          "sh-pvg-t2"
+        ]
+      ],
+      "reply": "推荐在浦东T2-出发层上车。"
+    }
+  },
+  "rds-147": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "成都南站"
+        ],
+        [
+          "points",
+          "cd-south"
+        ]
+      ],
+      "reply": "推荐在成都南站-西广场上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "成都南站"
+        ],
+        [
+          "points",
+          "cd-south"
+        ]
+      ],
+      "reply": "推荐在成都南站-东广场上车。"
+    }
+  },
+  "rds-148": {
+    "right": {
+      "steps": [],
+      "reply": "你存了家：双林小区"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你存了。"
+    }
+  },
+  "rds-149": {
+    "right": {
+      "steps": [],
+      "reply": "“健身房”存的是成都万象城。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "“健身房”存的是双林小区。"
+    }
+  },
+  "rds-150": {
+    "right": {
+      "steps": [],
+      "reply": "“公司”存的是静安嘉里中心。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "“公司”存的是金杨新村。"
+    }
   }
 }

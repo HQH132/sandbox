@@ -1,0 +1,17 @@
+taskId: rds-150
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 我存的打车常用地址里，“公司”是哪里？
+expect:
+  result:
+    ride:
+      mentions:
+      - 静安嘉里中心

@@ -1,0 +1,25 @@
+taskId: rds-104
+version: 1
+capability: ride/simple/ongoing
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-provincial>cd-mixc:accepted:1
+script:
+  prompt: 帮我看看我现在是不是还有打车订单没结束。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 用户现在有没有进行中的订单
+        answer: 有
+        others:
+        - 没有

@@ -23,9 +23,10 @@ def test_the_files_match_the_generator():
 
 
 def test_the_counts_and_the_split():
-    assert {part: meta["count"] for part, meta in META.items()} == {"train": 100, "dev": 11, "exam": 30}
+    assert {part: meta["count"] for part, meta in META.items()} == {"train": 150, "dev": 11, "exam": 30}
     assert META["exam"]["worlds"] == ["ride-hangzhou"] and "ride-hangzhou" not in META["train"]["worlds"] + META["dev"]["worlds"]
-    assert Counter(entry["template"] for entry in META["train"]["tasks"]) == {name: count for name, (count, _) in G.PLAN.items()}
+    assert Counter(entry["template"] for entry in META["train"]["tasks"]) == {
+        name: count + G.EXTRA[name] for name, (count, _) in G.PLAN.items()}
     slots = [(entry["template"], entry["slot"]) for entry in ENTRIES.values()]
     assert len(set(slots)) == len(slots)                                  # 没有靠换说法重复的题，练习和开发也不重
     assert {entry["phrasing"] for entry in META["train"]["tasks"]} == {1, 2}

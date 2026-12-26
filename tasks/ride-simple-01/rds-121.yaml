@@ -1,0 +1,21 @@
+taskId: rds-121
+version: 1
+capability: ride/simple/plate
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-library>sz-window:accepted:5
+script:
+  prompt: 帮我查一下我正在进行的打车订单，车牌号是多少？
+expect:
+  result:
+    ride:
+      mentions:
+      - 粤B·C9H31

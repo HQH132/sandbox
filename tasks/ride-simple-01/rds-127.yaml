@@ -1,0 +1,22 @@
+taskId: rds-127
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-library>sz-dameisha:accepted:1
+script:
+  prompt: 帮我查一下我正在进行的打车订单，来的是什么车，什么颜色？
+expect:
+  result:
+    ride:
+      mentions:
+      - 黑色
+      - 凯美瑞

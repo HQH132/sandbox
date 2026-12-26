@@ -1,0 +1,22 @@
+taskId: rds-125
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-scu>cd-yulin:arrived:3
+script:
+  prompt: 帮我查一下我正在进行的打车订单，来的是什么车，什么颜色？
+expect:
+  result:
+    ride:
+      mentions:
+      - 黑色
+      - 速腾

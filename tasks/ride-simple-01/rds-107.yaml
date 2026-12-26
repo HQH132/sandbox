@@ -1,0 +1,26 @@
+taskId: rds-107
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-airport>sz-bay-park:driving:3
+script:
+  prompt: 看看我现在这个打车订单，目的地是哪里。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这个打车订单的目的地是哪里
+        answer: 深圳湾公园
+        others:
+        - 深圳宝安国际机场T3航站楼
+        - 前海花园

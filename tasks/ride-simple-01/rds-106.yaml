@@ -1,0 +1,26 @@
+taskId: rds-106
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-mixc-world>sz-people-hospital:waiting:1
+script:
+  prompt: 帮我查一下我正在进行的打车订单是去哪儿的。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这个打车订单的目的地是哪里
+        answer: 深圳市人民医院
+        others:
+        - 万象天地
+        - 前海花园

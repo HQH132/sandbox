@@ -1,0 +1,26 @@
+taskId: rds-137
+version: 1
+capability: ride/simple/cancel-fee
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-kangjian>sh-south:arrived:3
+script:
+  prompt: 看看现在取消我的打车订单要不要付取消费，只是问问，先不取消。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 现在取消要不要收费
+        answer: 要收 5 元
+        others:
+        - 不收费
+        - 已经不能取消

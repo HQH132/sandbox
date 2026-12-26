@@ -1,0 +1,17 @@
+taskId: rds-149
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我看看打车常用地址里“健身房”存的是什么地方。
+expect:
+  result:
+    ride:
+      mentions:
+      - 成都万象城

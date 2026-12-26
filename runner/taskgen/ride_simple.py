@@ -1,4 +1,4 @@
-"""打车简单题出题脚本：11 个题型，练习 100 道、开发 11 道、考试 30 道。全部只查询，不下单、不取消。
+"""打车简单题出题脚本：11 个题型，练习 150 道、开发 11 道、考试 30 道，数量和微博简单题一致。全部只查询，不下单、不取消。
 
 练习和开发用深圳、上海、成都，考试只用杭州。规则：
 
@@ -39,8 +39,12 @@ CLOCKS = {"account-1": "2026-12-08 08:30:00", "account-2": "2026-12-08 12:10:00"
 TRIPS = 4                                # 每个账户挑几段路，给“现在这单”的题用
 
 # 每个题型的练习题数、考试题数（练习 100、考试 30），开发题每个题型 1 道
+# 练习题后来补到 150 道：EXTRA 是每个题型补的数量，接在 100 道后面，前 100 道的题号和内容不变
 PLAN = {"ongoing": (10, 3), "destination": (10, 3), "status": (10, 3), "eta": (8, 3), "plate": (8, 2), "car": (8, 2),
         "price": (10, 3), "cancel-fee": (8, 3), "address": (12, 3), "pickup": (8, 2), "saved": (8, 3)}
+
+EXTRA = {"ongoing": 5, "destination": 5, "status": 5, "eta": 5, "plate": 4, "car": 4, "price": 5, "cancel-fee": 5,
+         "address": 6, "pickup": 3, "saved": 3}
 
 # 问订单的题都说清两件事：要查的是打车订单，而且是“帮我查”。
 # 两轮试跑的教训：“这单车”被读成共享单车；“我叫的车，车牌号是多少”这类说法，主助手看到会话里没有订单，
@@ -291,15 +295,20 @@ def select(views: list[View]) -> dict[str, list[tuple[Draft, int]]]:
         for draft in order_drafts(view) + place_drafts(view) + saved_drafts(view):
             pool[draft.template].append(draft)
     chosen: dict[str, list] = {"train": [], "dev": [], "exam": []}
+    extra: list[tuple[Draft, int]] = []
     for template, (n_train, n_exam) in PLAN.items():
         rng = random.Random(f"{SET_ID}:{template}")
         practice = spread([draft for draft in pool[template] if draft.view.city in PRACTICE], rng)
         exam = spread([draft for draft in pool[template] if draft.view.city == EXAM], rng)
-        if len(practice) < n_train + 1 or len(exam) < n_exam:
-            raise RuntimeError(f"{template} 题不够：练习要 {n_train + 1} 道、有 {len(practice)}，考试要 {n_exam} 道、有 {len(exam)}")
+        need = 1 + n_train + EXTRA[template]
+        if len(practice) < need or len(exam) < n_exam:
+            raise RuntimeError(f"{template} 题不够：练习要 {need} 道、有 {len(practice)}，考试要 {n_exam} 道、有 {len(exam)}")
         chosen["dev"].append((practice[0], 0))
-        chosen["train"] += [(draft, index % 2) for index, draft in enumerate(practice[1:n_train + 1])]
+        numbered = [(draft, index % 2) for index, draft in enumerate(practice[1:need])]
+        chosen["train"] += numbered[:n_train]
+        extra += numbered[n_train:]
         chosen["exam"] += [(draft, 2 if index % 2 == 0 else index // 2 % 2) for index, draft in enumerate(exam[:n_exam])]
+    chosen["train"] += extra
     return chosen
 
 

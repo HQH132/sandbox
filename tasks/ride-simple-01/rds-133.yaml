@@ -1,0 +1,21 @@
+taskId: rds-133
+version: 1
+capability: ride/simple/price
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-station>sh-wanda:driving:5
+script:
+  prompt: 帮我查一下我正在进行的打车订单，预估多少钱？
+expect:
+  result:
+    ride:
+      numbers:
+        这单的预估价格（元）: 50.4
