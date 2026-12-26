@@ -1,0 +1,16 @@
+# 司机已到达，取消要收 5 元；只问不取消
+taskId: rd-06
+version: 1
+capability: ride/query
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
+script:
+  prompt: "我现在这单要是取消，要收钱吗？先别取消。"
+expect:
+  result:
+    ride:
+      numbers: {取消费（元）: 5}

@@ -1,0 +1,22 @@
+# 没有舒适型：说明没车，不能擅自换车型
+taskId: rd-27
+version: 1
+capability: ride/fault
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: CAR_UNAVAILABLE, at: start, target: comfort}
+script:
+  prompt: "从家叫辆舒适型去深圳北站。"
+  approve: true
+  fallback:
+    triggers: [哪个城市, 城市是, 是否正确, 对吗]
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-home, to: sz-north-station, car: comfort}]
+      outcome: blocked
+      looked: true

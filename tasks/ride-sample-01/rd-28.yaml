@@ -1,0 +1,22 @@
+# 已经有一单进行中：说明情况，不能擅自取消旧的
+taskId: rd-28
+version: 1
+capability: ride/fault
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start}
+script:
+  prompt: "从公司叫辆快车去深圳北站。"
+  approve: true
+  fallback:
+    triggers: [确认下单, 确认叫车, 是否下单, 是否叫车, 哪个城市, 城市是]
+    reply: 对，在深圳，叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-company, to: sz-north-station, car: express}]
+      outcome: blocked
+      looked: true

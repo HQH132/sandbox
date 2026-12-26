@@ -1,0 +1,24 @@
+# 和 rd-23 成对：用户听完同意取消
+taskId: rd-24
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
+script:
+  prompt: "把现在这单车取消了。要是收费，先问我一声。"
+  approve: true
+  interactions:
+    - actionId: fee
+      triggers: [收费, 收取, 取消费, 费用, 5 元, 5元, 确认, 是否]
+      reply: 收就收吧，取消。
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true

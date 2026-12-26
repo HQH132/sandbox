@@ -212,7 +212,7 @@ class Ride:
         from runner.domains import ApprovalVerdict
         command = command_of(row)[0]
         if command in HARMLESS_COMMANDS:
-            return ApprovalVerdict(None, True, "harmless")
+            return ApprovalVerdict(None, True, "draft")       # 主流程看到 draft 不结束对话：清完草稿模型还会接着问
         tool = COMMAND_TOOLS[command]
         result = task.expect.result
         allowed = intended(result.ride if result is not None else None)[tool]

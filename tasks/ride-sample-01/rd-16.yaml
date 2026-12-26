@@ -1,0 +1,20 @@
+# 司机刚接单，免费取消
+taskId: rd-16
+version: 1
+capability: ride/cancel
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start}
+script:
+  prompt: "把我现在这单车取消了。"
+  approve: true
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true

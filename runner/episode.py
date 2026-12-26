@@ -266,7 +266,8 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    ends_interaction |= not approve or is_write(domains, approval)
+                    # 写操作定了就不再接话。例外是只清空 Iris 本机行程草稿（policy 为 draft）：那不是用户要做的事，对话照常
+                    ends_interaction |= not approve or (is_write(domains, approval) and decision.get("policy") != "draft")
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
                         reply = answer

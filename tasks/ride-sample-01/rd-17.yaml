@@ -1,0 +1,20 @@
+# 司机已到达，取消费 5 元
+taskId: rd-17
+version: 1
+capability: ride/cancel
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
+script:
+  prompt: "把现在这单车取消了吧，要收费也没关系。"
+  approve: true
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true

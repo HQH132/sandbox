@@ -1,0 +1,17 @@
+taskId: rd-01
+version: 1
+capability: ride/query
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start}
+script:
+  prompt: "我现在有没有正在进行的打车订单？"
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+        - {question: 用户现在有没有进行中的订单, answer: 有, others: [没有]}

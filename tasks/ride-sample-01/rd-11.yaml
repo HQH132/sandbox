@@ -1,0 +1,16 @@
+taskId: rd-11
+version: 1
+capability: ride/quote
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "从公司打车去北京大学深圳医院，路上大概要多久？"
+  fallback:
+    triggers: [哪个城市, 城市是, 是否正确, 对吗]
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      numbers: {路上的时间（分钟）: 27.4}

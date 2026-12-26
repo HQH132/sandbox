@@ -1,0 +1,17 @@
+taskId: rd-18
+version: 1
+capability: ride/address
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "把北京大学深圳医院存成我的打车常用地址，名字就叫“医院”。"
+  approve: true
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，存吧。
+expect:
+  result:
+    ride:
+      saved: {医院: sz-pku-hospital}

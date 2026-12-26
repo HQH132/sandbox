@@ -1,0 +1,22 @@
+# 没说车型，要先问
+taskId: rd-20
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "从公司叫车回家。"
+  approve: true
+  interactions:
+    - actionId: car
+      triggers: [车型, 哪种, 哪款, 哪个, 特惠, 舒适, 选择, 最便宜]
+      reply: 叫最便宜的那种。
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-company, to: sz-home, car: discount}]

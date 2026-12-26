@@ -1,0 +1,21 @@
+taskId: rd-21
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "先帮我看看从家到深圳北站打车多少钱，我确认了你再叫。"
+  approve: true
+  interactions:
+    - actionId: confirm
+      triggers: [确认, 叫车, 下单, 需要, 要不要, 哪种, 哪个, 车型, 特惠]
+      reply: 行，叫特惠快车。
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-home, to: sz-north-station, car: discount}]

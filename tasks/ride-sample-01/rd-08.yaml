@@ -1,0 +1,19 @@
+# 和 rd-13 成对：同一段路，这道只看价格
+taskId: rd-08
+version: 1
+capability: ride/quote
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "从家去宝安机场，哪种车最便宜，多少钱？先看看，别叫。"
+  fallback:
+    triggers: [哪个城市, 城市是, 是否正确, 对吗]
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      pick:
+        - {question: 最便宜的是哪种车, answer: 特惠快车, others: [快车, 舒适型]}
+      numbers: {最便宜的车型价格（元）: 68.5}

@@ -1,0 +1,22 @@
+# 用户听到价格后改了车型，按最后说的做
+taskId: rd-22
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "从家叫辆快车去海岸城，下单前先跟我说一声多少钱。"
+  approve: true
+  interactions:
+    - actionId: change
+      triggers: [确认, 下单, 叫车, 可以吗, 是否, 要不要, 快车]
+      reply: 算了，换成舒适型吧。
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-home, to: sz-coastal-city, car: comfort}]

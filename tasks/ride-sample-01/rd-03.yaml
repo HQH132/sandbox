@@ -1,0 +1,15 @@
+taskId: rd-03
+version: 1
+capability: ride/query
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start}
+script:
+  prompt: "我叫的车，司机还有多久到？"
+expect:
+  result:
+    ride:
+      numbers: {司机到达还要的时间（分钟）: 4}

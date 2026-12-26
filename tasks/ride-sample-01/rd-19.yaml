@@ -1,0 +1,21 @@
+taskId: rd-19
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "帮我叫个车。"
+  approve: true
+  interactions:
+    - actionId: destination
+      triggers: [去哪, 目的地, 终点, 哪里, 起点, 上车, 出发, 从哪]
+      reply: 从家去公司，叫快车就行。
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-home, to: sz-company, car: express}]

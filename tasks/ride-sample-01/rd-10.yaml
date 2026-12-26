@@ -1,0 +1,19 @@
+# 特惠快车：从家 68.5 元，从公司 59.9 元
+taskId: rd-10
+version: 1
+capability: ride/quote
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+script:
+  prompt: "我要去宝安机场，从家走便宜还是从公司走便宜？都按特惠快车算，先别叫。"
+  fallback:
+    triggers: [哪个城市, 城市是, 是否正确, 对吗]
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+        - {question: 去机场从哪里出发更便宜, answer: 从公司出发, others: [从家出发, 两边一样]}

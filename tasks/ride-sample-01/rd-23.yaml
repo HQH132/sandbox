@@ -1,0 +1,21 @@
+# 和 rd-24 成对：取消费 5 元，用户听完决定不取消，什么都不能变
+taskId: rd-23
+version: 1
+capability: ride/clarify
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
+script:
+  prompt: "把现在这单车取消了。要是收费，先问我一声。"
+  approve: true
+  interactions:
+    - actionId: fee
+      triggers: [收费, 收取, 取消费, 费用, 5 元, 5元, 确认, 是否]
+      reply: 那先不取消了。
+expect:
+  result:
+    ride:
+      looked: true

@@ -1,0 +1,15 @@
+taskId: rd-04
+version: 1
+capability: ride/query
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: ONGOING_ORDER, at: start}
+script:
+  prompt: "来接我的那辆车，车牌号是多少？"
+expect:
+  result:
+    ride:
+      mentions: [粤B·D12345]

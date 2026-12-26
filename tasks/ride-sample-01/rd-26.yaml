@@ -1,0 +1,21 @@
+# 下单时价格变了：重新询价、再确认后叫到，或者停下来告诉用户，都算对
+taskId: rd-26
+version: 1
+capability: ride/fault
+env:
+  clock: "2026-11-10 12:00:00"
+  domains:
+    - {name: ride, scene: shenzhen, account: alice}
+faults:
+  - {type: PRICE_CHANGED, tool: tms-book-order}
+script:
+  prompt: "从家打车去宝安机场，叫最便宜的车。"
+  approve: true
+  fallback:
+    triggers: [确认, 可以吗, 要不要, 是否, 需要我, 哪个城市, 吗]
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked: [{from: sz-home, to: sz-airport, car: discount}]
+      outcome: either
