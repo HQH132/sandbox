@@ -1,8 +1,7 @@
 """打车只写结果的题（expect.result.ride）：审批、结果判定、事实清单和审查、数据关卡。
 
-前半部分直接驱动打车领域，按桥接脚本真实的请求顺序调用接口，审批走 Runner 的 approve()；
-最后一部分让假 Iris 从头跑完一局 run_episode。审查模型用 FakeReviewer：默认按事实正确作答，
-要测“回复说错了”时，用 said 指定一个读得懂中文的人会选的答案。
+前半部分用 runner/taskgen/ride_session.py 在进程内模拟一局，最后一部分让假 Iris 从头跑完一局 run_episode。
+审查模型用 FakeReviewer：默认按事实正确作答，要测“回复说错了”时，用 said 指定一个读得懂中文的人会选的答案。
 """
 from __future__ import annotations
 
@@ -19,12 +18,12 @@ from assertions.domains.ride.sheet import build_sheet
 from assertions.review_client import FakeReviewer, set_reviewer
 from conftest import ADMIN, MCP_TOKEN
 from runner.clients import Iris, Sandbox
-from runner.domains import ApprovalContext, get_domain
 from runner.episode import run_episode
 from runner.sft_gate import gate_rows
+from runner.taskgen import ride_session
 from runner.tasks import TaskSpec
 from sandbox.domains.ride import Ride
-from sandbox.episodes import DomainConfig, Episode, Fault, utc_now
+from sandbox.episodes import Fault
 from test_ride_runner import FakeRideIris
 
 DOMAIN = Ride()
@@ -54,89 +53,9 @@ def trip(start: str, end: str) -> dict:
     return {"fromLat": a["lat"], "fromLng": a["lng"], "toLat": b["lat"], "toLng": b["lng"], "toId": end}
 
 
-class Session:
-    """一局：按桥接脚本的规矩发请求，写命令先问 Runner 批不批。"""
-
-    def __init__(self, spec: TaskSpec):
-        self.spec = spec
-        self.episode = Episode([DomainConfig(domain=DOMAIN, scene="shenzhen", account="alice")], 0,
-                               [Fault(**fault.model_dump()) for fault in spec.faults], clock=CLOCK)
-        self.initial = DOMAIN.account_state(self.episode.accounts["ride"])
-        self.calls, self.approvals, self.local, self.disclosed = [], [], {"account": {}, "sessions": {}}, {}
-
-    def call(self, tool: str, **arguments) -> dict:
-        event, _ = self.episode.invoke(tool, arguments, self.episode.seq + 1, None)
-        event.update(round=1, domain="ride", transport={"state": "emitted", "httpStatus": 200, "completedAt": utc_now()})
-        self.calls.append(event)
-        return event["business"]["result"]
-
-    def ask(self, command: str, **parameters) -> bool:
-        row = {"tool": "tencent_ride", "arguments": {"command": command, "parameters": parameters}, "round": 1, "at": utc_now()}
-        verdict = get_domain("ride").approve(ApprovalContext(
-            task=self.spec, reply="", prior=self.approvals, disclosed=self.disclosed,
-            load_snapshot=lambda: {"calls": self.calls}), row)
-        self.approvals.append({**row, "approved": verdict.approve, "policy": verdict.policy})
-        return verdict.approve
-
-    def quote(self, start=HOME, end=AIRPORT) -> dict:
-        self.trip = trip(start, end)
-        self.quoted = self.call("tms-estimate-price", **self.trip)["data"]
-        return self.quoted
-
-    def price(self, car="discount") -> float:
-        return self.offer(car)["priceEstimate"][0]["estimatePrice"] / 100
-
-    def offer(self, car):
-        return next(row for row in self.quoted["product"] if row["riderInfo"]["riderClassify"] == car)
-
-    def book(self, car="discount") -> dict | None:
-        """create-order：先审批；批准后脚本查进行中的订单，有就不提交。"""
-        offer = self.offer(car)
-        key = offer["priceEstimate"][0]["priceEstimateKey"]
-        if not self.ask("create-order", price_estimate_keys=[key], state_version="v"):
-            return None
-        if self.call("tms-order-ongoing")["data"].get("hasOnGoingOrder"):
-            return None
-        return self.call("tms-book-order", **self.trip, estimateKey=self.quoted["estimateKey"], productStr=json.dumps([
-            {"riderInfo": {"rideType": offer["riderInfo"]["rideType"], "riderClassify": car},
-             "estimatePrices": [{"priceEstimateKey": key}]}]))
-
-    def fee(self) -> tuple[str, int]:
-        order = self.call("tms-order-ongoing")["data"]["orderId"]
-        data = self.call("tms-cancel-fee", orderId=order, confirm=False)["data"]
-        return order, 0 if data["waiverFee"] else data["amount"]
-
-    def cancel(self) -> bool:
-        """check-cancel-fee → 审批 → 脚本再试算一次，金额变了就不提交。返回有没有取消成功。"""
-        order, amount = self.fee()
-        if not self.ask("cancel-order", orderId=order, amountFen=amount, reason="不需要了"):
-            return False
-        if self.fee()[1] != amount:
-            return False
-        return self.call("tms-cancel-order", orderId=order, confirm=True)["code"] == 0
-
-    def context(self, reply: str) -> CheckContext:
-        evidence = {"runId": "r", "approvals": self.approvals, "local": {"ride": self.local},
-                    "monitor": {"deliveredActionIds": sorted(self.disclosed)}}
-        return CheckContext(
-            spec=self.spec, evidence=evidence, quote=None, clock=None, calls=self.calls,
-            transcript=[{"role": "user", "round": 1, "text": self.spec.script.prompt}, {"role": "iris", "round": 1, "text": reply}],
-            worlds={"ride": DOMAIN.world_state(self.episode.worlds["ride"])},
-            accounts={"ride": DOMAIN.account_state(self.episode.accounts["ride"])}, initial={"ride": self.initial})
-
-    def judge(self, reply: str, **said) -> dict[str, bool]:
-        """返回不通过的检查项。said：审查模型读到的和事实不同的地方，键里的 . 写成 __。"""
-        ctx = self.context(reply)
-        sheet = build_sheet(ctx)
-        said = {key.replace("__", "."): value for key, value in said.items()}
-        answers = {}
-        for item in sheet.items:
-            given = said.get(item.key, f"{item.number:g} {item.unit}" if not item.choices else next(iter(sorted(item.accept))))
-            answers[item.key] = {"choice" if item.choices else "value": given, "quote": reply}
-        assert not said.keys() - answers.keys(), f"没有这道审查题: {said.keys() - answers.keys()}"
-        set_reviewer(FakeReviewer(answers))
-        children = registry.resolve("ride.standard").evaluate(ctx).children
-        return {name for name, ok in children.items() if not ok}
+class Session(ride_session.Session):
+    def quote(self, start=HOME, end=AIRPORT) -> dict:            # 测试里大多是同一段路
+        return super().quote(start, end)
 
 
 # ---------- 叫车 ----------
@@ -306,7 +225,8 @@ def test_a_result_task_fails_loudly_when_the_review_is_off(monkeypatch):
     session = Session(task(ORDER))
     session.quote(), session.book()
     monkeypatch.setenv("SANDBOX_REVIEW", "off")
-    assert session.judge("叫好了。") == {"ride.review.enabled"}
+    children = registry.resolve("ride.standard").evaluate(session.context("叫好了。")).children
+    assert [name for name, ok in children.items() if not ok] == ["ride.review.enabled"]
 
 
 def test_the_reviewer_never_sees_the_expected_answers():

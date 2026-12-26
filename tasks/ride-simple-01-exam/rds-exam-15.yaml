@@ -1,0 +1,22 @@
+taskId: rds-exam-15
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-jiangnan>hz-olympic:accepted:0
+script:
+  prompt: 接我的车长什么样，颜色和车型说一下。
+expect:
+  result:
+    ride:
+      mentions:
+      - 白色
+      - 几何C

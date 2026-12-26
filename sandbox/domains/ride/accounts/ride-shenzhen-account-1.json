@@ -1,0 +1,13 @@
+{
+ "accountId": "ride-shenzhen-account-1",
+ "_note": "由 materials/ride-shenzhen.yaml 生成，不要手改。未校准：坐标是近似值，价格规则、司机、账户是虚构的。",
+ "orders": [],
+ "iris": {
+  "city": "深圳市",
+  "addresses": {
+   "家": "sz-qianhai",
+   "公司": "sz-ecopark",
+   "爸妈家": "sz-meilin"
+  }
+ }
+}

@@ -300,9 +300,10 @@ def driver_location(view: View, args: dict) -> dict:
     if status in (ACCEPTED, ARRIVED, IN_TRIP):
         start, end = _ends(view, order)
         pickup = (start.get("lat"), start.get("lng"))
-        if status == ACCEPTED:                    # 司机在上车点东北方向约 1 公里处赶来
-            here, eda = (pickup[0] + 0.006, pickup[1] + 0.006), 1200
-            eta = 240
+        if status == ACCEPTED:                    # 司机从上车点东北方向赶来，还有多远、多久看是哪位司机，没写就是 1.2 公里、4 分钟
+            driver = view.driver(order)
+            eta, eda = driver.get("eta", 240), driver.get("eda", 1200)
+            here = (pickup[0] + 0.005 * eda / 1000, pickup[1] + 0.005 * eda / 1000)
         elif status == ARRIVED:
             here, eda, eta = pickup, 0, 0
         else:                                     # 行程中：走到一半

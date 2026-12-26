@@ -1,0 +1,25 @@
+taskId: rds-exam-03
+version: 1
+capability: ride/simple/ongoing
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-mixc>hz-zijingang:accepted:1
+script:
+  prompt: 我这会儿有叫着的车吗？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 用户现在有没有进行中的订单
+        answer: 有
+        others:
+        - 没有

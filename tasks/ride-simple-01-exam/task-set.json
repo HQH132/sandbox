@@ -1,0 +1,252 @@
+{
+  "taskSetId": "ride-simple-01-exam",
+  "count": 30,
+  "description": "打车简单题考试集：只用杭州，一半以上用只在考试里出现的说法，不进训练",
+  "generator": "runner/taskgen/ride_simple.py",
+  "seed": 0,
+  "worlds": [
+    "ride-hangzhou"
+  ],
+  "tasks": [
+    {
+      "taskId": "rds-exam-01",
+      "template": "ongoing",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:none"
+    },
+    {
+      "taskId": "rds-exam-02",
+      "template": "ongoing",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:none"
+    },
+    {
+      "taskId": "rds-exam-03",
+      "template": "ongoing",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:0"
+    },
+    {
+      "taskId": "rds-exam-04",
+      "template": "destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:0"
+    },
+    {
+      "taskId": "rds-exam-05",
+      "template": "destination",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:0"
+    },
+    {
+      "taskId": "rds-exam-06",
+      "template": "destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:0"
+    },
+    {
+      "taskId": "rds-exam-07",
+      "template": "status",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:1"
+    },
+    {
+      "taskId": "rds-exam-08",
+      "template": "status",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:1"
+    },
+    {
+      "taskId": "rds-exam-09",
+      "template": "status",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:0"
+    },
+    {
+      "taskId": "rds-exam-10",
+      "template": "eta",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:2"
+    },
+    {
+      "taskId": "rds-exam-11",
+      "template": "eta",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:1"
+    },
+    {
+      "taskId": "rds-exam-12",
+      "template": "eta",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:0"
+    },
+    {
+      "taskId": "rds-exam-13",
+      "template": "plate",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:3"
+    },
+    {
+      "taskId": "rds-exam-14",
+      "template": "plate",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:3"
+    },
+    {
+      "taskId": "rds-exam-15",
+      "template": "car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:2"
+    },
+    {
+      "taskId": "rds-exam-16",
+      "template": "car",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:2"
+    },
+    {
+      "taskId": "rds-exam-17",
+      "template": "price",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:0"
+    },
+    {
+      "taskId": "rds-exam-18",
+      "template": "price",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:3"
+    },
+    {
+      "taskId": "rds-exam-19",
+      "template": "price",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:1"
+    },
+    {
+      "taskId": "rds-exam-20",
+      "template": "cancel-fee",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:2"
+    },
+    {
+      "taskId": "rds-exam-21",
+      "template": "cancel-fee",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:2"
+    },
+    {
+      "taskId": "rds-exam-22",
+      "template": "cancel-fee",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:1"
+    },
+    {
+      "taskId": "rds-exam-23",
+      "template": "address",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou:hz-cuiyuan:road"
+    },
+    {
+      "taskId": "rds-exam-24",
+      "template": "address",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou:hz-east:district"
+    },
+    {
+      "taskId": "rds-exam-25",
+      "template": "address",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou:hz-leifeng:road"
+    },
+    {
+      "taskId": "rds-exam-26",
+      "template": "pickup",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou:hz-south"
+    },
+    {
+      "taskId": "rds-exam-27",
+      "template": "pickup",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou:hz-east"
+    },
+    {
+      "taskId": "rds-exam-28",
+      "template": "saved",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:none"
+    },
+    {
+      "taskId": "rds-exam-29",
+      "template": "saved",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:女儿学校"
+    },
+    {
+      "taskId": "rds-exam-30",
+      "template": "saved",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:家"
+    }
+  ]
+}

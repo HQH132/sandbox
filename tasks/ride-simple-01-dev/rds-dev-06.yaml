@@ -1,0 +1,22 @@
+taskId: rds-dev-06
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-chunxi>cd-shuangliu:accepted:1
+script:
+  prompt: 来接我的是什么车，什么颜色？
+expect:
+  result:
+    ride:
+      mentions:
+      - 银色
+      - 雷凌

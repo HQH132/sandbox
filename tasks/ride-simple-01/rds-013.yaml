@@ -1,0 +1,26 @@
+taskId: rds-013
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-excellence>sz-bay-park:arrived:3
+script:
+  prompt: 我现在这单车是去哪儿的？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 深圳湾公园
+        others:
+        - 卓越世纪中心
+        - 前海花园

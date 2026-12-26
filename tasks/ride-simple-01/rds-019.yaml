@@ -1,0 +1,26 @@
+taskId: rds-019
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-dameisha>sz-szu:accepted:2
+script:
+  prompt: 我现在这单车是去哪儿的？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 深圳大学粤海校区
+        others:
+        - 大梅沙海滨公园
+        - 前海花园

@@ -1,0 +1,21 @@
+taskId: rds-056
+version: 1
+capability: ride/simple/price
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-yuyuan>sh-global-harbor:arrived:3
+script:
+  prompt: 帮我看下现在这单打车大概要花多少。
+expect:
+  result:
+    ride:
+      numbers:
+        这单的预估价格（元）: 48.9

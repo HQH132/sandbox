@@ -1,0 +1,26 @@
+taskId: rds-070
+version: 1
+capability: ride/simple/cancel-fee
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-kuanzhai>cd-huaxi:arrived:2
+script:
+  prompt: 帮我看看现在取消这单车要不要付取消费，只是问问，先不取消。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 现在取消要不要收费
+        answer: 要收 5 元
+        others:
+        - 不收费
+        - 已经不能取消

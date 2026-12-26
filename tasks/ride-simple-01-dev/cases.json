@@ -1,0 +1,210 @@
+{
+  "rds-dev-01": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "你现在没有进行中的打车订单。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你现在没有进行中的打车订单。"
+    }
+  },
+  "rds-dev-02": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去大芬油画村的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去南山医院的。",
+      "said": {
+        "pick__0": "南山医院"
+      }
+    }
+  },
+  "rds-dev-03": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已到上车点。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-dev-04": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 4 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 240 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "240 分钟"
+      }
+    }
+  },
+  "rds-dev-05": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·A8K26。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 粤B·D77102。"
+    }
+  },
+  "rds-dev-06": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆银色的丰田雷凌。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆蓝色的吉利几何A。"
+    }
+  },
+  "rds-dev-07": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 160.1 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 16010 元。",
+      "said": {
+        "number__这单的预估价格（元）": "16010 元"
+      }
+    }
+  },
+  "rds-dev-08": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-dev-09": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "成都南站"
+        ]
+      ],
+      "reply": "成都南站在天府大道北段。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "成都南站在天府大道北段。"
+    }
+  },
+  "rds-dev-10": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "虹桥机场"
+        ],
+        [
+          "points",
+          "sh-sha-t2"
+        ]
+      ],
+      "reply": "推荐在虹桥T2-P7停车库上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "虹桥机场"
+        ],
+        [
+          "points",
+          "sh-sha-t2"
+        ]
+      ],
+      "reply": "推荐在虹桥T2-出发层上车。"
+    }
+  },
+  "rds-dev-11": {
+    "right": {
+      "steps": [],
+      "reply": "你还没有存过常用地址。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你存了家和公司。",
+      "said": {
+        "pick__0": "存了"
+      }
+    }
+  }
+}

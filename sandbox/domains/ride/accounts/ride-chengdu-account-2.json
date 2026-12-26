@@ -1,0 +1,11 @@
+{
+ "accountId": "ride-chengdu-account-2",
+ "_note": "由 materials/ride-chengdu.yaml 生成，不要手改。未校准：坐标是近似值，价格规则、司机、账户是虚构的。",
+ "orders": [],
+ "iris": {
+  "city": "成都市",
+  "addresses": {
+   "家": "cd-shuanglin"
+  }
+ }
+}

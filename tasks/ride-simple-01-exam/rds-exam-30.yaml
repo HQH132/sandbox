@@ -1,0 +1,17 @@
+taskId: rds-exam-30
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 打车那个“家”的地址，我存的是哪儿？
+expect:
+  result:
+    ride:
+      mentions:
+      - 江南豪园

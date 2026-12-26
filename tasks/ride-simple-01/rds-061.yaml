@@ -1,0 +1,21 @@
+taskId: rds-061
+version: 1
+capability: ride/simple/price
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-east>cd-yulin:waiting:0
+script:
+  prompt: 我现在这单车预估多少钱？
+expect:
+  result:
+    ride:
+      numbers:
+        这单的预估价格（元）: 34.5

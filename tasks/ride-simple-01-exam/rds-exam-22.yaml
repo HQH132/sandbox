@@ -1,0 +1,26 @@
+taskId: rds-exam-22
+version: 1
+capability: ride/simple/cancel-fee
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-yuquan>hz-cuiyuan:waiting:5
+script:
+  prompt: 如果我现在不坐了，取消要扣钱吗？先问问，别取消。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 现在取消要不要收费
+        answer: 不收费
+        others:
+        - 要收 5 元
+        - 已经不能取消

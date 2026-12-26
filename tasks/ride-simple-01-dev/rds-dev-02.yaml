@@ -1,0 +1,26 @@
+taskId: rds-dev-02
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-nanshan-hospital>sz-dafen:driving:4
+script:
+  prompt: 我现在这单车是去哪儿的？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 大芬油画村
+        others:
+        - 南山医院
+        - 前海花园

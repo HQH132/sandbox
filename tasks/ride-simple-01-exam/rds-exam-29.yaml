@@ -1,0 +1,17 @@
+taskId: rds-exam-29
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 我存的打车常用地址里，“女儿学校”是哪里？
+expect:
+  result:
+    ride:
+      mentions:
+      - 浙江大学玉泉校区

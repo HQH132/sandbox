@@ -1,0 +1,13 @@
+{
+ "accountId": "ride-hangzhou-account-1",
+ "_note": "由 materials/ride-hangzhou.yaml 生成，不要手改。未校准：坐标是近似值，价格规则、司机、账户是虚构的。",
+ "orders": [],
+ "iris": {
+  "city": "杭州市",
+  "addresses": {
+   "家": "hz-cuiyuan",
+   "公司": "hz-haichuang",
+   "女儿学校": "hz-yuquan"
+  }
+ }
+}

@@ -1,0 +1,21 @@
+taskId: rds-039
+version: 1
+capability: ride/simple/plate
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-happy-valley>sz-meilin:accepted:0
+script:
+  prompt: 来接我的那辆车，车牌号是多少？
+expect:
+  result:
+    ride:
+      mentions:
+      - 粤B·D12345

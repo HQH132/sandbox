@@ -1,0 +1,22 @@
+taskId: rds-054
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-kuanzhai>cd-huaxi:arrived:2
+script:
+  prompt: 帮我看看我叫的车是什么颜色、什么型号。
+expect:
+  result:
+    ride:
+      mentions:
+      - 蓝色
+      - 几何A

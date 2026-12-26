@@ -1,0 +1,21 @@
+taskId: rds-exam-13
+version: 1
+capability: ride/simple/plate
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-library>hz-station:arrived:3
+script:
+  prompt: 我要找车，车牌号报给我。
+expect:
+  result:
+    ride:
+      mentions:
+      - 浙A·D95716

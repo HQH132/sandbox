@@ -1,0 +1,22 @@
+taskId: rds-052
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-airport>sz-bay-park:accepted:3
+script:
+  prompt: 帮我看看我叫的车是什么颜色、什么型号。
+expect:
+  result:
+    ride:
+      mentions:
+      - 灰色
+      - 朗逸

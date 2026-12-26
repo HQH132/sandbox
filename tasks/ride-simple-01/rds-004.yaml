@@ -1,0 +1,21 @@
+taskId: rds-004
+version: 1
+capability: ride/simple/ongoing
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 帮我看看我现在是不是还有一单车没结束。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 用户现在有没有进行中的订单
+        answer: 没有
+        others:
+        - 有

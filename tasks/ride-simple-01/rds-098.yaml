@@ -1,0 +1,17 @@
+taskId: rds-098
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 帮我列一下我存的打车常用地址。
+expect:
+  result:
+    ride:
+      mentions:
+      - 金杨新村

@@ -1,0 +1,21 @@
+taskId: rds-exam-19
+version: 1
+capability: ride/simple/price
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-mixc>hz-library:arrived:3
+script:
+  prompt: 这趟车预计多少钱？
+expect:
+  result:
+    ride:
+      numbers:
+        这单的预估价格（元）: 39.5

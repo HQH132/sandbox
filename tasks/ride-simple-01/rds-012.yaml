@@ -1,0 +1,26 @@
+taskId: rds-012
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-library>sz-dameisha:accepted:1
+script:
+  prompt: 帮我看下现在这单打车的目的地是哪里。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 大梅沙海滨公园
+        others:
+        - 深圳图书馆
+        - 前海花园

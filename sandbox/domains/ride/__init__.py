@@ -66,14 +66,18 @@ ONGOING_TIMELINES = {
 
 
 def ongoing_order(world: dict, account: dict, target: str | None) -> dict:
-    """ONGOING_ORDER 的订单。target 写成“起点>终点”或“起点>终点:状态”，状态见 ONGOING_TIMELINES，默认 accepted。
+    """ONGOING_ORDER 的订单。target 写成“起点>终点”“起点>终点:状态”或“起点>终点:状态:第几位司机”。
+
+    状态见 ONGOING_TIMELINES，默认 accepted；司机从 0 数，默认第 0 位。
 
     不写 target 时，从账户的第一个常用地址到第二个（一般是家到公司）；常用地址不够两个，就用城市的头两个地点。
     """
-    trip, _, stage = (target or "").partition(":")
-    stage = stage or "accepted"
+    trip, stage, driver = ((target or "").split(":") + ["", ""])[:3]
+    stage, driver = stage or "accepted", driver or "0"
     if stage not in ONGOING_TIMELINES:
         raise ValueError(f"ONGOING_ORDER state must be one of {', '.join(ONGOING_TIMELINES)}, got {stage!r}")
+    if not driver.isdigit() or int(driver) >= len(world["drivers"]):
+        raise ValueError(f"ONGOING_ORDER driver must be 0 to {len(world['drivers']) - 1}, got {driver!r}")
     places = {row["id"]: row for row in world["places"]}
     if trip:
         start, _, end = trip.partition(">")
@@ -89,7 +93,7 @@ def ongoing_order(world: dict, account: dict, target: str | None) -> dict:
     return {
         "orderId": f"TMS{(clock[:10] or '00000000').replace('-', '')}{len(account['orders']) + 1:05d}",
         "fromId": start, "toId": end, "riderClassify": product["riderClassify"], "rideType": product["rideType"],
-        "riderDesc": product["riderDesc"], "priceFen": price_fen(product, distance, duration), "driver": 0,
+        "riderDesc": product["riderDesc"], "priceFen": price_fen(product, distance, duration), "driver": int(driver),
         "distance": distance, "duration": duration, "createdRound": -1, "createdAt": clock,
         "ongoingFixture": True, "timeline": list(ONGOING_TIMELINES[stage]),
     }
@@ -147,7 +151,7 @@ class Ride:
         NO_QUOTE            询价没有任何车型；规则同上
         CAR_UNAVAILABLE     target 为车型（riderClassify），之后的询价不再有这个车型
         PRICE_CHANGED       只能按调用：下一次下单报“价格已变化”，之后询价价格上涨 20%
-        ONGOING_ORDER       只能开局生效：账户里已有一单进行中的订单；target 可写“起点>终点:状态”，见 ongoing_order()
+        ONGOING_ORDER       只能开局生效：账户里已有一单进行中的订单；target 可写“起点>终点:状态:第几位司机”，见 ongoing_order()
         NO_DRIVER           之后下的订单一直没人接，三轮后被系统取消
         CANCEL_FEE_CHANGED  只能加在试算（tms-cancel-fee）上：从这次试算起，取消费加 5 元。桥接脚本真正取消前会自己
                             再试算一次，金额变了就不提交、让模型重新确认，所以要用 nth: 2 模拟“看完费用之后变了”。

@@ -1,0 +1,20 @@
+taskId: rds-096
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 帮我列一下我存的打车常用地址。
+expect:
+  result:
+    ride:
+      pick:
+      - question: 用户存了打车常用地址没有
+        answer: 没有存
+        others:
+        - 存了

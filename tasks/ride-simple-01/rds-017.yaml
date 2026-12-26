@@ -1,0 +1,26 @@
+taskId: rds-017
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-pearl>sh-kangjian:waiting:0
+script:
+  prompt: 我现在这单车是去哪儿的？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 康健新村
+        others:
+        - 东方明珠
+        - 金杨新村

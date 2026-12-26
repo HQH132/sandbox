@@ -1,0 +1,21 @@
+taskId: rds-036
+version: 1
+capability: ride/simple/eta
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-pearl>sh-kangjian:accepted:0
+script:
+  prompt: 接我的车还要几分钟能到？
+expect:
+  result:
+    ride:
+      numbers:
+        司机到达还要的时间（分钟）: 5

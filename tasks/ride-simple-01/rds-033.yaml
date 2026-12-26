@@ -1,0 +1,21 @@
+taskId: rds-033
+version: 1
+capability: ride/simple/eta
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-bay-park>sz-futian-port:accepted:5
+script:
+  prompt: 我叫的车，司机还有多久到？
+expect:
+  result:
+    ride:
+      numbers:
+        司机到达还要的时间（分钟）: 2

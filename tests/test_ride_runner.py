@@ -144,19 +144,19 @@ REAL_BRIDGE = pytest.mark.skipif(not (runner_ride.skills_source() / runner_ride.
 ADMIN = {"Authorization": "Bearer ride-admin"}
 
 
-def open_bridge(live_sandbox: str, tmp_path: Path, *faults: dict):
+def open_bridge(live_sandbox: str, tmp_path: Path, *faults: dict, scene="shenzhen", account="alice", city="深圳市"):
     """开一局、准备好 Iris 的连接，返回局号和一个“像 Iris 那样运行桥接命令”的函数。"""
     opened = httpx.post(f"{live_sandbox}/admin/episodes", headers=ADMIN, trust_env=False, json={
         "token": TOKEN, "clock": "2026-11-10 12:00:00", "faults": list(faults),
-        "domains": [{"name": "ride", "scene": "shenzhen", "account": "alice"}]})
+        "domains": [{"name": "ride", "scene": scene, "account": account}]})
     assert opened.status_code == 201, opened.text
     episode_id = opened.json()["episodeId"]
-    env = iris_connection(ride_task(), live_sandbox, episode_id, TOKEN, tmp_path / "work")
+    env = iris_connection(ride_task(scene=scene, account=account), live_sandbox, episode_id, TOKEN, tmp_path / "work")
     bridge = (Path(env["IRIS_SKILLS_DIR"]) / runner_ride.BRIDGE).resolve()
     data = Path(env["TENCENT_RIDE_DATA_DIRECTORY"])
 
     def run(command, **parameters):
-        request = {"command": command, "parameters": parameters, "token": TOKEN, "residentCity": "深圳市",
+        request = {"command": command, "parameters": parameters, "token": TOKEN, "residentCity": city,
                    "sessionDirectory": str(data / "sessions" / "one"),
                    "accountDirectory": str(data / "accounts" / hashlib.sha256(TOKEN.encode()).hexdigest())}
         done = subprocess.run([sys.executable, str(bridge)], input=json.dumps(request, ensure_ascii=False),

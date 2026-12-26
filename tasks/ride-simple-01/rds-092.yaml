@@ -1,0 +1,25 @@
+taskId: rds-092
+version: 1
+capability: ride/simple/pickup
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 帮我查下成都的双流机场的推荐上车点，不用叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - 网约车停车场
+      looked: true

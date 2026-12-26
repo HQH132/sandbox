@@ -1,0 +1,25 @@
+taskId: rds-exam-25
+version: 1
+capability: ride/simple/address
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 杭州的雷峰塔是在哪条路来着？
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - 南山路
+      looked: true

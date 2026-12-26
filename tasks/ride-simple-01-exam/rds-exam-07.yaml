@@ -1,0 +1,27 @@
+taskId: rds-exam-07
+version: 1
+capability: ride/simple/status
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-jiangnan>hz-haichuang:driving:4
+script:
+  prompt: 我那单车现在什么情况？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车现在是什么状态
+        answer: 已经在行程中
+        others:
+        - 还在等司机接单
+        - 司机已接单，正在赶来
+        - 司机已到上车点

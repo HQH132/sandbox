@@ -1,0 +1,25 @@
+taskId: rds-084
+version: 1
+capability: ride/simple/address
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 帮我查下深圳的南山医院在什么路。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - 桃园路
+      looked: true

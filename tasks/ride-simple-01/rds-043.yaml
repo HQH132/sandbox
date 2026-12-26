@@ -1,0 +1,21 @@
+taskId: rds-043
+version: 1
+capability: ride/simple/plate
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-pearl>sh-kangjian:accepted:0
+script:
+  prompt: 来接我的那辆车，车牌号是多少？
+expect:
+  result:
+    ride:
+      mentions:
+      - 沪A·D61208

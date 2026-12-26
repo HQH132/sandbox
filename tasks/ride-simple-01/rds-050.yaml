@@ -1,0 +1,22 @@
+taskId: rds-050
+version: 1
+capability: ride/simple/car
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-yuyuan>sh-global-harbor:arrived:3
+script:
+  prompt: 帮我看看我叫的车是什么颜色、什么型号。
+expect:
+  result:
+    ride:
+      mentions:
+      - 白色
+      - 微蓝6

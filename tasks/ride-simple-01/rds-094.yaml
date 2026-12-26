@@ -1,0 +1,19 @@
+taskId: rds-094
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我列一下我存的打车常用地址。
+expect:
+  result:
+    ride:
+      mentions:
+      - 玉林小区
+      - 天府软件园
+      - 成都万象城

@@ -1,0 +1,25 @@
+taskId: rds-dev-10
+version: 1
+capability: ride/simple/pickup
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 我要在上海的虹桥机场打车，推荐的上车点是哪里？先别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - P7停车库
+      looked: true

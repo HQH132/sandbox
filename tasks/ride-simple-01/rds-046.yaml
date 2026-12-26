@@ -1,0 +1,21 @@
+taskId: rds-046
+version: 1
+capability: ride/simple/plate
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-provincial>cd-mixc:accepted:1
+script:
+  prompt: 帮我看下我叫的车车牌是什么。
+expect:
+  result:
+    ride:
+      mentions:
+      - 川A·6T38K

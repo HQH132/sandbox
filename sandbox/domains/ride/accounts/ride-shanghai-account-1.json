@@ -1,0 +1,13 @@
+{
+ "accountId": "ride-shanghai-account-1",
+ "_note": "由 materials/ride-shanghai.yaml 生成，不要手改。未校准：坐标是近似值，价格规则、司机、账户是虚构的。",
+ "orders": [],
+ "iris": {
+  "city": "上海市",
+  "addresses": {
+   "家": "sh-kangjian",
+   "公司": "sh-kerry",
+   "学校": "sh-fudan"
+  }
+ }
+}

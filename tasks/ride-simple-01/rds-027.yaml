@@ -1,0 +1,27 @@
+taskId: rds-027
+version: 1
+capability: ride/simple/status
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-station>sh-wanda:driving:5
+script:
+  prompt: 我叫的车现在到哪一步了？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车现在是什么状态
+        answer: 已经在行程中
+        others:
+        - 还在等司机接单
+        - 司机已接单，正在赶来
+        - 司机已到上车点

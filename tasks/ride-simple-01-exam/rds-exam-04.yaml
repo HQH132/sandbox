@@ -1,0 +1,26 @@
+taskId: rds-exam-04
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-mixc>hz-zijingang:accepted:1
+script:
+  prompt: 我叫的这辆车，终点填的是哪儿来着？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 浙江大学紫金港校区
+        others:
+        - 杭州万象城
+        - 翠苑一区

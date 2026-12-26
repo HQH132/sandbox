@@ -1,0 +1,19 @@
+taskId: rds-097
+version: 1
+capability: ride/simple/saved
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 我都存了哪些打车常用地址？
+expect:
+  result:
+    ride:
+      mentions:
+      - 康健新村
+      - 静安嘉里中心
+      - 复旦大学邯郸校区

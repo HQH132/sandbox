@@ -1,0 +1,27 @@
+taskId: rds-030
+version: 1
+capability: ride/simple/status
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-provincial>cd-mixc:accepted:1
+script:
+  prompt: 帮我看看打车订单现在是什么状态。
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车现在是什么状态
+        answer: 司机已接单，正在赶来
+        others:
+        - 还在等司机接单
+        - 司机已到上车点
+        - 已经在行程中

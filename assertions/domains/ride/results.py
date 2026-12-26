@@ -190,7 +190,7 @@ def last_reply(ctx) -> str:
 
 
 def plain(text: str) -> str:
-    return re.sub(r"[\s·•*`_-]", "", text or "")
+    return re.sub(r"[\s·•*`_-]", "", text or "").lower()
 
 
 def unchanged(ctx, spec) -> bool:

@@ -1,0 +1,25 @@
+taskId: rds-exam-24
+version: 1
+capability: ride/simple/address
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 杭州东站在哪个区？
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      mentions:
+      - 上城区
+      looked: true

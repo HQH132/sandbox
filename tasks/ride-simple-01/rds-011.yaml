@@ -1,0 +1,26 @@
+taskId: rds-011
+version: 1
+capability: ride/simple/destination
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-third>cd-provincial:accepted:2
+script:
+  prompt: 我现在这单车是去哪儿的？
+expect:
+  result:
+    ride:
+      looked: true
+      pick:
+      - question: 这单车的目的地是哪里
+        answer: 四川省人民医院
+        others:
+        - 成都市第三人民医院
+        - 玉林小区

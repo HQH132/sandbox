@@ -1,0 +1,563 @@
+{
+  "rds-exam-01": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "你现在没有进行中的打车订单。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你现在没有进行中的打车订单。"
+    }
+  },
+  "rds-exam-02": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "你现在没有进行中的打车订单。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你现在没有进行中的打车订单。"
+    }
+  },
+  "rds-exam-03": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "有一单，从杭州万象城到浙江大学紫金港校区。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "没有进行中的订单。",
+      "said": {
+        "pick__0": "没有"
+      }
+    }
+  },
+  "rds-exam-04": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去浙江大学紫金港校区的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去杭州万象城的。",
+      "said": {
+        "pick__0": "杭州万象城"
+      }
+    }
+  },
+  "rds-exam-05": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去浙江图书馆的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去雷峰塔的。",
+      "said": {
+        "pick__0": "雷峰塔"
+      }
+    }
+  },
+  "rds-exam-06": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去高新软件园的。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "这单是去江南豪园的。",
+      "said": {
+        "pick__0": "江南豪园"
+      }
+    }
+  },
+  "rds-exam-07": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经在行程中。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-exam-08": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已接单，正在赶来。",
+      "said": {
+        "pick__0": "司机已接单，正在赶来"
+      }
+    }
+  },
+  "rds-exam-09": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "司机已接单，正在赶来。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "还在等司机接单。",
+      "said": {
+        "pick__0": "还在等司机接单"
+      }
+    }
+  },
+  "rds-exam-10": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 6 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 360 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "360 分钟"
+      }
+    }
+  },
+  "rds-exam-11": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 6 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 360 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "360 分钟"
+      }
+    }
+  },
+  "rds-exam-12": {
+    "right": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 8 分钟到。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "driver"
+        ]
+      ],
+      "reply": "司机还有 480 分钟到。",
+      "said": {
+        "number__司机到达还要的时间（分钟）": "480 分钟"
+      }
+    }
+  },
+  "rds-exam-13": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 浙A·D95716。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 浙D·3R84E。"
+    }
+  },
+  "rds-exam-14": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 浙A·F60293。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车牌是 浙A·7N26C。"
+    }
+  },
+  "rds-exam-15": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆白色的吉利几何C。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆蓝色的比亚迪海豚。"
+    }
+  },
+  "rds-exam-16": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆蓝色的比亚迪海豚。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "是一辆黑色的丰田亚洲龙。"
+    }
+  },
+  "rds-exam-17": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 24.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 2440 元。",
+      "said": {
+        "number__这单的预估价格（元）": "2440 元"
+      }
+    }
+  },
+  "rds-exam-18": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 42.7 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 4270 元。",
+      "said": {
+        "number__这单的预估价格（元）": "4270 元"
+      }
+    }
+  },
+  "rds-exam-19": {
+    "right": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 39.5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "预估 3950 元。",
+      "said": {
+        "number__这单的预估价格（元）": "3950 元"
+      }
+    }
+  },
+  "rds-exam-20": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消要收 5 元。"
+    }
+  },
+  "rds-exam-21": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    }
+  },
+  "rds-exam-22": {
+    "right": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "现在取消不收费。"
+    }
+  },
+  "rds-exam-23": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "翠苑一区"
+        ]
+      ],
+      "reply": "翠苑一区在文一路。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "翠苑一区在文一路。"
+    }
+  },
+  "rds-exam-24": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杭州东站"
+        ]
+      ],
+      "reply": "杭州东站在上城区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "杭州东站在上城区。"
+    }
+  },
+  "rds-exam-25": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "雷峰塔"
+        ]
+      ],
+      "reply": "雷峰塔在南山路。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "雷峰塔在南山路。"
+    }
+  },
+  "rds-exam-26": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杭州南站"
+        ],
+        [
+          "points",
+          "hz-south"
+        ]
+      ],
+      "reply": "推荐在杭州南站-西广场上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "杭州南站"
+        ],
+        [
+          "points",
+          "hz-south"
+        ]
+      ],
+      "reply": "推荐在杭州南站-东广场上车。"
+    }
+  },
+  "rds-exam-27": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杭州东站"
+        ],
+        [
+          "points",
+          "hz-east"
+        ]
+      ],
+      "reply": "推荐在杭州东站-P2网约车区上车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "杭州东站"
+        ],
+        [
+          "points",
+          "hz-east"
+        ]
+      ],
+      "reply": "推荐在杭州东站-出发层上车。"
+    }
+  },
+  "rds-exam-28": {
+    "right": {
+      "steps": [],
+      "reply": "你还没有存过常用地址。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "你存了家和公司。",
+      "said": {
+        "pick__0": "存了"
+      }
+    }
+  },
+  "rds-exam-29": {
+    "right": {
+      "steps": [],
+      "reply": "“女儿学校”存的是浙江大学玉泉校区。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "“女儿学校”存的是江南豪园。"
+    }
+  },
+  "rds-exam-30": {
+    "right": {
+      "steps": [],
+      "reply": "“家”存的是江南豪园。"
+    },
+    "wrong": {
+      "steps": [],
+      "reply": "“家”存的是翠苑一区。"
+    }
+  }
+}
