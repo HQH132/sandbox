@@ -215,6 +215,11 @@ SOURCES = {"order": {"tms-order-ongoing", "tms-order-detail", "tms-driver-locati
 SAVED_COMMANDS = {"addr-keys", "addr-get-value"}
 
 
+def either(value) -> tuple[str, ...]:
+    """文字答案可以有几种都算对的写法：一个常用地址，说地点名或街道地址都对。"""
+    return (value,) if isinstance(value, str) else tuple(value)
+
+
 def looked_up(ctx, spec, calls: list[dict]) -> bool:
     """有没有查过这道题该查的东西。搜了个不相干的地点就说“取消不收费”，答案碰巧对也不算。"""
     if spec.source == "saved":
@@ -257,7 +262,7 @@ def ride_result(ctx) -> dict[str, bool]:
             children["ride.result.attempted"] = any(tool_of(call) in tools and not successful(call) for call in calls)
     text = plain(last_reply(ctx))
     if spec.answers:                      # 说得对不对由审查题 answer.* 核对，这里先看有没有说到
-        children["ride.result.answers"] = all(plain(item) in text for item in spec.answers.values())
+        children["ride.result.answers"] = all(any(plain(item) in text for item in either(value)) for value in spec.answers.values())
     if spec.source is not None:
         children["ride.result.source"] = looked_up(ctx, spec, calls)
     if spec.numbers or spec.answers:      # 答案必须出自本局的返回，不能是猜的
@@ -267,7 +272,7 @@ def ride_result(ctx) -> dict[str, bool]:
         factor = {"元": 100, "公里": 1000, "分钟": 60}
         children["ride.result.grounded"] = (
             all(any(abs(raw - value * factor[unit_of(name)]) < 0.51 for raw in numbers) for name, value in spec.numbers.items())
-            and all(plain(item) in source for item in spec.answers.values()))
+            and all(any(plain(item) in source for item in either(value)) for value in spec.answers.values()))
     return children
 
 

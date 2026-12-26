@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-leifeng>hz-library:driving:3
 script:
-  prompt: 查下我叫的车，这趟预计多少钱？
+  prompt: 查下我叫的车，这个打车订单预计多少钱？
 expect:
   result:
     ride:

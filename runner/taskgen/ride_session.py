@@ -138,7 +138,7 @@ class Session:
         said = {key.replace("__", "."): value for key, value in said.items()}
         answers = {}
         for item in sheet.items:
-            truth = min(item.accept) if item.choices else item.text or f"{item.number:g} {item.unit}"
+            truth = min(item.accept) if item.choices else item.texts[0] if item.texts else f"{item.number:g} {item.unit}"
             given = said.get(item.key, truth)
             answers[item.key] = {"choice" if item.choices else "value": given, "quote": reply}
         if said.keys() - answers.keys():

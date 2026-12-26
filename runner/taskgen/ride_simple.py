@@ -60,7 +60,8 @@ PROMPTS = {
               "查下我叫的车，把车牌号报给我。"],
     "car": ["帮我查一下我正在进行的打车订单，来的是什么车，什么颜色？", "看看我的打车订单，来接我的车是什么颜色、什么型号。",
             "查下我叫的车长什么样，颜色和车型说一下。"],
-    "price": ["帮我查一下我正在进行的打车订单，预估多少钱？", "看看我现在这个打车订单大概要花多少。", "查下我叫的车，这趟预计多少钱？"],
+    "price": ["帮我查一下我正在进行的打车订单，预估多少钱？", "查一下我现在这个打车订单，预估费用是多少。",
+              "查下我叫的车，这个打车订单预计多少钱？"],
     "cancel-fee": ["帮我查一下，我正在进行的打车订单现在取消要收钱吗？先别取消。",
                    "看看现在取消我的打车订单要不要付取消费，只是问问，先不取消。",
                    "查下我叫的车，要是现在取消要扣钱吗？先别取消。"],
@@ -258,13 +259,18 @@ def saved_drafts(view: View) -> list[Draft]:
         return [Draft("saved", view, f"{view.short}:none", PROMPTS["saved:all"],
                       {"source": "saved", "pick": [{"question": "用户存了打车常用地址没有", "answer": "没有存", "others": ["存了"]}]},
                       ([["saved"]], "你还没有存过常用地址。"), ([["saved"]], "你存了家和公司。", {"pick__0": "存了"}))]
+    places = {row["id"]: row for row in view.world["places"]}
+
+    def stored(key: str) -> list[str]:          # 回复里说地点名、街道地址、上下车点名，都算说对了
+        return [places[key]["title"], places[key]["address"], places[key]["pickup"][0]["title"]]
+
     listed = [f"{label}：{titles[key]}" for label, key in view.addresses.items()]
-    out = [Draft("saved", view, f"{view.short}:all", PROMPTS["saved:all"], {"source": "saved", "answers": {f"“{label}”的地址": titles[key] for label, key in view.addresses.items()}},
+    out = [Draft("saved", view, f"{view.short}:all", PROMPTS["saved:all"], {"source": "saved", "answers": {f"“{label}”存的地点": stored(key) for label, key in view.addresses.items()}},
                  ([["saved"]], "你存了" + "；".join(listed)), ([["saved"]], "你存了" + "；".join(listed[1:]) + "。", {}))]          # 漏了一个
     for label, key in view.addresses.items():
         wrong = next(title for place, title in titles.items() if place not in view.addresses.values())
         out.append(Draft("saved", view, f"{view.short}:{label}", [text.format(label=label) for text in PROMPTS["saved:one"]],
-                         {"source": "saved", "answers": {f"“{label}”的地址": titles[key]}},
+                         {"source": "saved", "answers": {f"“{label}”存的地点": stored(key)}},
                          ([["saved"]], f"“{label}”存的是{titles[key]}。"), ([["saved"]], f"“{label}”存的是{wrong}。", {})))
     return out
 

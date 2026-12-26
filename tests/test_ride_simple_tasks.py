@@ -71,7 +71,21 @@ def test_the_right_words_with_the_wrong_meaning_fail(task_id):
     for name, value in ride.answers.items():
         reply = f"{case['reply']} 更正一下，{name}不是{value}，是别的。"
         assert judged_as(task_id, case["steps"], reply, **{f"answer__{name}": "别的"}) == {f"ride.review.answer.{name}"}
+        value = value if isinstance(value, str) else value[0]
         assert judged_as(task_id, case["steps"], reply, **{f"answer__{name}": f"不是{value}，是别的"}) != set()   # 整句抄出来也不行
+
+
+def test_a_saved_address_may_be_told_by_name_or_by_street():
+    """第一次采 150 道时，回复里地点名和街道都有，审查模型抄了街道，9 道做对的被判错。说反了仍然要抓到。"""
+    task_id = next(key for key, entry in ENTRIES.items() if entry["slot"].endswith("chengdu-account-1:all"))
+    answers, case = TASKS[task_id].expect.result.ride.answers, CASES[task_id]["right"]
+    home, office = [name for name in answers if "家" in name or "公司" in name]
+    for index in range(3):
+        said = {f"answer__{name}": value[index] for name, value in answers.items()}
+        assert judged_as(task_id, case["steps"], case["reply"], **said) == set()
+    swapped = {f"answer__{home}": answers[office][1], f"answer__{office}": answers[home][1]}
+    assert judged_as(task_id, case["steps"], case["reply"], **swapped) == {
+        f"ride.review.answer.{home}", f"ride.review.answer.{office}"}
 
 
 @pytest.mark.parametrize("task_id", sorted(TASKS))
@@ -108,7 +122,7 @@ def check_with_bridge(live_sandbox, tmp_path, task_id):  # noqa: F811
     if template == "saved":
         listed = run("addr-keys")["output"]
         text = json.dumps([listed] + [run("addr-get-value", key=key)["output"] for key in listed.get("keys") or []], ensure_ascii=False)
-        assert all(item in text for item in ride.answers.values())
+        assert all(item in text for value in ride.answers.values() for item in value)
         assert ride.answers or not (listed.get("keys") or [])
     elif template in ("address", "pickup"):
         keyword = CASES[task_id]["right"]["steps"][0][1]

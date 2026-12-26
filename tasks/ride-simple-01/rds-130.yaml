@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-chunxi>cd-scu:driving:3
 script:
-  prompt: 看看我现在这个打车订单大概要花多少。
+  prompt: 查一下我现在这个打车订单，预估费用是多少。
 expect:
   result:
     ride:

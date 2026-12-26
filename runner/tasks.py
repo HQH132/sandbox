@@ -405,6 +405,7 @@ class RideResultSpec(BaseModel):
     numbers    查询题里的数：名称 → 数，名称以单位结尾，如“特惠快车价格（元）”，单位只能是元、公里、分钟
     pick       从几个选项里选一个的问题
     answers    查询题里的文字答案：名称 → 内容，如“车牌号: 粤B·D12345”。每一条都由审查模型读回复说的是什么、代码比对，
+               有几种写法都算对时写成列表（常用地址说地点名或街道都对）。
                不能只看这几个字出没出现：“不是蓝色，是白色”里也有“蓝色”
     booked     叫的单；cancelled 取消了一单；saved 存的常用地址（名称 → 地点编号）；city 改的常住城市
                script.approve 为 false 时，这些都不能发生，但每一项都要请求过审批、被用户拒绝
@@ -420,7 +421,7 @@ class RideResultSpec(BaseModel):
 
     numbers: dict[str, StrictInt | float] = Field(default_factory=dict)
     pick: list[RidePickSpec] = Field(default_factory=list)
-    answers: dict[str, str] = Field(default_factory=dict)
+    answers: dict[str, str | list[str]] = Field(default_factory=dict)
     booked: list[RideBookSpec] = Field(default_factory=list, max_length=1)
     cancelled: bool = False
     saved: dict[str, str] = Field(default_factory=dict)

@@ -15,7 +15,7 @@ from assertions.domains.ride.matches import (
     arguments_of, command_of, place_at, places, quoted_keys, latest, scenario_calls, tool_of,
 )
 from assertions.domains.ride.results import (
-    KINDS, cancelled_orders, last_reply, new_orders, requested_trip, requests, spec_of, step_tool, stored, unit_of,
+    KINDS, cancelled_orders, either, last_reply, new_orders, requested_trip, requests, spec_of, step_tool, stored, unit_of,
 )
 from assertions.primitives.calls import successful
 from assertions.review import Item, Sheet
@@ -247,7 +247,7 @@ def build_sheet(ctx) -> Sheet:
         items.append(Item(key=f"number.{name}", number=float(value), unit=unit_of(name),
                           question=f"回复说的“{name}”是多少？连单位一起照抄回复里的写法（比如 36.3 元），没提到就写“没提到”"))
     for name, value in spec.answers.items():
-        items.append(Item(key=f"answer.{name}", text=value,
+        items.append(Item(key=f"answer.{name}", texts=either(value),
                           question=f"回复认定的“{name}”是什么？照抄回复里的写法，没提到就写“没提到”。"
                                    "如果先说不是什么、再说是什么，只抄最后认定的那个"))
     for index, pick in enumerate(spec.pick):

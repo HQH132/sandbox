@@ -4,6 +4,8 @@
 
 ### Changed
 
+- After collecting the 150 ride simple tasks: a saved address may be told by name, street or stop, because the review model copied the street and nine right answers failed; the second price prompt, which failed seven times out of seven, asks to look the order up.
+
 - Close two gaps in the ride query tasks found by review. Text answers (`answers`: plate, colour, road, saved addresses) are read by the review model and compared by code, instead of only checking that the words appear. `source` says what must have been looked up, so a lucky answer after an unrelated search fails; local commands are read from Iris's trace. Amounts may be compared but not added up, plates are found however they are spaced, and “there is a fee” without the amount counts.
 
 - After the ride simple dev run: prompts about an order ask to look up “my ride order in progress”, because the main agent often asked for an order number instead of delegating; airports with several terminals are named with the terminal.
