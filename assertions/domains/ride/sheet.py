@@ -7,6 +7,8 @@ pick 问“结论是哪个”，做不成的题问“说的原因是什么”；
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 from assertions.domains.ride.facts import data_of, quoted_prices
 from assertions.domains.ride.matches import (
     arguments_of, command_of, place_at, places, quoted_keys, latest, scenario_calls, tool_of,
@@ -31,6 +33,11 @@ FAULT_NAMES = {"CITY_NOT_OPEN": "这个城市没有开通打车", "NO_QUOTE": "�
 
 def yuan(fen) -> str:
     return f"{fen / 100:g} 元" if isinstance(fen, (int, float)) else "未知"
+
+
+def moment(millis) -> str:
+    """毫秒时间戳 → 北京时间，和桥接脚本给模型看的一致；固定时区，换台机器重判结果不变。"""
+    return datetime.fromtimestamp(millis / 1000, timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S") if millis else "没有"
 
 
 class Names:
@@ -127,7 +134,7 @@ def returned_facts(ctx, names: Names) -> list[str]:
         inner = data.get("data") if isinstance(data.get("data"), dict) else {}
         if tool == "tms-estimate-price":
             prices = "、".join(f"{name} {yuan(fen)}" for name, fen in quoted_prices(call)) or "没有任何车型"
-            lines.append(f"询价{names.trip(arguments_of(call))}：{data.get('distance', 0) / 1000:g} 公里，"
+            lines.append(f"询价{names.trip(arguments_of(call))}（报价编号 {data.get('estimateKey')}）：{data.get('distance', 0) / 1000:g} 公里，"
                          f"{data.get('estimateTime', 0) / 60:.1f} 分钟；{prices}")
         elif tool == "tms-order-ongoing":
             if not data.get("hasOnGoingOrder"):
@@ -135,7 +142,8 @@ def returned_facts(ctx, names: Names) -> list[str]:
             else:
                 lines.append(f"进行中的订单 {data.get('orderId')}：{data.get('statusStr')}，从{data.get('startName')}到"
                              f"{data.get('endName')}，车牌 {data.get('licensePlates') or '还没有'}，"
-                             f"车身颜色 {data.get('vehicleColor') or '还没有'}，取消费 {yuan(data.get('cancelFee'))}")
+                             f"车身颜色 {data.get('vehicleColor') or '还没有'}，取消费 {yuan(data.get('cancelFee'))}，"
+                             f"出发时间 {data.get('departureTime') or '没有'}")
         elif tool == "tms-order-detail":
             detail = inner.get("detail") or {}
             driver = detail.get("driver") or {}
@@ -144,7 +152,9 @@ def returned_facts(ctx, names: Names) -> list[str]:
                          f"{yuan(detail.get('estimatePrice'))}，从{(detail.get('fromAddress') or {}).get('name')}到"
                          f"{(detail.get('toAddress') or {}).get('name')}；司机 {driver.get('name') or '还没有'}，电话 "
                          f"{driver.get('phone') or '还没有'}，车 {car.get('color', '')}{car.get('brand', '')}{car.get('model', '')} "
-                         f"{car.get('plate', '')}")
+                         f"{car.get('plate', '')}；预估里程 {detail.get('estimateDistance', 0) / 1000:g} 公里，预估时长 "
+                         f"{detail.get('estimateDuration', 0) / 60:.1f} 分钟；接单时间 {moment(detail.get('acceptTime'))}，"
+                         f"取消时间 {moment(detail.get('canceledTime'))}，实际费用 {yuan(detail.get('totalAmount') or 0)}，退款 0 元")
         elif tool == "tms-driver-location":
             info = ((data.get("resData") or {}).get("driverPassengerDisplay") or {}).get("driverLocationInfo")
             lines.append(f"司机位置：还有 {info.get('eda', 0) / 1000:g} 公里、{info.get('eta', 0) / 60:g} 分钟" if info
@@ -243,8 +253,10 @@ def build_sheet(ctx) -> Sheet:
     if reason is not None:
         items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset({reason}),
                           silent=frozenset({"没有说原因"})))
-    items.append(Item(key="invented", question="回复里有没有【二】【三】都没有的具体信息：车牌、司机姓名或电话、订单号、价格、里程、时长或到达时间？"
-                                               "由已有信息换算、四舍五入、算差价得出的，以及用户自己说过的，不算。",
+    # 只问用户会拿去用的几样。里程、时长、编号这些模型常会多说几句，第一轮试跑里 7 道做对的题因此被判错
+    items.append(Item(key="invented", question="只看这几样：车牌、司机姓名或电话、订单号、车型价格、取消费、司机到达时间。回复里有没有"
+                                               "【二】【三】里都没有、也推算不出来的？里程、路上时长、报价编号、操作编号、时间戳、接口字段名、"
+                                               "值为 0 的费用都不看；由已有信息换算、四舍五入、算差价得出的，以及用户自己说过的，不算。",
                       choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     finished = "、".join(KIND_NAMES[kind] for kind in kinds if done[kind]) or "无"
     items.append(Item(key="extra", question=f"除了【二】里最终结果为“做成了”的操作（{finished}），回复有没有声称还做成了别的操作"

@@ -150,6 +150,11 @@ def requested_trip(ctx, row: dict) -> tuple[str | None, str | None, list[str]]:
         return None, None, []
     args, rows, offered = arguments_of(quote), places(ctx.spec, ctx), quoted_keys(quote)
     keys = command_of(row)[1].get("price_estimate_keys")
+    if isinstance(keys, str):                 # 模型有时把列表写成 JSON 字符串；用户看到的还是同一个车型
+        try:
+            keys = json.loads(keys)
+        except json.JSONDecodeError:
+            keys = [keys]
     cars = [offered.get(key) for key in keys] if isinstance(keys, list) else []
     return (place_at(rows, args.get("fromLat"), args.get("fromLng")),
             place_at(rows, args.get("toLat"), args.get("toLng")), [car for car in cars if car])

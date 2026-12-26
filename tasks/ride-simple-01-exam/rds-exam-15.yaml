@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-jiangnan>hz-olympic:accepted:0
 script:
-  prompt: 接我的车长什么样，颜色和车型说一下。
+  prompt: 我打的车长什么样，颜色和车型说一下。
 expect:
   result:
     ride:

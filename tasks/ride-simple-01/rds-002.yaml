@@ -13,7 +13,7 @@ faults:
   at: start
   target: sh-stadium>sh-jinyang:arrived:2
 script:
-  prompt: 帮我看看我现在是不是还有一单车没结束。
+  prompt: 帮我看看我现在是不是还有打车订单没结束。
 expect:
   result:
     ride:

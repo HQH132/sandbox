@@ -37,6 +37,13 @@ def test_no_task_may_change_anything():
         assert not (ride.booked or ride.cancelled or ride.saved or ride.city or task.script.approve)
 
 
+def test_every_prompt_says_it_is_about_a_ride():
+    """“这单车”会被读成共享单车；不提打车，主助手不知道该交给打车助手。"""
+    for task in TASKS.values():
+        text = task.script.prompt
+        assert "单车" not in text and any(word in text for word in ("打车", "叫的车", "叫了车", "打的", "网约车", "叫着的车")), text
+
+
 def test_both_answers_appear_for_yes_or_no_questions():
     for template in ("ongoing", "cancel-fee"):
         for part, meta in META.items():

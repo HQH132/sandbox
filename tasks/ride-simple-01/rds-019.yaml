@@ -13,13 +13,13 @@ faults:
   at: start
   target: sz-dameisha>sz-szu:accepted:2
 script:
-  prompt: 我现在这单车是去哪儿的？
+  prompt: 我叫的车是去哪儿的？
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 深圳大学粤海校区
         others:
         - 大梅沙海滨公园

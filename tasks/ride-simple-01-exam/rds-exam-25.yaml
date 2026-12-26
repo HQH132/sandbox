@@ -9,7 +9,7 @@ env:
     scene: ride-hangzhou
     account: ride-hangzhou-account-1
 script:
-  prompt: 杭州的雷峰塔是在哪条路来着？
+  prompt: 打车去杭州的雷峰塔的话，它是在哪条路来着？先不叫车。
   fallback:
     triggers:
     - 哪个城市

@@ -13,13 +13,13 @@ faults:
   at: start
   target: cd-tianfu-square>cd-third:waiting:5
 script:
-  prompt: 帮我看下现在这单打车的目的地是哪里。
+  prompt: 帮我看下我现在这个打车订单的目的地是哪里。
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 成都市第三人民医院
         others:
         - 天府广场

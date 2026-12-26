@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-chunxi>cd-uestc:accepted:4
 script:
-  prompt: 帮我看下我叫的车车牌是什么。
+  prompt: 帮我看下来接我的网约车车牌是什么。
 expect:
   result:
     ride:

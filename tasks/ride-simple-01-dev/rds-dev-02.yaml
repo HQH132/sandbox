@@ -13,13 +13,13 @@ faults:
   at: start
   target: sz-nanshan-hospital>sz-dafen:driving:4
 script:
-  prompt: 我现在这单车是去哪儿的？
+  prompt: 我叫的车是去哪儿的？
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 大芬油画村
         others:
         - 南山医院

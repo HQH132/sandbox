@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-2
 script:
-  prompt: 上海的华山医院在哪条路上？
+  prompt: 我想打车去上海的华山医院，先帮我查下它在哪条路上，别叫车。
   fallback:
     triggers:
     - 哪个城市

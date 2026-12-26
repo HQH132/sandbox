@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-2
 script:
-  prompt: 帮我查下成都的双流机场的推荐上车点，不用叫车。
+  prompt: 帮我查下成都的双流机场的打车推荐上车点，不用叫车。
   fallback:
     triggers:
     - 哪个城市

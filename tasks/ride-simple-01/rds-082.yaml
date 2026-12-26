@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-2
 script:
-  prompt: 帮我查下成都的环球中心在什么路。
+  prompt: 帮我在打车里搜一下成都的环球中心，看看是在什么路。
   fallback:
     triggers:
     - 哪个城市

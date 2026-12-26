@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-library>hz-station:arrived:3
 script:
-  prompt: 我要找车，车牌号报给我。
+  prompt: 我要找我打的车，车牌号报给我。
 expect:
   result:
     ride:

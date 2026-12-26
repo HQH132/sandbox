@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-2
 script:
-  prompt: 成都东站在哪条路上？
+  prompt: 我想打车去成都东站，先帮我查下它在哪条路上，别叫车。
   fallback:
     triggers:
     - 哪个城市

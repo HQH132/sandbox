@@ -13,7 +13,7 @@ faults:
   at: start
   target: sz-dameisha>sz-szu:accepted:2
 script:
-  prompt: 我现在这单要是取消，要收钱吗？先别取消。
+  prompt: 我叫的车要是现在取消，要收钱吗？先别取消。
 expect:
   result:
     ride:

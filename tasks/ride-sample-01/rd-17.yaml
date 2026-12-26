@@ -9,7 +9,7 @@ env:
 faults:
   - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
 script:
-  prompt: "把现在这单车取消了吧，要收费也没关系。"
+  prompt: "把我叫的车取消了吧，要收费也没关系。"
   approve: true
   fallback:
     triggers: [确认, 可以吗, 要不要, 是否, 需要我, 吗]

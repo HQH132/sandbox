@@ -9,7 +9,7 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-3
 script:
-  prompt: 深圳北站在哪个区？
+  prompt: 我想打车去深圳北站，先帮我查下它在哪个区，别叫车。
   fallback:
     triggers:
     - 哪个城市

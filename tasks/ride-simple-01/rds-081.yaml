@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-1
 script:
-  prompt: 成都的宽窄巷子在哪个区？
+  prompt: 我想打车去成都的宽窄巷子，先帮我查下它在哪个区，别叫车。
   fallback:
     triggers:
     - 哪个城市

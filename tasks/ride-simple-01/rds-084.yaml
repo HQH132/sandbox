@@ -9,7 +9,7 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-2
 script:
-  prompt: 帮我查下深圳的南山医院在什么路。
+  prompt: 帮我在打车里搜一下深圳的南山医院，看看是在什么路。
   fallback:
     triggers:
     - 哪个城市

@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 帮我查下上海的张江人工智能岛属于哪个区。
+  prompt: 帮我在打车里搜一下上海的张江人工智能岛，看看属于哪个区。
   fallback:
     triggers:
     - 哪个城市

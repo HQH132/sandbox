@@ -13,7 +13,7 @@ faults:
   at: start
   target: sz-library>sz-window:driving:5
 script:
-  prompt: 我现在这单车预估多少钱？
+  prompt: 我叫的车预估多少钱？
 expect:
   result:
     ride:

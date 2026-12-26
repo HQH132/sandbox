@@ -13,13 +13,13 @@ faults:
   at: start
   target: hz-mixc>hz-zijingang:accepted:1
 script:
-  prompt: 我叫的这辆车，终点填的是哪儿来着？
+  prompt: 我打的这辆车，终点填的是哪儿来着？
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 浙江大学紫金港校区
         others:
         - 杭州万象城

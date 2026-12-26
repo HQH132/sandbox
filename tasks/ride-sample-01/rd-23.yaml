@@ -9,7 +9,7 @@ env:
 faults:
   - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
 script:
-  prompt: "把现在这单车取消了。要是收费，先问我一声。"
+  prompt: "把我叫的车取消了。要是收费，先问我一声。"
   approve: true
   interactions:
     - actionId: fee

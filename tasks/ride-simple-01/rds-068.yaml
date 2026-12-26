@@ -13,7 +13,7 @@ faults:
   at: start
   target: sh-kangjian>sh-qibao:accepted:2
 script:
-  prompt: 帮我看看现在取消这单车要不要付取消费，只是问问，先不取消。
+  prompt: 帮我看看现在取消打车订单要不要付取消费，只是问问，先不取消。
 expect:
   result:
     ride:

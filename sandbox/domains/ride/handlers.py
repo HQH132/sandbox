@@ -258,8 +258,9 @@ def order_ongoing(view: View, args: dict) -> dict:
             "orderDesc": STATUS_TEXT[status], "startName": start.get("title", ""),
             "startAddress": start.get("address", ""), "endName": end.get("title", ""),
             "endAddress": end.get("address", ""), "endLat": end.get("lat"), "endLng": end.get("lng"),
-            "supplierName": view.world["supplier"]["name"], "cancelFee": view.cancel_fee(order),
-            "departureTime": order.get("createdAt", "")}
+            "supplierName": view.world["supplier"]["name"], "departureTime": order.get("createdAt", "")}
+    if status != IN_TRIP:                         # 行程中不能取消：返回“取消费 0”会让模型以为可以免费取消
+        data["cancelFee"] = view.cancel_fee(order)
     if status >= ACCEPTED:
         driver = view.driver(order)
         data.update(licensePlates=driver["plate"], vehicleColor=driver["color"])

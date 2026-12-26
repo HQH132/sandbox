@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-tianfu-square>cd-third:accepted:5
 script:
-  prompt: 接我的车还要几分钟能到？
+  prompt: 我打的车还要几分钟能到？
 expect:
   result:
     ride:

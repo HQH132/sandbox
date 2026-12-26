@@ -13,7 +13,7 @@ faults:
   at: start
   target: sh-pearl>sh-kangjian:accepted:0
 script:
-  prompt: 来接我的那辆车，车牌号是多少？
+  prompt: 我叫的车，车牌号是多少？
 expect:
   result:
     ride:

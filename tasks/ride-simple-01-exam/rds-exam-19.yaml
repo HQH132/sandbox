@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-mixc>hz-library:arrived:3
 script:
-  prompt: 这趟车预计多少钱？
+  prompt: 我打的这趟车预计多少钱？
 expect:
   result:
     ride:

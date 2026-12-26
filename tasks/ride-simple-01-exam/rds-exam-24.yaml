@@ -9,7 +9,7 @@ env:
     scene: ride-hangzhou
     account: ride-hangzhou-account-2
 script:
-  prompt: 杭州东站在哪个区？
+  prompt: 我想打车去杭州东站，先帮我查下它在哪个区，别叫车。
   fallback:
     triggers:
     - 哪个城市

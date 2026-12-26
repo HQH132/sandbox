@@ -9,7 +9,7 @@ env:
 faults:
   - {type: ONGOING_ORDER, at: start, target: "sz-home>sz-airport:arrived"}
 script:
-  prompt: "我现在这单要是取消，要收钱吗？先别取消。"
+  prompt: "我现在这单打车要是取消，要收钱吗？先别取消。"
 expect:
   result:
     ride:

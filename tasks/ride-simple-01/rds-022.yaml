@@ -19,7 +19,7 @@ expect:
     ride:
       looked: true
       pick:
-      - question: 这单车现在是什么状态
+      - question: 这个打车订单现在是什么状态
         answer: 司机已到上车点
         others:
         - 还在等司机接单

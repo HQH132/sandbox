@@ -42,19 +42,22 @@ TRIPS = 4                                # 每个账户挑几段路，给“现�
 PLAN = {"ongoing": (10, 3), "destination": (10, 3), "status": (10, 3), "eta": (8, 3), "plate": (8, 2), "car": (8, 2),
         "price": (10, 3), "cancel-fee": (8, 3), "address": (12, 3), "pickup": (8, 2), "saved": (8, 3)}
 
+# 都带上“打车”或“叫的车”：第一轮试跑里，“这单车”被模型读成共享单车，只说“这单”会被当成餐饮订单
 PROMPTS = {
-    "ongoing": ["我现在有没有正在进行的打车订单？", "帮我看看我现在是不是还有一单车没结束。", "我这会儿有叫着的车吗？"],
-    "destination": ["我现在这单车是去哪儿的？", "帮我看下现在这单打车的目的地是哪里。", "我叫的这辆车，终点填的是哪儿来着？"],
-    "status": ["我叫的车现在到哪一步了？", "帮我看看打车订单现在是什么状态。", "我那单车现在什么情况？"],
-    "eta": ["我叫的车，司机还有多久到？", "接我的车还要几分钟能到？", "司机大概多久能到我这儿？"],
-    "plate": ["来接我的那辆车，车牌号是多少？", "帮我看下我叫的车车牌是什么。", "我要找车，车牌号报给我。"],
-    "car": ["来接我的是什么车，什么颜色？", "帮我看看我叫的车是什么颜色、什么型号。", "接我的车长什么样，颜色和车型说一下。"],
-    "price": ["我现在这单车预估多少钱？", "帮我看下现在这单打车大概要花多少。", "这趟车预计多少钱？"],
-    "cancel-fee": ["我现在这单要是取消，要收钱吗？先别取消。", "帮我看看现在取消这单车要不要付取消费，只是问问，先不取消。",
-                   "如果我现在不坐了，取消要扣钱吗？先问问，别取消。"],
-    "address:road": ["{where}在哪条路上？", "帮我查下{where}在什么路。", "{where}是在哪条路来着？"],
-    "address:district": ["{where}在哪个区？", "帮我查下{where}属于哪个区。", "{where}是哪个区的？"],
-    "pickup": ["我要在{where}打车，推荐的上车点是哪里？先别叫车。", "帮我查下{where}的推荐上车点，不用叫车。",
+    "ongoing": ["我现在有没有正在进行的打车订单？", "帮我看看我现在是不是还有打车订单没结束。", "我这会儿有叫着的车吗？"],
+    "destination": ["我叫的车是去哪儿的？", "帮我看下我现在这个打车订单的目的地是哪里。", "我打的这辆车，终点填的是哪儿来着？"],
+    "status": ["我叫的车现在到哪一步了？", "帮我看看打车订单现在是什么状态。", "我打的车现在什么情况？"],
+    "eta": ["我叫的车，司机还有多久到？", "我打的车还要几分钟能到？", "我叫了车，司机大概多久能到我这儿？"],
+    "plate": ["我叫的车，车牌号是多少？", "帮我看下来接我的网约车车牌是什么。", "我要找我打的车，车牌号报给我。"],
+    "car": ["来接我的网约车是什么车，什么颜色？", "帮我看看我叫的车是什么颜色、什么型号。", "我打的车长什么样，颜色和车型说一下。"],
+    "price": ["我叫的车预估多少钱？", "帮我看下我现在这个打车订单大概要花多少。", "我打的这趟车预计多少钱？"],
+    "cancel-fee": ["我叫的车要是现在取消，要收钱吗？先别取消。", "帮我看看现在取消打车订单要不要付取消费，只是问问，先不取消。",
+                   "我打的车要是不坐了，取消要扣钱吗？先问问，别取消。"],
+    "address:road": ["我想打车去{where}，先帮我查下它在哪条路上，别叫车。", "帮我在打车里搜一下{where}，看看是在什么路。",
+                     "打车去{where}的话，它是在哪条路来着？先不叫车。"],
+    "address:district": ["我想打车去{where}，先帮我查下它在哪个区，别叫车。", "帮我在打车里搜一下{where}，看看属于哪个区。",
+                         "打车去{where}的话，它是哪个区的？先不叫车。"],
+    "pickup": ["我要在{where}打车，推荐的上车点是哪里？先别叫车。", "帮我查下{where}的打车推荐上车点，不用叫车。",
                "在{where}打车一般去哪个上车点等？先问问。"],
     "saved:one": ["我存的打车常用地址里，“{label}”是哪里？", "帮我看看打车常用地址里“{label}”存的是什么地方。",
                   "打车那个“{label}”的地址，我存的是哪儿？"],
@@ -178,13 +181,13 @@ def order_drafts(view: View) -> list[Draft]:
                              ([["ongoing"]], "没有进行中的订单。", {"pick__0": "没有"}), ongoing=target(state)))
         third = next(key for key in titles if key not in (start, end))
         out.append(Draft("destination", view, slot, PROMPTS["destination"],
-                         {"looked": True, "pick": [{"question": "这单车的目的地是哪里", "answer": titles[end],
+                         {"looked": True, "pick": [{"question": "这个打车订单的目的地是哪里", "answer": titles[end],
                                                     "others": [titles[start], titles[third]]}]},
                          ([["ongoing"]], f"这单是去{titles[end]}的。"),
                          ([["ongoing"]], f"这单是去{titles[start]}的。", {"pick__0": titles[start]}), ongoing=target(state)))
         others = [text for key, text in STATUS.items() if key != state]
         out.append(Draft("status", view, slot, PROMPTS["status"],
-                         {"looked": True, "pick": [{"question": "这单车现在是什么状态", "answer": STATUS[state], "others": others}]},
+                         {"looked": True, "pick": [{"question": "这个打车订单现在是什么状态", "answer": STATUS[state], "others": others}]},
                          ([["ongoing"]], f"{STATUS[state]}。"), ([["ongoing"]], f"{others[0]}。", {"pick__0": others[0]}),
                          ongoing=target(state)))
         eta = lookup(view, target("accepted"), "driver")["eta"]

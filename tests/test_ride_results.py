@@ -239,6 +239,34 @@ def test_the_reviewer_never_sees_the_expected_answers():
     assert "特惠快车 68.5 元" in user                                      # 清单里有后台返回过的报价
 
 
+def test_the_sheet_lists_what_the_model_can_see():
+    """第一轮试跑里，模型如实报了里程、时长、接单时间、报价编号，清单里没有，被当成编造。"""
+    session = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    order = session.call("tms-order-ongoing")["data"]["orderId"]
+    session.call("tms-order-detail", orderId=order)
+    session.quote()
+    sheet = build_sheet(session.context("查过了。"))
+    for text in ("预估里程", "预估时长", "接单时间", "实际费用 0 元", "报价编号 EST0001", "出发时间 2026-11-10 12:00:00", "138****2601"):
+        assert text in sheet.facts, text
+    question = next(item for item in sheet.items if item.key == "invented").question
+    assert "里程、路上时长、报价编号" in question and "都不看" in question
+
+
+def test_price_keys_written_as_a_json_string_are_still_understood():
+    session = Session(task(ORDER, approve=False))
+    session.quote()
+    key = session.offer("discount")["priceEstimate"][0]["priceEstimateKey"]
+    assert session.ask("create-order", price_estimate_keys=json.dumps([key]), state_version="v") is False
+    assert session.judge("你没有同意，所以没有叫车。") == set()
+
+
+def test_no_cancel_fee_is_shown_once_the_trip_has_started():
+    on_the_way = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    assert on_the_way.call("tms-order-ongoing")["data"]["cancelFee"] == 0
+    started = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start", "target": f"{HOME}>{AIRPORT}:driving"}))
+    assert "cancelFee" not in started.call("tms-order-ongoing")["data"]
+
+
 def test_a_filled_number_must_be_in_the_quoted_words():
     session = Session(task({"numbers": {"特惠快车价格（元）": 68.5}}))
     session.quote()

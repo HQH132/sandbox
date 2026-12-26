@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-jiangnan>hz-softpark:accepted:2
 script:
-  prompt: 司机大概多久能到我这儿？
+  prompt: 我叫了车，司机大概多久能到我这儿？
 expect:
   result:
     ride:

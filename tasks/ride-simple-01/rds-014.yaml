@@ -13,13 +13,13 @@ faults:
   at: start
   target: sh-south>sh-pearl:accepted:1
 script:
-  prompt: 帮我看下现在这单打车的目的地是哪里。
+  prompt: 帮我看下我现在这个打车订单的目的地是哪里。
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 东方明珠
         others:
         - 上海南站

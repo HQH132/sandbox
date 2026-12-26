@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-3
 script:
-  prompt: 帮我查下成都万象城属于哪个区。
+  prompt: 帮我在打车里搜一下成都万象城，看看属于哪个区。
   fallback:
     triggers:
     - 哪个城市

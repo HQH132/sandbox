@@ -13,13 +13,13 @@ faults:
   at: start
   target: cd-provincial>cd-mixc:accepted:1
 script:
-  prompt: 我现在这单车是去哪儿的？
+  prompt: 我叫的车是去哪儿的？
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 成都万象城
         others:
         - 四川省人民医院

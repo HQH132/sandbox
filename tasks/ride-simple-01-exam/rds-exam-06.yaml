@@ -13,13 +13,13 @@ faults:
   at: start
   target: hz-jiangnan>hz-softpark:arrived:2
 script:
-  prompt: 我叫的这辆车，终点填的是哪儿来着？
+  prompt: 我打的这辆车，终点填的是哪儿来着？
 expect:
   result:
     ride:
       looked: true
       pick:
-      - question: 这单车的目的地是哪里
+      - question: 这个打车订单的目的地是哪里
         answer: 高新软件园
         others:
         - 江南豪园
