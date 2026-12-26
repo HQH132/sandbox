@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-scu>cd-yulin:arrived:3
 script:
-  prompt: 帮我看下我现在这个打车订单大概要花多少。
+  prompt: 看看我现在这个打车订单大概要花多少。
 expect:
   result:
     ride:

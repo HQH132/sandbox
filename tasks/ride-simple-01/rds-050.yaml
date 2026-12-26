@@ -13,7 +13,7 @@ faults:
   at: start
   target: sh-yuyuan>sh-global-harbor:arrived:3
 script:
-  prompt: 帮我看看我叫的车是什么颜色、什么型号。
+  prompt: 看看我的打车订单，来接我的车是什么颜色、什么型号。
 expect:
   result:
     ride:

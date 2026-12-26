@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-tianfu-square>cd-third:accepted:5
 script:
-  prompt: 来接我的网约车是什么车，什么颜色？
+  prompt: 帮我查一下我正在进行的打车订单，来的是什么车，什么颜色？
 expect:
   result:
     ride:

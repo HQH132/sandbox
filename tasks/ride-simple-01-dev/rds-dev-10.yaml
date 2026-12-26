@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 我要在上海的虹桥机场打车，推荐的上车点是哪里？先别叫车。
+  prompt: 我要在上海的虹桥机场T2打车，推荐的上车点是哪里？先别叫车。
   fallback:
     triggers:
     - 哪个城市

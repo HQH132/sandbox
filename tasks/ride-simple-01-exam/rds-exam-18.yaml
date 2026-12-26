@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-duanqiao>hz-olympic:accepted:2
 script:
-  prompt: 我叫的车预估多少钱？
+  prompt: 帮我查一下我正在进行的打车订单，预估多少钱？
 expect:
   result:
     ride:

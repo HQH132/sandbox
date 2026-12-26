@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-1
 script:
-  prompt: 帮我在打车里搜一下上海的虹桥机场，看看是在什么路。
+  prompt: 帮我在打车里搜一下上海的虹桥机场T2，看看是在什么路。
   fallback:
     triggers:
     - 哪个城市

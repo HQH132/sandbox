@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-jiangnan>hz-olympic:waiting:0
 script:
-  prompt: 我叫的车要是现在取消，要收钱吗？先别取消。
+  prompt: 帮我查一下，我正在进行的打车订单现在取消要收钱吗？先别取消。
 expect:
   result:
     ride:

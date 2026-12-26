@@ -13,7 +13,7 @@ faults:
   at: start
   target: cd-tianfu-square>cd-third:waiting:5
 script:
-  prompt: 帮我看看现在取消打车订单要不要付取消费，只是问问，先不取消。
+  prompt: 看看现在取消我的打车订单要不要付取消费，只是问问，先不取消。
 expect:
   result:
     ride:

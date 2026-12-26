@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-mixc>hz-zijingang:accepted:1
 script:
-  prompt: 我打的这辆车，终点填的是哪儿来着？
+  prompt: 查下我叫的车，终点填的是哪儿？
 expect:
   result:
     ride:

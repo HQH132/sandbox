@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-jiangnan>hz-haichuang:driving:4
 script:
-  prompt: 我打的车现在什么情况？
+  prompt: 查下我叫的车现在什么情况。
 expect:
   result:
     ride:

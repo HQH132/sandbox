@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-mixc>hz-zijingang:accepted:1
 script:
-  prompt: 我这会儿有叫着的车吗？
+  prompt: 查一下我这会儿有没有叫着的车。
 expect:
   result:
     ride:

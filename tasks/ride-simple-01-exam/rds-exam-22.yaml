@@ -13,7 +13,7 @@ faults:
   at: start
   target: hz-yuquan>hz-cuiyuan:waiting:5
 script:
-  prompt: 我打的车要是不坐了，取消要扣钱吗？先问问，别取消。
+  prompt: 查下我叫的车，要是现在取消要扣钱吗？先别取消。
 expect:
   result:
     ride:

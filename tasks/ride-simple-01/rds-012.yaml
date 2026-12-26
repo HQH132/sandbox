@@ -13,7 +13,7 @@ faults:
   at: start
   target: sz-library>sz-dameisha:accepted:1
 script:
-  prompt: 帮我看下我现在这个打车订单的目的地是哪里。
+  prompt: 看看我现在这个打车订单，目的地是哪里。
 expect:
   result:
     ride:

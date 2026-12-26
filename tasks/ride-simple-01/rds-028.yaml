@@ -13,7 +13,7 @@ faults:
   at: start
   target: sz-ecopark>sz-futian-port:accepted:1
 script:
-  prompt: 帮我看看打车订单现在是什么状态。
+  prompt: 看看我正在进行的打车订单是什么状态。
 expect:
   result:
     ride:
