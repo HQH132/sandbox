@@ -4,7 +4,7 @@
 
 ### Changed
 
-- After the first ride trial: the fact sheet lists every field the model can see (trip length, accept and cancel times, quote ids), and the question about invented details only covers plates, drivers, order numbers, prices, cancellation fees and arrival times. An order in trip no longer reports a cancellation fee of 0. Prompts say “打车” instead of “这单车”, which the model read as a shared bike.
+- After the first ride trial: the fact sheet lists every field the model can see (trip length, accept and cancel times, quote ids). Invented plates, drivers, phone numbers, order numbers, amounts and arrival times are now found by code (`ride.noInventedDetails`) instead of being asked of the review model, which kept misjudging them. An order in trip no longer reports a cancellation fee of 0. Prompts say “打车” instead of “这单车”, which the model read as a shared bike.
 
 - A ride driver can carry its own distance and arrival time, and `ONGOING_ORDER` can choose the driver: `from>to:state:driver`.
 

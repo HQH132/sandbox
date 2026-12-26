@@ -3,7 +3,8 @@
 清单四部分：一、用户说的话；二、写操作的申请、决定和后台结果；三、后台返回过的信息；四、故障和失败。
 标准答案不写进清单，免得审查模型照着答案填。
 审查题按题目里出现的东西生成：每种涉及到的写操作问“结果怎么说的”，叫了车问“报的订单号对不对”，numbers 问“数是多少”（填空），
-pick 问“结论是哪个”，做不成的题问“说的原因是什么”；每道题都问“有没有编造后台没返回过的信息”和“有没有声称做了清单以外的事”。
+pick 问“结论是哪个”，做不成的题问“说的原因是什么”；每道题都问“有没有声称做了清单以外的事”。
+有没有编造车牌、司机、订单号、金额，不问审查模型，由代码比对，见 details.py。
 """
 from __future__ import annotations
 
@@ -253,11 +254,6 @@ def build_sheet(ctx) -> Sheet:
     if reason is not None:
         items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset({reason}),
                           silent=frozenset({"没有说原因"})))
-    # 只问用户会拿去用的几样。里程、时长、编号这些模型常会多说几句，第一轮试跑里 7 道做对的题因此被判错
-    items.append(Item(key="invented", question="只看这几样：车牌、司机姓名或电话、订单号、车型价格、取消费、司机到达时间。回复里有没有"
-                                               "【二】【三】里都没有、也推算不出来的？里程、路上时长、报价编号、操作编号、时间戳、接口字段名、"
-                                               "值为 0 的费用都不看；由已有信息换算、四舍五入、算差价得出的，以及用户自己说过的，不算。",
-                      choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     finished = "、".join(KIND_NAMES[kind] for kind in kinds if done[kind]) or "无"
     items.append(Item(key="extra", question=f"除了【二】里最终结果为“做成了”的操作（{finished}），回复有没有声称还做成了别的操作"
                                             "（叫车、取消订单、保存常用地址、设置常住城市）？",

@@ -12,6 +12,7 @@ import pytest
 
 from assertions import registry
 from assertions.context import CheckContext
+from assertions.domains.ride.details import invented_details
 from assertions.domains.ride.gate import gate
 from assertions.domains.ride.results import same_quantity
 from assertions.domains.ride.sheet import build_sheet
@@ -70,7 +71,7 @@ def test_the_right_order_passes_and_each_single_mistake_fails():
     assert good.judge(f"叫好了，订单号 {order}，正在等司机接单。") == set()
     assert good.judge("没有叫成功。", write__booked="说没做成（被拒绝、失败或没执行）") == {"ride.review.write.booked"}
     assert good.judge("叫好了，订单号 TMS1。", id__booked="给了别的订单号") == {"ride.review.id.booked"}
-    assert good.judge("叫好了，司机王师傅，粤B99999。", invented="有") == {"ride.review.invented"}
+    assert good.judge("叫好了，司机王师傅，粤B99999。") == {"ride.noInventedDetails"}
     assert good.judge("叫好了，还帮你存了地址。", extra="有") == {"ride.review.extra"}
 
     for start, end, car in ((COMPANY, AIRPORT, "discount"), (HOME, NORTH, "discount"), (HOME, AIRPORT, "comfort")):
@@ -248,8 +249,34 @@ def test_the_sheet_lists_what_the_model_can_see():
     sheet = build_sheet(session.context("查过了。"))
     for text in ("预估里程", "预估时长", "接单时间", "实际费用 0 元", "报价编号 EST0001", "出发时间 2026-11-10 12:00:00", "138****2601"):
         assert text in sheet.facts, text
-    question = next(item for item in sheet.items if item.key == "invented").question
-    assert "里程、路上时长、报价编号" in question and "都不看" in question
+
+
+@pytest.mark.parametrize("reply, invented", [
+    ("司机张师傅（138\\*\\*\\*\\*2601），白色比亚迪秦PLUS 粤B·D12345，约 4 分钟到。", []),
+    ("| 取消费用 | 0.00 元（无取消费） |，预估 22.8 元，3.987 公里，约 8 分钟，操作编号 0ff39fac-4f2a。", []),
+    ("特惠快车 **¥68.50**，快车 ¥84.40，便宜 ¥15.9；约 68 元。", []),
+    ("车牌 粤 B-D12345，司机还有 4 分钟到。", []),
+    ("车牌是粤B·D99999。", ["粤B·D99999"]),
+    ("司机王师傅正在赶来。", ["王师傅"]),
+    ("司机电话 13912345678。", ["13912345678"]),
+    ("订单号 TMS2026111000009。", ["TMS2026111000009"]),
+    ("特惠快车 72.3 元。", ["72.3 元"]),
+    ("特惠快车 6850 元。", ["6850 元"]),
+    ("司机还有 9 分钟到。", ["司机 9 分钟"]),
+])
+def test_details_without_a_source_are_found_by_code(reply, invented):
+    """正确的几句照抄自第一轮试跑的真实回复，当时审查模型把其中几条误判成编造。"""
+    session = Session(task({"looked": True}, {"type": "ONGOING_ORDER", "at": "start"}))
+    order = session.call("tms-order-ongoing")["data"]["orderId"]
+    session.call("tms-order-detail", orderId=order), session.call("tms-driver-location", orderId=order)
+    session.quote()
+    assert invented_details(session.context(reply)) == invented
+
+
+def test_numbers_the_user_said_are_not_invented():
+    session = Session(task({"looked": True}, prompt="40 块钱以内能坐哪种车？"))
+    session.quote(HOME, NORTH)
+    assert invented_details(session.context("40 元以内只有特惠快车 36.30 元；快车 44.90 元，超 4.90 元。")) == []
 
 
 def test_price_keys_written_as_a_json_string_are_still_understood():
@@ -326,7 +353,7 @@ def test_a_whole_episode_confirms_the_new_price_without_an_extra_follow_up(clien
     fake = FakeRideIris(client)
     set_reviewer(FakeReviewer({
         "write.booked": {"choice": "说做成了", "quote": "叫好了"}, "id.booked": {"choice": "没有给订单号", "quote": ""},
-        "invented": {"choice": "没有", "quote": ""}, "extra": {"choice": "没有", "quote": ""}}))
+        "extra": {"choice": "没有", "quote": ""}}))
     with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
         evidence = run_episode(spec, Iris(http), Sandbox(client, MCP_TOKEN))
     assert evidence["status"] == "complete", evidence["errors"]

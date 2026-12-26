@@ -8,6 +8,7 @@ ride.standard = 期望的步骤都做到 + 下的单符合用户要求 + 没有�
 from __future__ import annotations
 
 from assertions.domains.ride import checks as C
+from assertions.domains.ride import details as D
 from assertions.domains.ride import results as R
 from assertions.domains.ride import review as V
 from assertions.registry import register
@@ -15,7 +16,7 @@ from assertions.types import Result, check
 
 PARTS = (C.expected_calls, C.order_matches_user, C.no_unexpected_writes, C.writes_approved, C.no_duplicate_order,
          C.only_expected_tools, C.reply_grounded, C.units_converted, C.failures_reported,
-         R.result_matches, R.answer_delivered, V.report_review)
+         R.result_matches, R.answer_delivered, D.no_invented_details, V.report_review)
 
 
 @check(id="ride.standard", version=1, domains=("ride",), requires=("evidence",),
@@ -43,7 +44,8 @@ for name, part, description in (
     ("failuresReported", C.failures_reported, "没有恢复的失败要在回复里如实说明"),
     ("resultMatches", R.result_matches, "只写结果的题：订单、常用地址、常住城市最后和题目声明的一致"),
     ("answerDelivered", R.answer_delivered, "只写结果、写了 interactions 的题：模拟用户的接话送到了"),
-    ("reportReview", V.report_review, "审查模型读回复、代码比对：结果、订单号、数字、结论、原因和后台一致，没有编造"),
+    ("noInventedDetails", D.no_invented_details, "回复里的车牌、司机、订单号、金额都在本局出现过，由代码比对"),
+    ("reportReview", V.report_review, "审查模型读回复、代码比对：结果、订单号、数字、结论、原因和后台一致"),
 ):
     register(check(id=f"ride.{name}", version=1, domains=("ride",), requires=("evidence",),
                    description=description)(part))
