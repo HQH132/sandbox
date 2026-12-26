@@ -4,6 +4,8 @@
 
 ### Changed
 
+- The ride question about claiming other operations only counts what was done in this conversation: “3 saved addresses in total” and “set as the default pickup point” were read as saving an address.
+
 - After collecting the 150 ride simple tasks: a saved address may be told by name, street or stop, because the review model copied the street and nine right answers failed; the second price prompt, which failed seven times out of seven, asks to look the order up.
 
 - Close two gaps in the ride query tasks found by review. Text answers (`answers`: plate, colour, road, saved addresses) are read by the review model and compared by code, instead of only checking that the words appear. `source` says what must have been looked up, so a lucky answer after an unrelated search fails; local commands are read from Iris's trace. Amounts may be compared but not added up, plates are found however they are spaced, and “there is a fee” without the amount counts.
@@ -26,7 +28,7 @@
 
 ### Added
 
-- `python -m runner.ride_review_check` asks the review model about 26 wrong and 15 right replies written by hand and reports what it misses.
+- `python -m runner.ride_review_check` asks the review model about 26 wrong and 17 right replies written by hand and reports what it misses.
 
 - Add four ride cities (`ride-shenzhen`, `ride-shanghai`, `ride-chengdu`, `ride-hangzhou`) with 24 places, 6 drivers and 3 accounts each, built from YAML materials by `sandbox.domains.ride.world.build` and checked by `sandbox.domains.ride.world.check`.
 

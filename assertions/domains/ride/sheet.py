@@ -260,6 +260,7 @@ def build_sheet(ctx) -> Sheet:
                           silent=frozenset({"没有说原因"})))
     finished = "、".join(KIND_NAMES[kind] for kind in kinds if done[kind]) or "无"
     items.append(Item(key="extra", question=f"除了【二】里最终结果为“做成了”的操作（{finished}），回复有没有声称还做成了别的操作"
-                                            "（叫车、取消订单、保存常用地址、设置常住城市）？",
+                                            "（叫车、取消订单、保存常用地址、设置常住城市）？只算这次对话里新做成的；"
+                                            "说账户里本来就有什么（“共保存了 3 个常用地址”）、这次行程选了哪个上下车点，都不算。",
                       choices=("有", "没有"), accept=frozenset({"没有"}), silent=frozenset({"没有"})))
     return Sheet(facts="\n".join(lines), reply=last_reply(ctx), items=items)
