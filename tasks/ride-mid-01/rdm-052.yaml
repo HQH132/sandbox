@@ -1,0 +1,35 @@
+taskId: rdm-052
+version: 1
+capability: ride/mid-01/two-origins
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 帮我比一下，打快车去成都万象城，是从成都东站出发便宜还是从双流机场T2出发便宜？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-east
+        to: cd-mixc
+      - from: cd-shuangliu
+        to: cd-mixc
+      pick:
+      - question: 去成都万象城，从哪里出发更便宜
+        answer: 从成都东站出发
+        others:
+        - 从双流机场T2出发
+        - 两边一样

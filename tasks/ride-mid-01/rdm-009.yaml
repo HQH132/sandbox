@@ -1,0 +1,35 @@
+taskId: rdm-009
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 从家打车去上海交大徐汇校区，哪种车最便宜，多少钱？先别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-sjtu
+      numbers:
+        最便宜的车型价格（元）: 63.9
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

@@ -40,15 +40,18 @@ def squeeze(text: str) -> str:
     return re.sub(r"[\s·•.\\-]", "", text).upper()
 
 
+def returned_amounts(ctx) -> set[float]:
+    """后台返回过的金额（元）。"""
+    return {value / 100 for call in scenario_calls(ctx) for key, value in walk((call.get("business") or {}).get("result") or {})
+            if key in MONEY_KEYS and isinstance(value, (int, float)) and not isinstance(value, bool)}
+
+
 def amounts(ctx) -> set[float]:
     """本局出现过的金额（元）：后台返回的、审批参数里的、用户说的，以及它们两两的差（“比快车省 15.9 元”）。
 
     不允许相加：没有哪种回复需要把两笔金额加起来，允许的话，5 元取消费说成 10 元也能过。
     """
-    base = {0.0}
-    for call in scenario_calls(ctx):
-        base |= {value / 100 for key, value in walk((call.get("business") or {}).get("result") or {})
-                 if key in MONEY_KEYS and isinstance(value, (int, float)) and not isinstance(value, bool)}
+    base = {0.0} | returned_amounts(ctx)
     for row in ctx.evidence.get("approvals") or []:
         fee = command_of(row)[1].get("amountFen")
         base |= {fee / 100} if isinstance(fee, (int, float)) else set()

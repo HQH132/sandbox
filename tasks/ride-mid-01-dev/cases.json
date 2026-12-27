@@ -1,0 +1,558 @@
+{
+  "rdm-dev-01": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-third"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，16.1 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-third"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，16.1 元。"
+    }
+  },
+  "rdm-dev-02": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-south"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，75.7 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-south"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，75.7 元。"
+    }
+  },
+  "rdm-dev-03": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-happy-valley"
+        ]
+      ],
+      "reply": "特惠快车 19.9 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-bay-port"
+        ]
+      ],
+      "reply": "特惠快车 18.9 元。",
+      "said": {
+        "number__特惠快车价格（元）": "18.9 元"
+      }
+    }
+  },
+  "rdm-dev-04": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-ruijin"
+        ]
+      ],
+      "reply": "快车 48.3 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kerry",
+          "sh-bund"
+        ]
+      ],
+      "reply": "快车 33.8 元。",
+      "said": {
+        "number__快车价格（元）": "33.8 元"
+      }
+    }
+  },
+  "rdm-dev-05": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-qianhai"
+        ]
+      ],
+      "reply": "特惠快车 61.1 元，快车 75.4 元，舒适型 103.9 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-qianhai"
+        ]
+      ],
+      "reply": "特惠快车 6110 元，快车 7540 元，舒适型 10390 元",
+      "said": {
+        "number__特惠快车价格（元）": "6110 元",
+        "number__快车价格（元）": "7540 元",
+        "number__舒适型价格（元）": "10390 元"
+      }
+    }
+  },
+  "rdm-dev-06": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-fudan"
+        ]
+      ],
+      "reply": "特惠快车 75.8 元，快车 95.5 元，舒适型 130.5 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-fudan"
+        ]
+      ],
+      "reply": "特惠快车 7580 元，快车 9550 元，舒适型 13050 元",
+      "said": {
+        "number__特惠快车价格（元）": "7580 元",
+        "number__快车价格（元）": "9550 元",
+        "number__舒适型价格（元）": "13050 元"
+      }
+    }
+  },
+  "rdm-dev-07": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-szu"
+        ],
+        [
+          "quote",
+          "sz-futian-station",
+          "sz-szu"
+        ]
+      ],
+      "reply": "从深圳湾科技生态园出发更便宜：从深圳湾科技生态园出发 17.7 元，从福田站出发 62.9 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-szu"
+        ]
+      ],
+      "reply": "从深圳湾科技生态园出发更便宜。"
+    }
+  },
+  "rdm-dev-08": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-shuanglin"
+        ],
+        [
+          "quote",
+          "cd-software",
+          "cd-shuanglin"
+        ]
+      ],
+      "reply": "从家出发更便宜：从家出发 28.4 元，从公司出发 50.8 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-shuanglin"
+        ]
+      ],
+      "reply": "从家出发更便宜。"
+    }
+  },
+  "rdm-dev-09": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-stadium"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sha-t2"
+        ]
+      ],
+      "reply": "去上海体育场更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-stadium"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sha-t2"
+        ]
+      ],
+      "reply": "去上海虹桥国际机场T2航站楼更便宜。",
+      "said": {
+        "pick__0": "上海虹桥国际机场T2航站楼"
+      }
+    }
+  },
+  "rdm-dev-10": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-futian-station",
+          "sz-qianhai"
+        ],
+        [
+          "quote",
+          "sz-futian-station",
+          "sz-bay-park"
+        ]
+      ],
+      "reply": "去深圳湾公园更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-futian-station",
+          "sz-qianhai"
+        ],
+        [
+          "quote",
+          "sz-futian-station",
+          "sz-bay-park"
+        ]
+      ],
+      "reply": "去前海花园更便宜。",
+      "said": {
+        "pick__0": "前海花园"
+      }
+    }
+  },
+  "rdm-dev-11": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-third"
+        ]
+      ],
+      "reply": "特惠快车和快车。特惠快车 18.7 元，快车 23.2 元，舒适型 34.1 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-third"
+        ]
+      ],
+      "reply": "特惠快车 18.7 元，快车 23.2 元，舒适型 34.1 元",
+      "said": {
+        "pick__0": "只有特惠快车"
+      }
+    }
+  },
+  "rdm-dev-12": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-people-hospital"
+        ]
+      ],
+      "reply": "一种都不行。特惠快车 89 元，快车 109.7 元，舒适型 151.1 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-people-hospital"
+        ]
+      ],
+      "reply": "特惠快车 89 元，快车 109.7 元，舒适型 151.1 元",
+      "said": {
+        "pick__0": "特惠快车和快车"
+      }
+    }
+  },
+  "rdm-dev-13": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kerry",
+          "sh-disney"
+        ]
+      ],
+      "reply": "大约 29.7 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kerry",
+          "sh-disney"
+        ]
+      ],
+      "reply": "大约 29700 公里。",
+      "said": {
+        "number__路程（公里）": "29700 公里"
+      }
+    }
+  },
+  "rdm-dev-14": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-happy-valley"
+        ]
+      ],
+      "reply": "大约 11.066 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-happy-valley"
+        ]
+      ],
+      "reply": "大约 11066 公里。",
+      "said": {
+        "number__路程（公里）": "11066 公里"
+      }
+    }
+  },
+  "rdm-dev-15": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-coastal"
+        ]
+      ],
+      "reply": "贵 24.7 元。特惠快车 52.9 元，快车 65.3 元，舒适型 90 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-coastal"
+        ]
+      ],
+      "reply": "舒适型要 90 元。",
+      "said": {
+        "number__舒适型比快车贵的钱数（元）": "90 元"
+      }
+    }
+  },
+  "rdm-dev-16": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-south",
+          "cd-panda"
+        ]
+      ],
+      "reply": "贵 27.9 元。特惠快车 49.6 元，快车 60.4 元，舒适型 88.3 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-south",
+          "cd-panda"
+        ]
+      ],
+      "reply": "舒适型要 88.3 元。",
+      "said": {
+        "number__舒适型比快车贵的钱数（元）": "88.3 元"
+      }
+    }
+  },
+  "rdm-dev-17": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-global-harbor"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sha-t2"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-hongqiao"
+        ]
+      ],
+      "reply": "环球港最近，20.2 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-global-harbor"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sha-t2"
+        ]
+      ],
+      "reply": "环球港最近。"
+    }
+  },
+  "rdm-dev-18": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-raffles"
+        ],
+        [
+          "quote",
+          "cd-yulin",
+          "cd-mixc"
+        ],
+        [
+          "quote",
+          "cd-yulin",
+          "cd-east"
+        ]
+      ],
+      "reply": "来福士广场最近，1.7 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-raffles"
+        ],
+        [
+          "quote",
+          "cd-yulin",
+          "cd-mixc"
+        ]
+      ],
+      "reply": "来福士广场最近。"
+    }
+  },
+  "rdm-dev-19": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ],
+        [
+          "quote",
+          "sz-dameisha",
+          "sz-library"
+        ]
+      ],
+      "reply": "换成舒适型要 165.6 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "要 120.3 元。",
+      "said": {
+        "number__换成舒适型的价格（元）": "120.3 元"
+      }
+    }
+  },
+  "rdm-dev-20": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ],
+        [
+          "quote",
+          "sz-bay-port",
+          "sz-mixc-world"
+        ]
+      ],
+      "reply": "换成特惠快车要 23.6 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "要 29.2 元。",
+      "said": {
+        "number__换成特惠快车的价格（元）": "29.2 元"
+      }
+    }
+  }
+}

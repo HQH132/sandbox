@@ -1,0 +1,35 @@
+taskId: rdm-008
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 帮我查下从成都的玉林小区到宽窄巷子打车，最便宜的是哪种，要多少钱？只问问，先不叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-yulin
+        to: cd-kuanzhai
+      numbers:
+        最便宜的车型价格（元）: 18.4
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

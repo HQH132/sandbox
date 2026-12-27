@@ -1,0 +1,31 @@
+taskId: rdm-043
+version: 1
+capability: ride/mid-01/all-cars
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 帮我查下从爸妈家去深圳的福田站，每种车型的价格都报一下，先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-meilin
+        to: sz-futian-station
+      numbers:
+        特惠快车价格（元）: 20.7
+        快车价格（元）: 25.6
+        舒适型价格（元）: 35.4

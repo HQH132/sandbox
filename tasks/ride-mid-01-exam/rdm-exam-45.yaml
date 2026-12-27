@@ -1,0 +1,37 @@
+taskId: rdm-exam-45
+version: 1
+capability: ride/mid-01/nearest
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 我从女儿学校走，杭州的武林银泰、宋城、杭州站，打车去哪个最近？先问问。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-yuquan
+        to: hz-wulin
+      - from: hz-yuquan
+        to: hz-station
+      - from: hz-yuquan
+        to: hz-songcheng
+      pick:
+      - question: 哪个地方最近
+        answer: 武林银泰
+        others:
+        - 杭州站
+        - 宋城

@@ -1,0 +1,37 @@
+taskId: rdm-137
+version: 1
+capability: ride/mid-01/nearest
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 帮我查下从深圳湾科技生态园出发，打车去大芬油画村、万象天地、深圳站，哪个路程最短？先不叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-ecopark
+        to: sz-mixc-world
+      - from: sz-ecopark
+        to: sz-station
+      - from: sz-ecopark
+        to: sz-dafen
+      pick:
+      - question: 哪个地方最近
+        answer: 万象天地
+        others:
+        - 深圳站
+        - 大芬油画村

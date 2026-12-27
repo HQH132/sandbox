@@ -1,0 +1,37 @@
+taskId: rdm-dev-17
+version: 1
+capability: ride/mid-01/nearest
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 从家打车，上海的环球港、虹桥站、虹桥机场T2这三个地方哪个最近？先别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-global-harbor
+      - from: sh-jinyang
+        to: sh-sha-t2
+      - from: sh-jinyang
+        to: sh-hongqiao
+      pick:
+      - question: 哪个地方最近
+        answer: 环球港
+        others:
+        - 上海虹桥国际机场T2航站楼
+        - 上海虹桥站

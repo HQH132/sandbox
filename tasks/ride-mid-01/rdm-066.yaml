@@ -1,0 +1,35 @@
+taskId: rdm-066
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 从家打快车，去公司和去健身房，哪个便宜？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-yulin
+        to: cd-software
+      - from: cd-yulin
+        to: cd-mixc
+      pick:
+      - question: 去哪里更便宜
+        answer: 健身房（成都万象城）
+        others:
+        - 公司（天府软件园）
+        - 两边一样

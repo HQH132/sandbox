@@ -1,0 +1,35 @@
+taskId: rdm-083
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我比一下，从公司出发打快车，去成都的双林小区便宜还是去双流机场T2便宜？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-software
+        to: cd-shuanglin
+      - from: cd-software
+        to: cd-shuangliu
+      pick:
+      - question: 去哪里更便宜
+        answer: 成都双流国际机场T2航站楼
+        others:
+        - 双林小区
+        - 两边一样

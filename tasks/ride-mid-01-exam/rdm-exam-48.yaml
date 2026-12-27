@@ -1,0 +1,33 @@
+taskId: rdm-exam-48
+version: 1
+capability: ride/mid-01/switch-car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-second-hospital>hz-mixc:accepted:3
+script:
+  prompt: 我正在进行的打车订单，同一段路要是叫特惠快车得花多少？先问问，别改订单。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: order
+      routes:
+      - from: hz-second-hospital
+        to: hz-mixc
+      numbers:
+        换成特惠快车的价格（元）: 18.6

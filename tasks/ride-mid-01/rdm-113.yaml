@@ -1,0 +1,29 @@
+taskId: rdm-113
+version: 1
+capability: ride/mid-01/how-far
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 从家打车去上海的静安嘉里中心，路上要多久？
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-kerry
+      numbers:
+        路上的时间（分钟）: 34.65

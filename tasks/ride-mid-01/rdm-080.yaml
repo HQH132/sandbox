@@ -1,0 +1,35 @@
+taskId: rdm-080
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 从家打快车，去成都的宽窄巷子和去双流机场T2，哪个便宜？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-shuanglin
+        to: cd-kuanzhai
+      - from: cd-shuanglin
+        to: cd-shuangliu
+      pick:
+      - question: 去哪里更便宜
+        answer: 宽窄巷子
+        others:
+        - 成都双流国际机场T2航站楼
+        - 两边一样

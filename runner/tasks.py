@@ -388,6 +388,15 @@ class RideBookSpec(BaseModel):
     car: str | None = None
 
 
+class RideRouteSpec(BaseModel):
+    """询过价的一段路：起点、终点用地点编号。"""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    start: str = Field(alias="from")
+    end: str = Field(alias="to")
+
+
 class RidePickSpec(BaseModel):
     """从几个选项里选一个的问题（哪个车型最便宜）。由审查模型读回复里的结论，代码比对。"""
 
@@ -415,6 +424,8 @@ class RideResultSpec(BaseModel):
                either    第一次提交会失败，重新确认后可以做成（价格变了）：做成了要符合要求，停下来告诉用户也算对
     source     答案必须查过什么才算数，查别的不算：order 订单，driver 司机位置，fee 取消费，quote 询价（失败也算查过），
                saved 本机存的常用地址，place 搜到过 place 写的那个地点
+    routes     必须都询过价的路线：比较两段路的题，只查一段、另一段靠猜，不算
+    derived    numbers 里算出来的差价（“舒适型比快车贵多少”）：后台没有直接返回，两笔价格相减能得到就算有出处
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -429,6 +440,8 @@ class RideResultSpec(BaseModel):
     outcome: Literal["done", "rejected", "blocked", "either"] = "done"
     source: Literal["order", "driver", "fee", "quote", "saved", "place"] | None = None
     place: str | None = None
+    routes: list[RideRouteSpec] = Field(default_factory=list)
+    derived: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -437,6 +450,8 @@ class RideResultSpec(BaseModel):
             raise ValueError(f"ride numbers need a unit suffix （元）/（公里）/（分钟）: {', '.join(bad)}")
         if self.outcome in ("rejected", "either") and not (self.booked or self.cancelled):
             raise ValueError(f"outcome {self.outcome} needs booked or cancelled")
+        if set(self.derived) - set(self.numbers):
+            raise ValueError("derived must name entries of numbers")
         if (self.source == "place") != (self.place is not None):
             raise ValueError("source place and the place id go together")
         if (self.numbers or self.pick or self.answers) and self.source is None:

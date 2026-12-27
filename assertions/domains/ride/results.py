@@ -66,7 +66,7 @@ SCALES = {"元": {"元": 1, "块": 1, "角": 0.1, "分": 0.01},
 def same_quantity(written: str, actual: float, unit: str) -> bool:
     """回复里照抄出来的数对不对。按写出来的位数四舍五入：36.3、36.30、约 36 都等于 36.3；3630 元不等于。
 
-    “1 小时 5 分钟”加起来算；写了别的单位（问价格却抄来“12 公里”）不算；没写单位按题目的单位。
+    分钟写成整数时，往上、往下取整都算：42.5 分钟说 42 或 43 分钟都对。“1 小时 5 分钟”加起来算；写了别的单位（问价格却抄来“12 公里”）不算；没写单位按题目的单位。
     """
     total, step, found = 0.0, 0.0, False
     for match in NUMBER.finditer(written or ""):
@@ -80,7 +80,8 @@ def same_quantity(written: str, actual: float, unit: str) -> bool:
         found = True
         if name != "小时":                 # 只有“几小时几分钟”需要相加，其余取第一个数
             break
-    return found and abs(total - actual) <= step / 2 + 1e-6
+    slack = 0.999 if unit == "分钟" and step == 1 else step / 2
+    return found and abs(total - actual) <= slack + 1e-6
 
 
 def unit_of(name: str) -> str:
@@ -232,6 +233,23 @@ def looked_up(ctx, spec, calls: list[dict]) -> bool:
     return any(tool_of(call) in SOURCES[spec.source] and successful(call) for call in calls)
 
 
+def routes_quoted(ctx, routes, calls: list[dict]) -> bool:
+    """题目要比较的每一段路，都成功询过价。"""
+    rows, asked = places(ctx.spec, ctx), set()
+    for call in calls:
+        if tool_of(call) == "tms-estimate-price" and successful(call):
+            args = arguments_of(call)
+            asked.add((place_at(rows, args.get("fromLat"), args.get("fromLng")), place_at(rows, args.get("toLat"), args.get("toLng"))))
+    return all((route.start, route.end) in asked for route in routes)
+
+
+def price_gap(ctx, value: float) -> bool:
+    """这个差价能不能由后台返回过的两笔金额相减得到。"""
+    from assertions.domains.ride.details import returned_amounts
+    amounts = returned_amounts(ctx)
+    return any(abs(abs(a - b) - value) < 0.006 for a in amounts for b in amounts)
+
+
 def ride_result(ctx) -> dict[str, bool]:
     """expect.result.ride 的各项结论；没写这一格时返回空。"""
     spec = spec_of(ctx)
@@ -265,13 +283,17 @@ def ride_result(ctx) -> dict[str, bool]:
         children["ride.result.answers"] = all(any(plain(item) in text for item in either(value)) for value in spec.answers.values())
     if spec.source is not None:
         children["ride.result.source"] = looked_up(ctx, spec, calls)
+    if spec.routes:
+        children["ride.result.routes"] = routes_quoted(ctx, spec.routes, calls)
     if spec.numbers or spec.answers:      # 答案必须出自本局的返回，不能是猜的
         numbers = raw_numbers(ctx)
         source = plain(json.dumps([result_of(call) for call in calls if successful(call)] + [local_data(ctx)],
                                   ensure_ascii=False))
         factor = {"元": 100, "公里": 1000, "分钟": 60}
         children["ride.result.grounded"] = (
-            all(any(abs(raw - value * factor[unit_of(name)]) < 0.51 for raw in numbers) for name, value in spec.numbers.items())
+            all(any(abs(raw - value * factor[unit_of(name)]) < 0.51 for raw in numbers) for name, value in spec.numbers.items()
+                if name not in spec.derived)
+            and all(price_gap(ctx, spec.numbers[name]) for name in spec.derived)
             and all(any(plain(item) in source for item in either(value)) for value in spec.answers.values()))
     return children
 

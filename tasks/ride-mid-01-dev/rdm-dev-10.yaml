@@ -1,0 +1,35 @@
+taskId: rdm-dev-10
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 帮我比一下，从深圳的福田站出发打快车，去前海花园便宜还是去深圳湾公园便宜？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-futian-station
+        to: sz-qianhai
+      - from: sz-futian-station
+        to: sz-bay-park
+      pick:
+      - question: 去哪里更便宜
+        answer: 深圳湾公园
+        others:
+        - 前海花园
+        - 两边一样

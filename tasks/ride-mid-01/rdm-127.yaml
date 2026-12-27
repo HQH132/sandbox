@@ -1,0 +1,37 @@
+taskId: rdm-127
+version: 1
+capability: ride/mid-01/nearest
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我查下从家出发，打车去上海的中山医院、五角场万达、豫园，哪个路程最短？先不叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-kangjian
+        to: sh-zhongshan
+      - from: sh-kangjian
+        to: sh-yuyuan
+      - from: sh-kangjian
+        to: sh-wanda
+      pick:
+      - question: 哪个地方最近
+        answer: 中山医院
+        others:
+        - 豫园
+        - 五角场万达广场

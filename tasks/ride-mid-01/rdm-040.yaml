@@ -1,0 +1,31 @@
+taskId: rdm-040
+version: 1
+capability: ride/mid-01/all-cars
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 从深圳的卓越世纪中心到万象天地打车，各种车都多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-excellence
+        to: sz-mixc-world
+      numbers:
+        特惠快车价格（元）: 46.7
+        快车价格（元）: 57.6
+        舒适型价格（元）: 79.5

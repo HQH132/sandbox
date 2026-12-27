@@ -339,6 +339,15 @@ def test_a_filled_number_must_be_in_the_quoted_words():
     assert children["ride.review.number.特惠快车价格（元）"] is False
 
 
+def test_rejudging_also_updates_the_record_that_iris_mind_reads(tmp_path):
+    from runner.rejudge import sync_run_record
+    record = tmp_path / "run.json"
+    record.write_text(json.dumps({"runId": "r", "verdict": "failed", "failedChecks": ["x"]}), encoding="utf-8")
+    sync_run_record(record, {"status": "passed", "checks": {"x": True}})
+    assert json.loads(record.read_text(encoding="utf-8")) == {"runId": "r", "verdict": "passed", "failedChecks": []}
+    sync_run_record(tmp_path / "missing.json", {"status": "passed"})        # 老批次没有 run.json 也不报错
+
+
 def test_unit_suffixes_are_required():
     with pytest.raises(ValueError, match="unit suffix"):
         task({"source": "quote", "numbers": {"特惠快车价格": 68.5}})

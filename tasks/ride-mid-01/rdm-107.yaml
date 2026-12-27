@@ -1,0 +1,29 @@
+taskId: rdm-107
+version: 1
+capability: ride/mid-01/how-far
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 从家打车去成都的天府软件园，有多远？
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-shuanglin
+        to: cd-software
+      numbers:
+        路程（公里）: 18.163

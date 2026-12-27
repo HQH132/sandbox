@@ -1,0 +1,31 @@
+taskId: rdm-exam-14
+version: 1
+capability: ride/mid-01/all-cars
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 从家到杭州东站打车，各种车都多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-jiangnan
+        to: hz-east
+      numbers:
+        特惠快车价格（元）: 37.3
+        快车价格（元）: 46.9
+        舒适型价格（元）: 64.8

@@ -1,0 +1,35 @@
+taskId: rdm-exam-23
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 我从家走，坐快车去杭州的灵隐寺还是去浙大二院更省钱？先问问。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-jiangnan
+        to: hz-lingyin
+      - from: hz-jiangnan
+        to: hz-second-hospital
+      pick:
+      - question: 去哪里更便宜
+        answer: 浙大二院
+        others:
+        - 灵隐寺
+        - 两边一样

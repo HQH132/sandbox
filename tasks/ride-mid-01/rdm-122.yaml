@@ -1,0 +1,31 @@
+taskId: rdm-122
+version: 1
+capability: ride/mid-01/price-gap
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 从家打车去上海的世纪公园，快车比特惠快车贵多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-century
+      numbers:
+        快车比特惠快车贵的钱数（元）: 7.2
+      derived:
+      - 快车比特惠快车贵的钱数（元）

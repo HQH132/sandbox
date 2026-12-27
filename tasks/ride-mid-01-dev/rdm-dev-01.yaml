@@ -1,0 +1,35 @@
+taskId: rdm-dev-01
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 从成都的双林小区打车去成都第三人民医院，哪种车最便宜，多少钱？先别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-shuanglin
+        to: cd-third
+      numbers:
+        最便宜的车型价格（元）: 16.1
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

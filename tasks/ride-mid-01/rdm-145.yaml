@@ -1,0 +1,33 @@
+taskId: rdm-145
+version: 1
+capability: ride/mid-01/switch-car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-uestc>cd-raffles:accepted:0
+script:
+  prompt: 查一下我正在进行的打车订单，同样的路线换成特惠快车要多少钱？先别改。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: order
+      routes:
+      - from: cd-uestc
+        to: cd-raffles
+      numbers:
+        换成特惠快车的价格（元）: 54.3

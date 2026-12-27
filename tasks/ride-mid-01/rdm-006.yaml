@@ -1,0 +1,35 @@
+taskId: rdm-006
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 帮我查下从家到成都的大熊猫基地打车，最便宜的是哪种，要多少钱？只问问，先不叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-shuanglin
+        to: cd-panda
+      numbers:
+        最便宜的车型价格（元）: 30.6
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

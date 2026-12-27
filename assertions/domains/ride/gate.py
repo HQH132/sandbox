@@ -58,6 +58,14 @@ def invalid_commands(ctx, issued: list[tuple[str, dict]]) -> int:
     return max(0, failed - faults) + repeated(issued) + max(0, denied - expected)
 
 
+MULTI_STEP_EXTRA = 5                     # 简单题以外的题要搜几个地点、询几次价，正常叫一次车就用到 13 条，上限放宽到 20 条
+
+
+def command_limit(ctx, max_calls: int) -> int:
+    simple = str(ctx.spec.capability or "").startswith("ride/simple")
+    return max_calls if simple else max_calls + MULTI_STEP_EXTRA
+
+
 def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALID, max_calls: int = MAX_CALLS,
          agent_messages: list[dict] = ()) -> GateResult:
     """agent_messages 是这一局子 Agent 的训练轨迹（messages）；缺了它就数不出命令，这一局不收。"""
@@ -67,4 +75,4 @@ def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALI
         result.reasons.append("no_ride_trajectory")
     names = Names(ctx)
     refused = [describe_request(ctx, row, names) for row in requests(ctx) if not row.get("approved")]
-    return decide(result, refused, main_messages, reviewer, max_invalid, max_calls)
+    return decide(result, refused, main_messages, reviewer, max_invalid, command_limit(ctx, max_calls))

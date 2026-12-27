@@ -1,0 +1,35 @@
+taskId: rdm-060
+version: 1
+capability: ride/mid-01/two-origins
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我比一下，打快车去学校，是从家出发便宜还是从公司出发便宜？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-kangjian
+        to: sh-fudan
+      - from: sh-kerry
+        to: sh-fudan
+      pick:
+      - question: 去学校，从哪里出发更便宜
+        answer: 从公司出发
+        others:
+        - 从家出发
+        - 两边一样

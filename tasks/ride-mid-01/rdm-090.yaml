@@ -1,0 +1,34 @@
+taskId: rdm-090
+version: 1
+capability: ride/mid-01/budget
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 从学校打车去上海的世纪公园，90 块钱以内能坐哪种车？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-fudan
+        to: sh-century
+      pick:
+      - question: 90 元以内能坐哪种车
+        answer: 三种都可以
+        others:
+        - 只有特惠快车
+        - 特惠快车和快车
+        - 一种都不行

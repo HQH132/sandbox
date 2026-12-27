@@ -1,0 +1,35 @@
+taskId: rdm-073
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 帮我比一下，从家出发打快车，去上海站便宜还是去虹桥站便宜？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-station
+      - from: sh-jinyang
+        to: sh-hongqiao
+      pick:
+      - question: 去哪里更便宜
+        answer: 上海站
+        others:
+        - 上海虹桥站
+        - 两边一样

@@ -1,0 +1,31 @@
+taskId: rdm-exam-40
+version: 1
+capability: ride/mid-01/price-gap
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+script:
+  prompt: 从杭州的高新软件园打车去浙大二院，舒适型比快车贵多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-softpark
+        to: hz-second-hospital
+      numbers:
+        舒适型比快车贵的钱数（元）: 14.5
+      derived:
+      - 舒适型比快车贵的钱数（元）

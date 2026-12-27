@@ -1,0 +1,37 @@
+taskId: rdm-126
+version: 1
+capability: ride/mid-01/nearest
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 从公司打车，深圳市人民医院、福田口岸、深圳欢乐谷这三个地方哪个最近？先别叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-ecopark
+        to: sz-happy-valley
+      - from: sz-ecopark
+        to: sz-futian-port
+      - from: sz-ecopark
+        to: sz-people-hospital
+      pick:
+      - question: 哪个地方最近
+        answer: 深圳欢乐谷
+        others:
+        - 福田口岸
+        - 深圳市人民医院

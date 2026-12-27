@@ -1,0 +1,35 @@
+taskId: rdm-074
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 从深圳的卓越世纪中心打快车，去海岸城和去深圳湾科技生态园，哪个便宜？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-excellence
+        to: sz-coastal
+      - from: sz-excellence
+        to: sz-ecopark
+      pick:
+      - question: 去哪里更便宜
+        answer: 深圳湾科技生态园
+        others:
+        - 海岸城
+        - 两边一样

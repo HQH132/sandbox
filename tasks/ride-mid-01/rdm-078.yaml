@@ -1,0 +1,35 @@
+taskId: rdm-078
+version: 1
+capability: ride/mid-01/two-destinations
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 从上海站打快车，去静安嘉里中心和去迪士尼，哪个便宜？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-station
+        to: sh-kerry
+      - from: sh-station
+        to: sh-disney
+      pick:
+      - question: 去哪里更便宜
+        answer: 静安嘉里中心
+        others:
+        - 上海迪士尼乐园
+        - 两边一样

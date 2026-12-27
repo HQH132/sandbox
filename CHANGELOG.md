@@ -28,6 +28,8 @@
 
 ### Added
 
+- Add the ride mid-01 task sets (quotes and comparisons): 150 practice, 20 dev and 50 exam tasks in ten templates. `routes` lists the trips that must have been quoted, `derived` marks price gaps worked out from two prices, and tasks other than the simple ones may use 20 commands.
+
 - `python -m runner.ride_review_check` asks the review model about 26 wrong and 17 right replies written by hand and reports what it misses.
 
 - Add four ride cities (`ride-shenzhen`, `ride-shanghai`, `ride-chengdu`, `ride-hangzhou`) with 24 places, 6 drivers and 3 accounts each, built from YAML materials by `sandbox.domains.ride.world.build` and checked by `sandbox.domains.ride.world.check`.

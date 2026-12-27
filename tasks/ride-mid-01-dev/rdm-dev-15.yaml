@@ -1,0 +1,31 @@
+taskId: rdm-dev-15
+version: 1
+capability: ride/mid-01/price-gap
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 从爸妈家打车去深圳的海岸城，舒适型比快车贵多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-meilin
+        to: sz-coastal
+      numbers:
+        舒适型比快车贵的钱数（元）: 24.7
+      derived:
+      - 舒适型比快车贵的钱数（元）

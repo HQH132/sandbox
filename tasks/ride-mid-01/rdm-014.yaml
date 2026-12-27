@@ -1,0 +1,35 @@
+taskId: rdm-014
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我查下从健身房到家打车，最便宜的是哪种，要多少钱？只问问，先不叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在成都，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: cd-mixc
+        to: cd-yulin
+      numbers:
+        最便宜的车型价格（元）: 23.6
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

@@ -1,0 +1,31 @@
+taskId: rdm-044
+version: 1
+capability: ride/mid-01/all-cars
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 从学校到上海的外滩打车，各种车都多少钱？先别叫。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在上海，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-fudan
+        to: sh-bund
+      numbers:
+        特惠快车价格（元）: 34.4
+        快车价格（元）: 43.7
+        舒适型价格（元）: 59.5

@@ -1,0 +1,35 @@
+taskId: rdm-exam-01
+version: 1
+capability: ride/mid-01/cheapest
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 我想从家去杭州的断桥，打车选哪种最省钱，大概多少？先不要下单。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-cuiyuan
+        to: hz-duanqiao
+      numbers:
+        最便宜的车型价格（元）: 21.4
+      pick:
+      - question: 最便宜的是哪种车
+        answer: 特惠快车
+        others:
+        - 快车
+        - 舒适型

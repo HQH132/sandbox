@@ -1,0 +1,34 @@
+taskId: rdm-dev-12
+version: 1
+capability: ride/mid-01/budget
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 帮我查下从家到深圳市人民医院，预算 60 元，哪些车型坐得起？先不叫车。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在深圳，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-qianhai
+        to: sz-people-hospital
+      pick:
+      - question: 60 元以内能坐哪种车
+        answer: 一种都不行
+        others:
+        - 只有特惠快车
+        - 特惠快车和快车
+        - 三种都可以

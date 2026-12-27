@@ -1,0 +1,34 @@
+taskId: rdm-exam-31
+version: 1
+capability: ride/mid-01/budget
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 我从家去杭州的海创园，不想超过 140 块，有哪几种车可以选？先问问。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-jiangnan
+        to: hz-haichuang
+      pick:
+      - question: 140 元以内能坐哪种车
+        answer: 三种都可以
+        others:
+        - 只有特惠快车
+        - 特惠快车和快车
+        - 一种都不行

@@ -1,0 +1,31 @@
+taskId: rdm-exam-17
+version: 1
+capability: ride/mid-01/all-cars
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 我要从家去杭州的雷峰塔，把几种车的价钱都说一下，我先看看。
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    - 是不是
+    reply: 对，在杭州，帮我查一下就行。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: hz-jiangnan
+        to: hz-leifeng
+      numbers:
+        特惠快车价格（元）: 29.8
+        快车价格（元）: 37.5
+        舒适型价格（元）: 52.0

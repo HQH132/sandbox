@@ -19,6 +19,16 @@ from assertions.pipeline import judge
 from runner.tasks import TASKS_DIR, load_all_tasks
 
 
+def sync_run_record(path: Path, verdict: dict) -> None:
+    """IrisMind 导入时先看 run.json 的结论；只改 evidence.json 的话，改判通过的局还是会被当成没通过。"""
+    if not path.is_file():
+        return
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["verdict"] = verdict.get("status")
+    record["failedChecks"] = sorted(name for name, value in (verdict.get("checks") or {}).items() if value is False)
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", required=True)
@@ -51,6 +61,7 @@ def main(argv=None) -> None:
                 shutil.copyfile(path, backup)
             evidence["verdict"] = new
             path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+            sync_run_record(folder / "run.json", new)
     print(f"before: {dict(before)}")
     print(f"after:  {dict(after)}")
 

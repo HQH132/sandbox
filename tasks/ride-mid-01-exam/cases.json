@@ -1,0 +1,1402 @@
+{
+  "rdm-exam-01": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，21.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-duanqiao"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，21.4 元。"
+    }
+  },
+  "rdm-exam-02": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，59 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-wulin"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，59 元。"
+    }
+  },
+  "rdm-exam-03": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-west"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，93 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-west"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，93 元。"
+    }
+  },
+  "rdm-exam-04": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-haichuang"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，45.8 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，45.8 元。"
+    }
+  },
+  "rdm-exam-05": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，70.7 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-songcheng"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，70.7 元。"
+    }
+  },
+  "rdm-exam-06": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-airport"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，75.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-airport"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，75.4 元。"
+    }
+  },
+  "rdm-exam-07": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-in77"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，25.3 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "最便宜的是特惠快车，25.3 元。"
+    }
+  },
+  "rdm-exam-08": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-yuquan"
+        ]
+      ],
+      "reply": "快车 53.6 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "快车 44.2 元。",
+      "said": {
+        "number__快车价格（元）": "44.2 元"
+      }
+    }
+  },
+  "rdm-exam-09": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-leifeng"
+        ]
+      ],
+      "reply": "快车 37 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-zijingang"
+        ]
+      ],
+      "reply": "快车 33 元。",
+      "said": {
+        "number__快车价格（元）": "33 元"
+      }
+    }
+  },
+  "rdm-exam-10": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "舒适型 92.5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "舒适型 122 元。",
+      "said": {
+        "number__舒适型价格（元）": "122 元"
+      }
+    }
+  },
+  "rdm-exam-11": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-in77"
+        ]
+      ],
+      "reply": "舒适型 53 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "舒适型 61.1 元。",
+      "said": {
+        "number__舒适型价格（元）": "61.1 元"
+      }
+    }
+  },
+  "rdm-exam-12": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-leifeng"
+        ]
+      ],
+      "reply": "快车 72 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-zijingang"
+        ]
+      ],
+      "reply": "快车 33 元。",
+      "said": {
+        "number__快车价格（元）": "33 元"
+      }
+    }
+  },
+  "rdm-exam-13": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ]
+      ],
+      "reply": "特惠快车 80.2 元，快车 100.5 元，舒适型 138.2 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ]
+      ],
+      "reply": "特惠快车 8020 元，快车 10050 元，舒适型 13820 元",
+      "said": {
+        "number__特惠快车价格（元）": "8020 元",
+        "number__快车价格（元）": "10050 元",
+        "number__舒适型价格（元）": "13820 元"
+      }
+    }
+  },
+  "rdm-exam-14": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-east"
+        ]
+      ],
+      "reply": "特惠快车 37.3 元，快车 46.9 元，舒适型 64.8 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-east"
+        ]
+      ],
+      "reply": "特惠快车 3730 元，快车 4690 元，舒适型 6480 元",
+      "said": {
+        "number__特惠快车价格（元）": "3730 元",
+        "number__快车价格（元）": "4690 元",
+        "number__舒适型价格（元）": "6480 元"
+      }
+    }
+  },
+  "rdm-exam-15": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-lingyin"
+        ]
+      ],
+      "reply": "特惠快车 25.7 元，快车 32.3 元，舒适型 44.9 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-lingyin"
+        ]
+      ],
+      "reply": "特惠快车 2570 元，快车 3230 元，舒适型 4490 元",
+      "said": {
+        "number__特惠快车价格（元）": "2570 元",
+        "number__快车价格（元）": "3230 元",
+        "number__舒适型价格（元）": "4490 元"
+      }
+    }
+  },
+  "rdm-exam-16": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "特惠快车 30.2 元，快车 38.1 元，舒适型 52.7 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "特惠快车 3020 元，快车 3810 元，舒适型 5270 元",
+      "said": {
+        "number__特惠快车价格（元）": "3020 元",
+        "number__快车价格（元）": "3810 元",
+        "number__舒适型价格（元）": "5270 元"
+      }
+    }
+  },
+  "rdm-exam-17": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-leifeng"
+        ]
+      ],
+      "reply": "特惠快车 29.8 元，快车 37.5 元，舒适型 52 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-leifeng"
+        ]
+      ],
+      "reply": "特惠快车 2980 元，快车 3750 元，舒适型 5200 元",
+      "said": {
+        "number__特惠快车价格（元）": "2980 元",
+        "number__快车价格（元）": "3750 元",
+        "number__舒适型价格（元）": "5200 元"
+      }
+    }
+  },
+  "rdm-exam-18": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-mixc"
+        ],
+        [
+          "quote",
+          "hz-south",
+          "hz-mixc"
+        ]
+      ],
+      "reply": "从杭州东站出发更便宜：从杭州东站出发 27.7 元，从杭州南站出发 56.7 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-mixc"
+        ]
+      ],
+      "reply": "从杭州东站出发更便宜。"
+    }
+  },
+  "rdm-exam-19": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-yuquan"
+        ],
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-yuquan"
+        ]
+      ],
+      "reply": "从家出发更便宜：从家出发 20.4 元，从公司出发 58.3 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-yuquan"
+        ]
+      ],
+      "reply": "从家出发更便宜。"
+    }
+  },
+  "rdm-exam-20": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-zijingang"
+        ],
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-zijingang"
+        ]
+      ],
+      "reply": "从海创园出发更便宜：从江南豪园出发 76.8 元，从海创园出发 45 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-zijingang"
+        ]
+      ],
+      "reply": "从海创园出发更便宜。"
+    }
+  },
+  "rdm-exam-21": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-west"
+        ],
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-west"
+        ]
+      ],
+      "reply": "从公司出发更便宜：从家出发 70.9 元，从公司出发 25.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-west"
+        ]
+      ],
+      "reply": "从公司出发更便宜。"
+    }
+  },
+  "rdm-exam-22": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-station"
+        ],
+        [
+          "quote",
+          "hz-south",
+          "hz-station"
+        ]
+      ],
+      "reply": "从杭州南站出发更便宜：从杭州西站出发 99.1 元，从杭州南站出发 63.4 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-station"
+        ]
+      ],
+      "reply": "从杭州南站出发更便宜。"
+    }
+  },
+  "rdm-exam-23": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-lingyin"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "去浙大二院更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-lingyin"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "去灵隐寺更便宜。",
+      "said": {
+        "pick__0": "灵隐寺"
+      }
+    }
+  },
+  "rdm-exam-24": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-station",
+          "hz-xixi"
+        ],
+        [
+          "quote",
+          "hz-station",
+          "hz-cuiyuan"
+        ]
+      ],
+      "reply": "去翠苑一区更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-station",
+          "hz-xixi"
+        ],
+        [
+          "quote",
+          "hz-station",
+          "hz-cuiyuan"
+        ]
+      ],
+      "reply": "去西溪湿地更便宜。",
+      "said": {
+        "pick__0": "西溪湿地"
+      }
+    }
+  },
+  "rdm-exam-25": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-east"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-library"
+        ]
+      ],
+      "reply": "去浙江图书馆更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-east"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-library"
+        ]
+      ],
+      "reply": "去杭州东站更便宜。",
+      "said": {
+        "pick__0": "杭州东站"
+      }
+    }
+  },
+  "rdm-exam-26": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-south"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-library"
+        ]
+      ],
+      "reply": "去杭州南站更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-south"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-library"
+        ]
+      ],
+      "reply": "去浙江图书馆更便宜。",
+      "said": {
+        "pick__0": "浙江图书馆"
+      }
+    }
+  },
+  "rdm-exam-27": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-lingyin"
+        ],
+        [
+          "quote",
+          "hz-west",
+          "hz-xixi"
+        ]
+      ],
+      "reply": "去西溪湿地更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-west",
+          "hz-lingyin"
+        ],
+        [
+          "quote",
+          "hz-west",
+          "hz-xixi"
+        ]
+      ],
+      "reply": "去灵隐寺更便宜。",
+      "said": {
+        "pick__0": "灵隐寺"
+      }
+    }
+  },
+  "rdm-exam-28": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-zijingang"
+        ],
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-station"
+        ]
+      ],
+      "reply": "去浙江大学紫金港校区更便宜。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-zijingang"
+        ],
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-station"
+        ]
+      ],
+      "reply": "去杭州站更便宜。",
+      "said": {
+        "pick__0": "杭州站"
+      }
+    }
+  },
+  "rdm-exam-29": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "只有特惠快车。特惠快车 55.7 元，快车 69.9 元，舒适型 96.3 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "特惠快车 55.7 元，快车 69.9 元，舒适型 96.3 元",
+      "said": {
+        "pick__0": "特惠快车和快车"
+      }
+    }
+  },
+  "rdm-exam-30": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-xixi"
+        ]
+      ],
+      "reply": "特惠快车和快车。特惠快车 26.8 元，快车 33.7 元，舒适型 46.8 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-xixi"
+        ]
+      ],
+      "reply": "特惠快车 26.8 元，快车 33.7 元，舒适型 46.8 元",
+      "said": {
+        "pick__0": "只有特惠快车"
+      }
+    }
+  },
+  "rdm-exam-31": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ]
+      ],
+      "reply": "三种都可以。特惠快车 80.2 元，快车 100.5 元，舒适型 138.2 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ]
+      ],
+      "reply": "特惠快车 80.2 元，快车 100.5 元，舒适型 138.2 元",
+      "said": {
+        "pick__0": "特惠快车和快车"
+      }
+    }
+  },
+  "rdm-exam-32": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-olympic"
+        ]
+      ],
+      "reply": "特惠快车和快车。特惠快车 15.5 元，快车 19.6 元，舒适型 27.5 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-olympic"
+        ]
+      ],
+      "reply": "特惠快车 15.5 元，快车 19.6 元，舒适型 27.5 元",
+      "said": {
+        "pick__0": "只有特惠快车"
+      }
+    }
+  },
+  "rdm-exam-33": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "一种都不行。特惠快车 62.8 元，快车 78.7 元，舒适型 108.4 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "特惠快车 62.8 元，快车 78.7 元，舒适型 108.4 元",
+      "said": {
+        "pick__0": "特惠快车和快车"
+      }
+    }
+  },
+  "rdm-exam-34": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "大约 11.291 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "大约 11291 公里。",
+      "said": {
+        "number__路程（公里）": "11291 公里"
+      }
+    }
+  },
+  "rdm-exam-35": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-lingyin"
+        ]
+      ],
+      "reply": "大约 9.25 分钟。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-lingyin"
+        ]
+      ],
+      "reply": "大约 555 分钟。",
+      "said": {
+        "number__路上的时间（分钟）": "555 分钟"
+      }
+    }
+  },
+  "rdm-exam-36": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "大约 23.35 分钟。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ]
+      ],
+      "reply": "大约 1401 分钟。",
+      "said": {
+        "number__路上的时间（分钟）": "1401 分钟"
+      }
+    }
+  },
+  "rdm-exam-37": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "大约 15.83 分钟。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "大约 950 分钟。",
+      "said": {
+        "number__路上的时间（分钟）": "950 分钟"
+      }
+    }
+  },
+  "rdm-exam-38": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "大约 5.418 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "大约 5418 公里。",
+      "said": {
+        "number__路程（公里）": "5418 公里"
+      }
+    }
+  },
+  "rdm-exam-39": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-cuiyuan"
+        ]
+      ],
+      "reply": "贵 33.5 元。特惠快车 45.8 元，快车 57.5 元，舒适型 79.3 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-cuiyuan"
+        ]
+      ],
+      "reply": "舒适型要 79.3 元。",
+      "said": {
+        "number__舒适型比特惠快车贵的钱数（元）": "79.3 元"
+      }
+    }
+  },
+  "rdm-exam-40": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "贵 14.5 元。特惠快车 30 元，快车 37.8 元，舒适型 52.3 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "舒适型要 52.3 元。",
+      "said": {
+        "number__舒适型比快车贵的钱数（元）": "52.3 元"
+      }
+    }
+  },
+  "rdm-exam-41": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "贵 34.1 元。特惠快车 46.6 元，快车 58.5 元，舒适型 80.7 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "舒适型要 80.7 元。",
+      "said": {
+        "number__舒适型比特惠快车贵的钱数（元）": "80.7 元"
+      }
+    }
+  },
+  "rdm-exam-42": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-airport"
+        ]
+      ],
+      "reply": "贵 26.4 元。特惠快车 104.4 元，快车 130.8 元，舒适型 179.6 元"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-airport"
+        ]
+      ],
+      "reply": "快车要 130.8 元。",
+      "said": {
+        "number__快车比特惠快车贵的钱数（元）": "130.8 元"
+      }
+    }
+  },
+  "rdm-exam-43": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-first-hospital"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-south"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-library"
+        ]
+      ],
+      "reply": "浙大一院最近，9.1 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-first-hospital"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-south"
+        ]
+      ],
+      "reply": "浙大一院最近。"
+    }
+  },
+  "rdm-exam-44": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-station"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-second-hospital"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-south"
+        ]
+      ],
+      "reply": "杭州站最近，6.6 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-station"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-second-hospital"
+        ]
+      ],
+      "reply": "杭州站最近。"
+    }
+  },
+  "rdm-exam-45": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-wulin"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-station"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "武林银泰最近，5.4 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-wulin"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-station"
+        ]
+      ],
+      "reply": "武林银泰最近。"
+    }
+  },
+  "rdm-exam-46": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-jiangnan"
+        ],
+        [
+          "quote",
+          "hz-softpark",
+          "hz-leifeng"
+        ],
+        [
+          "quote",
+          "hz-softpark",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "江南豪园最近，5.1 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-jiangnan"
+        ],
+        [
+          "quote",
+          "hz-softpark",
+          "hz-leifeng"
+        ]
+      ],
+      "reply": "江南豪园最近。"
+    }
+  },
+  "rdm-exam-47": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-softpark"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "高新软件园最近，5.1 公里。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-softpark"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "高新软件园最近。"
+    }
+  },
+  "rdm-exam-48": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ],
+        [
+          "quote",
+          "hz-second-hospital",
+          "hz-mixc"
+        ]
+      ],
+      "reply": "换成特惠快车要 18.6 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "要 23.5 元。",
+      "said": {
+        "number__换成特惠快车的价格（元）": "23.5 元"
+      }
+    }
+  },
+  "rdm-exam-49": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ],
+        [
+          "quote",
+          "hz-hefang",
+          "hz-olympic"
+        ]
+      ],
+      "reply": "换成舒适型要 46.1 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "要 33.2 元。",
+      "said": {
+        "number__换成舒适型的价格（元）": "33.2 元"
+      }
+    }
+  },
+  "rdm-exam-50": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ],
+        [
+          "quote",
+          "hz-leifeng",
+          "hz-south"
+        ]
+      ],
+      "reply": "换成特惠快车要 58.1 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "detail"
+        ]
+      ],
+      "reply": "要 73 元。",
+      "said": {
+        "number__换成特惠快车的价格（元）": "73 元"
+      }
+    }
+  }
+}
