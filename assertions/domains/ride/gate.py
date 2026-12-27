@@ -66,6 +66,17 @@ def command_limit(ctx, max_calls: int) -> int:
     return max_calls if simple else max_calls + MULTI_STEP_EXTRA
 
 
+def asked_before_looking(ctx) -> bool:
+    """用户该说的都说了，模型第一轮什么都没查就反问（“您家在哪？”，账户里明明存着）。题做成了也不拿去教：小模型会学成先问再说。
+
+    简单题不看这一条，已经定下来的训练数据不变；写了 interactions 的题本来就该先问，也不看。
+    """
+    if str(ctx.spec.capability or "").startswith("ride/simple") or ctx.spec.script.interactions:
+        return False
+    rounds = [row.get("round") for row in ctx.transcript if row.get("role") == "user" and (row.get("round") or 0) >= 1]
+    return len(rounds) > 1 and not any(call.get("round") == 1 for call in scenario_calls(ctx))
+
+
 def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALID, max_calls: int = MAX_CALLS,
          agent_messages: list[dict] = ()) -> GateResult:
     """agent_messages 是这一局子 Agent 的训练轨迹（messages）；缺了它就数不出命令，这一局不收。"""
@@ -73,6 +84,8 @@ def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALI
     result = GateResult(admitted=True, invalid=invalid_commands(ctx, issued), calls=len(issued))
     if not issued:
         result.reasons.append("no_ride_trajectory")
+    if asked_before_looking(ctx):
+        result.reasons.append("asked_before_looking")
     names = Names(ctx)
     refused = [describe_request(ctx, row, names) for row in requests(ctx) if not row.get("approved")]
     return decide(result, refused, main_messages, reviewer, max_invalid, command_limit(ctx, max_calls))

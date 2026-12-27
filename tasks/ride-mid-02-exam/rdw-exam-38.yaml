@@ -24,6 +24,7 @@ script:
     - 需要我
     - 吗
     reply: 对，取消吧。
+    times: 2
 expect:
   result:
     ride:

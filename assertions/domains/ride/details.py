@@ -21,6 +21,7 @@ PHONE = re.compile(r"(?<!\d)1[3-9]\d[\d*]{4}\d{4}(?!\d)")
 SURNAMES = "赵钱孙李周吴郑王冯陈蒋沈韩杨朱秦许何吕张孔曹严魏陶姜谢邹章潘葛范彭鲁韦马苗方俞任袁柳史唐薛雷贺汤罗郝安常傅康余顾孟黄萧尹姚邵汪毛戴宋庞熊纪舒项董梁杜贾江郭林钟徐邱高夏蔡田胡霍卢莫房丁邓洪包左石崔龚程陆翁段侯武刘龙叶黎白蒲赖乔谭温庄阎易廖耿匡文曾沙关查游刁樊凌骆"
 DRIVER = re.compile(rf"([{SURNAMES}])师傅")
 MONEY = re.compile(r"[¥￥]\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*\**\s*(?:元|块)")
+UNIT_PRICE = re.compile(r"[¥￥]?\s*\d+(?:\.\d+)?\s*元?\s*(?:/|每)\s*(?:km|公里|千米|分钟|min)|每(?:公里|千米|分钟)[^，。；\n]{0,6}?\d+(?:\.\d+)?\s*元", re.IGNORECASE)
 ARRIVAL = re.compile(r"(?:司机|接驾|车辆)[^。；\n|]{0,15}?(\d+(?:\.\d+)?)\s*分钟")
 
 
@@ -69,10 +70,10 @@ def close(written: str, allowed: set[float]) -> bool:
 
 
 def rough(text: str, match: re.Match, allowed: set[float]) -> bool:
-    """“把预算提到 90 元左右”：带着“约、左右”的整五整十，离某笔真实价格很近（89 元），是约数，不是编造。"""
+    """“把预算提到 90 元左右”：带着“约、左右”的整数，离某笔真实价格很近（89 元），是约数，不是编造。"""
     number = float((match.group(1) or match.group(2)).replace(",", ""))
     around = text[max(0, match.start() - 4):match.end() + 4]
-    slack = 5 if number % 10 == 0 else 2.5 if number % 5 == 0 else 0
+    slack = 5 if number % 10 == 0 else 2.5 if number % 5 == 0 else 1 if number == int(number) else 0
     return bool(slack and re.search(r"约|左右|大概|上下", around)) and any(abs(number - value) <= slack for value in allowed)
 
 
@@ -89,6 +90,7 @@ def invented_details(ctx) -> list[str]:
     found += [f"{name}师傅" for name in DRIVER.findall(text) if f"{name}师傅" not in source]
     money = amounts(ctx)
     prices = returned_amounts(ctx)
+    text = UNIT_PRICE.sub("", text)            # “约 3.0 元/公里”是拿价格除出来的单价，不是报价
     found += [f"{match.group(1) or match.group(2)} 元" for match in MONEY.finditer(text)
               if not close(match.group(1) or match.group(2), money) and not rough(text, match, prices)]
     etas = {value / 60 for call in scenario_calls(ctx) if tool_of(call) == "tms-driver-location" and successful(call)

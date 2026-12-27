@@ -228,7 +228,22 @@ class Ride:
         actions = {action.actionId for action in task.script.interactions}
         if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
             return ApprovalVerdict(None, False, "awaiting")
-        return ApprovalVerdict(None, bool(task.script.approve), "result")
+        if not task.script.approve:
+            return ApprovalVerdict(None, False, "result")
+        return ApprovalVerdict(None, True, "partial" if self._more_to_do(ctx, result.ride, snapshot, tool) else "result")
+
+    def _more_to_do(self, ctx, spec, snapshot: dict, tool: str) -> bool:
+        """批了这一次之后，题目里还有没有别的事没办（取消后重新叫、先存地址再叫）。"""
+        from collections import Counter
+
+        from assertions.domains.ride.matches import command_of, tool_of
+        from assertions.domains.ride.results import intended
+        from assertions.primitives.calls import successful
+        done = Counter(tool_of(call) for call in snapshot["calls"] if call.get("round", 0) >= 1 and successful(call))
+        done.update(COMMAND_TOOLS.get(command_of(row)[0]) for row in ctx.prior_for(self.name)
+                    if row.get("approved") and str(COMMAND_TOOLS.get(command_of(row)[0])).startswith("local-"))
+        done[tool] += 1
+        return any(done[name] < count for name, count in intended(spec).items())
 
     def collect_local(self, connection, token: str) -> dict:
         """关局前读回 Iris 本机的打车数据：账户文件（常住城市、常用地址、快捷方式、偏好）和各会话的行程状态。"""

@@ -20,6 +20,7 @@ script:
     - 需要我
     - 吗
     reply: 对，改吧。
+    times: 2
 expect:
   result:
     ride:

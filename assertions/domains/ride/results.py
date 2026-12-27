@@ -180,7 +180,7 @@ def requested_trip(ctx, row: dict) -> tuple[str | None, str | None, list[str]]:
             keys = json.loads(keys)
         except json.JSONDecodeError:
             keys = [keys]
-    cars = [offered.get(key) for key in keys] if isinstance(keys, list) else []
+    cars = [offered.get(key) for key in keys if isinstance(key, str)] if isinstance(keys, list) else []   # 模型偶尔写成对象
     return (place_at(rows, args.get("fromLat"), args.get("fromLng")),
             place_at(rows, args.get("toLat"), args.get("toLng")), [car for car in cars if car])
 

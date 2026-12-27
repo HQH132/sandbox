@@ -4,6 +4,8 @@
 
 ### Changed
 
+- After collecting ride mid-01 and mid-02: the simulated user keeps answering while a task still has something to do (cancel, then book again) and may answer a plain confirmation twice (`fallback.times`). Unit prices and whole-yuan estimates are not invented amounts, price keys written as objects no longer break the judge, and the SFT gate drops multi-step runs that asked the user before looking anything up.
+
 - The ride question about claiming other operations only counts what was done in this conversation: “3 saved addresses in total” and “set as the default pickup point” were read as saving an address.
 
 - After collecting the 150 ride simple tasks: a saved address may be told by name, street or stop, because the review model copied the street and nine right answers failed; the second price prompt, which failed seven times out of seven, asks to look the order up.

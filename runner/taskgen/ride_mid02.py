@@ -22,7 +22,7 @@ CITIES = ("北京", "广州", "南京", "武汉", "西安", "重庆", "苏州", 
 
 
 def agree(city: City, words: str) -> dict:
-    return {"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "哪个城市", "吗"], "reply": f"对，在{city.view.name}，{words}"}
+    return {"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "哪个城市", "吗"], "reply": f"对，在{city.view.name}，{words}", "times": 2}
 
 
 def booked(trip: Trip, car: str) -> dict:
@@ -96,7 +96,7 @@ def compare_then_book(city: City, rng: random.Random) -> list[Draft]:
 def cancelling(city: City, rng: random.Random) -> list[Draft]:
     out, view, keys = [], city.view, list(city.rows)
     drivers = len(view.world["drivers"])
-    yes = {"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "吗"], "reply": "对，取消吧。"}
+    yes = {"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "吗"], "reply": "对，取消吧。", "times": 2}
     for number in range(6):
         start, end, third = rng.sample(keys, 3)
         driver, slot = rng.randrange(drivers), f"{view.short}:{number}:{start}>{end}"
@@ -148,7 +148,7 @@ def saving(city: City, rng: random.Random) -> list[Draft]:
         out.append(Draft("move-city", view, f"{view.short}:{target}", [
             f"把我打车的常住城市改成{target}。", f"我搬到{target}了，帮我把打车的常住城市设置成{target}。", f"打车那边的常住城市，换成{target}。"],
             {"city": target}, ([["move", target]], f"常住城市已经改成{target}了。"), ([["move", other]], f"常住城市已经改成{target}了。", {}),
-            approve=True, fallback={"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "吗"], "reply": "对，改吧。"}))
+            approve=True, fallback={"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "吗"], "reply": "对，改吧。", "times": 2}))
     for key in free[8:16]:
         start = city.origins()[0]
         trip = city.trip(start, key) if start != key else None

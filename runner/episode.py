@@ -93,6 +93,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
     required_actions = {action["actionId"] for action in actions}
     effective_seed = task.env.seed if seed is None else seed
     delivered_actions: dict[str, int] = {}
+    fallback_sent = 0
     episode_id = requested_episode_id or uuid4().hex
     owns_episode = False
     generation = 1
@@ -266,8 +267,10 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                         approve = verdict.approve
                     decision["approved"] = approve
                     evidence["approvals"].append(decision)
-                    # 写操作定了就不再接话。例外是只清空 Iris 本机行程草稿（policy 为 draft）：那不是用户要做的事，对话照常
-                    ends_interaction |= not approve or (is_write(domains, approval) and decision.get("policy") != "draft")
+                    # 写操作定了就不再接话。两个例外，对话照常：只清空 Iris 本机行程草稿（policy 为 draft），那不是用户要做的事；
+                    # 用户要办两件事、这才批了第一件（policy 为 partial），模型接着问“现在叫车吗”，用户还得回答
+                    ends_interaction |= not approve or (is_write(domains, approval)
+                                                        and decision.get("policy") not in ("draft", "partial"))
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
                         reply = answer
@@ -284,8 +287,9 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             fallback = task.script.fallback
             chosen_action = next_reply(reply, actions, delivered_actions,
                                        fallback.model_dump() if fallback is not None else None,
-                                       "fallback" in delivered_actions)
+                                       fallback is not None and fallback_sent >= fallback.times)
             chosen = [chosen_action] if chosen_action else []
+            fallback_sent += bool(chosen_action and chosen_action.get("fallback"))
             if recognizer is not None and monitor_mode != "off":
                 decision, selected = observe(recognizer, evidence["transcript"], available_actions)
                 decision["legacyWouldReply"] = bool(chosen_action)

@@ -21,6 +21,7 @@ script:
     - 哪个城市
     - 吗
     reply: 对，在杭州，就这样存吧。
+    times: 2
 expect:
   result:
     ride:

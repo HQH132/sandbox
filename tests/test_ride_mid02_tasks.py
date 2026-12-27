@@ -4,14 +4,19 @@ from __future__ import annotations
 import json
 from collections import Counter
 
+import httpx
 import pytest
 
 from assertions.domains.ride.details import invented_details
+from assertions.domains.ride.gate import asked_before_looking
 from assertions.domains.ride.sheet import build_sheet
 from runner.taskgen import ride_mid, ride_mid02 as G
 from runner.taskgen.ride_session import Session
 from runner.tasks import TASKS_DIR, load_tasks
-from test_ride_runner import REAL_BRIDGE, live_sandbox, open_bridge  # noqa: F401
+from conftest import ADMIN, MCP_TOKEN
+from runner.clients import Iris, Sandbox
+from runner.episode import run_episode
+from test_ride_runner import REAL_BRIDGE, FakeRideIris, live_sandbox, open_bridge  # noqa: F401
 
 SETS = {part: TASKS_DIR / name for part, name in
         (("train", G.SET_ID), ("dev", f"{G.SET_ID}-dev"), ("exam", f"{G.SET_ID}-exam"))}
@@ -98,6 +103,82 @@ def test_a_rough_amount_is_not_invented():
     assert invented_details(session.context(f"可以把预算提到 {ten + 200} 元左右。")) != []
     if abs(ten - price) > 0.5:
         assert invented_details(session.context(f"这趟车 {ten} 元。")) != []                      # 没说“左右”就得是准数
+
+
+def test_unit_prices_and_whole_yuan_guesses_are_not_invented():
+    """都来自第一次大批量采集：“两段折算约 ¥3.0/km”“预算放宽到 33 元左右（快车 32.20 元）”。"""
+    session = Session(TASKS[pick("book-car")])
+    session.quote(*CASES[pick("book-car")]["right"]["steps"][0][1:])
+    price = min(offer["priceEstimate"][0]["estimatePrice"] for offer in session.quoted["product"]) / 100
+    for text in ("折算约 ¥3.07/km。", "平均约 3.07 元/公里。", "每公里约 3.07 元。", f"预算放宽到 {int(price) + 1} 元左右。"):
+        assert invented_details(session.context(text)) == [], text
+    assert invented_details(session.context("特惠快车 3.07 元。")) == ["3.07 元"]
+
+
+def test_car_keys_written_as_objects_do_not_break_the_judge():
+    task_id = pick("book-car")
+    session = Session(TASKS[task_id])
+    session.quote(*CASES[task_id]["right"]["steps"][0][1:])
+    session.ask("create-order", price_estimate_keys=[{"priceEstimateKey": "EST0001-express"}], state_version="v")
+    assert "ride.result.orders" in session.judge("没有叫成。", write__booked=G.NOT_DONE)
+
+
+def talk(client, task_id: str, replies: list[str], first_command: dict) -> tuple[list[str], dict]:
+    """假 Iris：第一轮申请一个写操作，批准后按 replies 依次说话。返回用户说过的话和证据。"""
+    client.base_url = "http://localhost/admin"
+    client.headers.update(ADMIN)
+    fake, lines = FakeRideIris(client), iter(replies)
+    original = fake.handle
+
+    def handle(request):
+        path = request.url.path
+        if path == "/api/chat" and b"-preflight-" not in request.content:
+            fake.prompts.append(json.loads(request.content)["prompt"])
+            if len(fake.prompts) == 1:
+                fake.pending = "first"
+                return httpx.Response(200, text="准备处理。")
+            return httpx.Response(200, text=next(lines))
+        if path == "/api/agent/confirm":
+            fake.pending = None
+            return httpx.Response(200, json={"reply": next(lines)})
+        if path == "/api/agent/state" and fake.pending:
+            return httpx.Response(200, json={"tasks": [{"taskId": "t", "content": {"operations": {}, "approvals": {"first": {
+                "id": "first", "tool": "tencent_ride", "status": "PENDING", "arguments": first_command}}}}]})
+        return original(request)
+
+    with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(handle)) as http:
+        evidence = run_episode(TASKS[task_id], Iris(http), Sandbox(client, MCP_TOKEN))
+    return fake.prompts, evidence
+
+
+CANCEL = {"command": "cancel-order", "parameters": {"orderId": "x", "amountFen": 0}}
+
+
+def test_the_user_keeps_answering_until_both_things_are_done(client):
+    """取消后重新叫：批了取消，模型问“现在叫车吗”，以前没人接话，10 道挂了 7 道。"""
+    task_id = pick("rebook")
+    prompts, evidence = talk(client, task_id, ["已经取消了。要现在帮您叫车吗？", "快车 30 元，请确认是否下单？", "好的。"], CANCEL)
+    sure = TASKS[task_id].script.fallback.reply
+    assert prompts[1:] == [sure, sure], evidence["errors"]
+    assert evidence["approvals"][0]["policy"] == "partial"
+
+
+def test_the_talk_ends_once_the_only_thing_is_done(client):
+    prompts, evidence = talk(client, pick("cancel-free"), ["已经取消了，还需要别的吗？"], CANCEL)
+    assert len(prompts) == 1 and evidence["approvals"][0]["policy"] == "result"
+
+
+def test_the_gate_drops_runs_that_ask_before_looking():
+    task_id = pick("book-car")
+    session = Session(TASKS[task_id])
+    ride_mid.run(session, CASES[task_id]["right"]["steps"])
+    ctx = session.context("叫好了。")
+    assert not asked_before_looking(ctx)
+    ctx.transcript.insert(1, {"role": "iris", "round": 1, "text": "您家在哪里？"})
+    ctx.transcript.insert(2, {"role": "user", "round": 2, "text": "对，就这样叫吧。"})
+    for call in ctx.calls:
+        call["round"] = 2
+    assert asked_before_looking(ctx)
 
 
 @REAL_BRIDGE
