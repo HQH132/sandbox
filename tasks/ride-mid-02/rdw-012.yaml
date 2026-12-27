@@ -1,0 +1,35 @@
+taskId: rdw-012
+version: 1
+capability: ride/mid-02/book-car
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 帮我打个车，从上海的张江人工智能岛到康健新村，要快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-ai-island
+        to: sh-kangjian
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 103.1
+      routes:
+      - from: sh-ai-island
+        to: sh-kangjian

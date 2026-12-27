@@ -1,0 +1,37 @@
+taskId: rdw-150
+version: 1
+capability: ride/mid-02/save-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 把深圳的海岸城存成打车常用地址“逛街的地方”，再从家叫一辆快车过去。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+expect:
+  result:
+    ride:
+      saved:
+        逛街的地方: sz-coastal
+      booked:
+      - from: sz-meilin
+        to: sz-coastal
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 65.3
+      routes:
+      - from: sz-meilin
+        to: sz-coastal

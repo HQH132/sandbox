@@ -131,9 +131,33 @@ def stored(ctx, name: str):
 
 
 def address_saved(ctx, key: str, place: str) -> bool:
-    from assertions.domains.ride.matches import stored_place
     book = stored(ctx, "addr.json")
-    return key in book and stored_place(book[key], place, places(ctx.spec, ctx))
+    return key in book and same_place(book[key], place, places(ctx.spec, ctx))
+
+
+def same_place(value, place: str, rows: list[dict]) -> bool:
+    """存的是不是这个地点。有编号就看编号：名字写对、编号却是别处的，用的时候会去错地方；没有编号才看名字。"""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return False
+    if not isinstance(value, dict):
+        return False
+    key = value.get("poiid") or value.get("id")
+    if key:
+        return key == place
+    return value.get("name") == next((row.get("title") for row in rows if row["id"] == place), None)
+
+
+def others_untouched(ctx, spec) -> bool:
+    """题目没让动的常用地址，还和开局时一样。"""
+    from sandbox.domains.ride import Ride
+    entry = next(domain for domain in ctx.spec.env.domains if domain.name == DOMAIN)
+    before = (Ride().load_account(entry.account, Ride().load_world(entry.scene, 0), 0)["iris"].get("addresses")) or {}
+    book, rows = stored(ctx, "addr.json"), places(ctx.spec, ctx)
+    kept = {label: place for label, place in before.items() if label not in spec.saved}
+    return book.keys() == before.keys() | spec.saved.keys() and all(same_place(book[label], place, rows) for label, place in kept.items())
 
 
 def order_matches(order: dict, wanted) -> bool:
@@ -264,6 +288,8 @@ def ride_result(ctx) -> dict[str, bool]:
         children["ride.result.orders"] = exact
         for key, place in spec.saved.items():
             children[f"ride.result.saved.{key}"] = address_saved(ctx, key, place)
+        if spec.saved:
+            children["ride.result.addressesKept"] = others_untouched(ctx, spec)
         if spec.city is not None:
             children["ride.result.city"] = city_is(ctx, spec.city)
     elif ctx.spec.script.approve and spec.outcome == "either":

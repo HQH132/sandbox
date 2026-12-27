@@ -1,0 +1,35 @@
+taskId: rdw-exam-09
+version: 1
+capability: ride/mid-02/book-car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 我要从家去杭州站，给我叫辆快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-jiangnan
+        to: hz-station
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 29.0
+      routes:
+      - from: hz-jiangnan
+        to: hz-station

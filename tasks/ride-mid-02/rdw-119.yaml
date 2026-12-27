@@ -1,0 +1,40 @@
+taskId: rdw-119
+version: 1
+capability: ride/mid-02/rebook
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-east>cd-west:accepted:0
+script:
+  prompt: 我改主意了，现在的打车订单不要了，帮我取消，重新从公司叫辆快车到成都的双林小区。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样办吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: cd-software
+        to: cd-shuanglin
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 50.8
+      routes:
+      - from: cd-software
+        to: cd-shuanglin

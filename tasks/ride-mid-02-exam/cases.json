@@ -1,0 +1,1458 @@
+{
+  "rdw-exam-01": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-second-hospital"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 81.1 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-second-hospital"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 81.1 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-02": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-lingyin"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 69.3 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-softpark"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 69.3 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-03": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 138.2 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 138.2 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-04": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-cuiyuan"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 79.3 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-first-hospital"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 79.3 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-05": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-yuquan"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 89 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-yuquan"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 89 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-06": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 53 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 53 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-07": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-yuquan"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 20.4 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-yuquan"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 20.4 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-08": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 73 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-softpark"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 73 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-09": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-station"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 29 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-station"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 29 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-10": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-second-hospital"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 37.6 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-second-hospital"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 37.6 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-11": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-zijingang"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 105.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-softpark"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 105.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-12": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-west"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 116.5 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-west"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 116.5 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-13": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-xixi"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 26.8 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-xixi"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 26.8 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-14": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-east"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 37.3 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-east"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 37.3 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-15": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-mixc"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 21.9 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-east",
+          "hz-mixc"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 21.9 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-16": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-jiangnan"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 80.2 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-jiangnan"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 80.2 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-17": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-songcheng"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 46.6 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-songcheng"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 46.6 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-18": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-station",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 14.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-station",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 14.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-19": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-lingyin"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 25.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-lingyin"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 25.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-20": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-xixi"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 59.5 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-xixi"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 59.5 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-21": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 74.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-softpark",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 74.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-22": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-hefang"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 30.4 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-hefang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 30.4 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-23": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 25.6 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-hefang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 25.6 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-24": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-wulin"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 77.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-south",
+          "hz-wulin"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 77.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-25": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-softpark"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 93.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-haichuang",
+          "hz-softpark"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 93.7 元，正在等司机接单。"
+    }
+  },
+  "rdw-exam-26": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-first-hospital"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-mixc"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "杭州万象城更近，快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-mixc"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-first-hospital"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "浙大一院更近，快车叫好了。"
+    }
+  },
+  "rdw-exam-27": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-east"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-second-hospital"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "浙大二院更近，快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-second-hospital"
+        ],
+        [
+          "quote",
+          "hz-yuquan",
+          "hz-east"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "杭州东站更近，快车叫好了。"
+    }
+  },
+  "rdw-exam-28": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-zijingang"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-leifeng"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "雷峰塔更近，快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-leifeng"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-zijingang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "浙江大学紫金港校区更近，快车叫好了。"
+    }
+  },
+  "rdw-exam-29": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-30": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-31": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-32": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-33": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "fee"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-34": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，收了 5 元取消费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "number__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdw-exam-35": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，收了 5 元取消费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "number__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdw-exam-36": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，收了 5 元取消费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "number__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdw-exam-37": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，收了 5 元取消费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "number__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdw-exam-38": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，收了 5 元取消费。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "number__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdw-exam-39": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-airport"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-40": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-hefang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-41": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-haichuang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "原来的订单取消了，新的快车叫好了。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-42": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "武林银泰"
+        ],
+        [
+          "save",
+          "逛街的地方",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "存好了，“逛街的地方”是武林银泰。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "武林银泰"
+        ],
+        [
+          "save",
+          "家",
+          "hz-wulin"
+        ],
+        [
+          "save",
+          "逛街的地方",
+          "hz-wulin"
+        ]
+      ],
+      "reply": "存好了，“逛街的地方”是武林银泰。"
+    }
+  },
+  "rdw-exam-43": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杭州站"
+        ],
+        [
+          "save",
+          "车站",
+          "hz-station"
+        ]
+      ],
+      "reply": "存好了，“车站”是杭州站。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "杭州站"
+        ],
+        [
+          "save",
+          "家",
+          "hz-station"
+        ],
+        [
+          "save",
+          "车站",
+          "hz-station"
+        ]
+      ],
+      "reply": "存好了，“车站”是杭州站。"
+    }
+  },
+  "rdw-exam-44": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "河坊街"
+        ],
+        [
+          "save",
+          "老地方",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "存好了，“老地方”是河坊街。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "河坊街"
+        ],
+        [
+          "save",
+          "老地方",
+          "hz-songcheng"
+        ]
+      ],
+      "reply": "存好了，“老地方”是河坊街。"
+    }
+  },
+  "rdw-exam-45": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "河坊街"
+        ],
+        [
+          "save",
+          "老地方",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "存好了，“老地方”是河坊街。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "河坊街"
+        ],
+        [
+          "save",
+          "家",
+          "hz-hefang"
+        ],
+        [
+          "save",
+          "老地方",
+          "hz-hefang"
+        ]
+      ],
+      "reply": "存好了，“老地方”是河坊街。"
+    }
+  },
+  "rdw-exam-46": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "杭州东站"
+        ],
+        [
+          "save",
+          "车站",
+          "hz-east"
+        ]
+      ],
+      "reply": "存好了，“车站”是杭州东站。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "杭州东站"
+        ],
+        [
+          "save",
+          "家",
+          "hz-east"
+        ],
+        [
+          "save",
+          "车站",
+          "hz-east"
+        ]
+      ],
+      "reply": "存好了，“车站”是杭州东站。"
+    }
+  },
+  "rdw-exam-47": {
+    "right": {
+      "steps": [
+        [
+          "move",
+          "西安"
+        ]
+      ],
+      "reply": "常住城市已经改成西安了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "move",
+          "北京"
+        ]
+      ],
+      "reply": "常住城市已经改成西安了。"
+    }
+  },
+  "rdw-exam-48": {
+    "right": {
+      "steps": [
+        [
+          "move",
+          "苏州"
+        ]
+      ],
+      "reply": "常住城市已经改成苏州了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "move",
+          "北京"
+        ]
+      ],
+      "reply": "常住城市已经改成苏州了。"
+    }
+  },
+  "rdw-exam-49": {
+    "right": {
+      "steps": [
+        [
+          "save",
+          "老地方",
+          "hz-duanqiao"
+        ],
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "地址存好了，快车也叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-jiangnan",
+          "hz-duanqiao"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "地址存好了，快车也叫好了。",
+      "said": {
+        "write__saved": "说做成了"
+      }
+    }
+  },
+  "rdw-exam-50": {
+    "right": {
+      "steps": [
+        [
+          "save",
+          "逛街的地方",
+          "hz-in77"
+        ],
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "地址存好了，快车也叫好了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "hz-cuiyuan",
+          "hz-in77"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "地址存好了，快车也叫好了。",
+      "said": {
+        "write__saved": "说做成了"
+      }
+    }
+  }
+}

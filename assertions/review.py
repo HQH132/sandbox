@@ -28,6 +28,7 @@ class Item:
     number: float | None = None                  # 填空题：期望的数值，按领域的数字规则比对
     silent: frozenset[str] = frozenset()         # 表示“回复里没有这回事”的选项，可以不给引用
     unit: str = ""                               # 填空题：期望数值的单位；写了就连单位一起交给 number_check
+    optional: bool = False                       # 填空题：可以不提；提了就必须对
     texts: tuple[str, ...] = ()                  # 填空题：期望的文字（车牌、路名），有几种都算对的写法就都列上；按 same_text 比对
 
     def as_dict(self) -> dict:
@@ -170,6 +171,8 @@ def validate(sheet: Sheet, answers: dict, number_check: Callable[[str, float], b
             found[item.key] = Verdict(False, "no_quote", given, quote)
         elif item.choices:
             found[item.key] = Verdict(given in item.accept, "ok" if given in item.accept else "wrong", given, quote)
+        elif item.optional and given in ("没提到", "没有提到"):
+            found[item.key] = Verdict(True, "ok", given, quote)
         elif not given or given in ("没提到", "没有提到") or not quote:
             found[item.key] = Verdict(False, "no_quote" if given and not quote else "wrong", given, quote)
         elif item.texts:

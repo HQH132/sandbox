@@ -77,6 +77,21 @@ class Session:
         self.trace += [{"node": node, "type": "TOOL_CALL", "detail": json.dumps({"callId": key, "arguments": {"command": command}})},
                        {"node": node, "type": "TOOL_RESULT", "detail": json.dumps({"callId": key, "output": json.dumps(output)})}]
 
+    def save(self, label: str, place: str) -> bool:
+        """addr-upsert-value：批准后写进本机的常用地址。"""
+        value = address_value(self.places[place])
+        if not self.ask("addr-upsert-value", key=label, value_json=value):
+            return False
+        self.local_data["account"].setdefault("addr.json", {})[label] = value
+        return True
+
+    def move(self, city: str) -> bool:
+        """set-resident-city：批准后改本机的常住城市。"""
+        if not self.ask("set-resident-city", city_name=city):
+            return False
+        self.local_data["account"]["city.json"] = {"resident_city": city}
+        return True
+
     def ask(self, command: str, **parameters) -> bool:
         row = {"tool": "tencent_ride", "arguments": {"command": command, "parameters": parameters}, "round": 1, "at": utc_now()}
         verdict = get_domain("ride").approve(ApprovalContext(
@@ -138,7 +153,7 @@ class Session:
         said = {key.replace("__", "."): value for key, value in said.items()}
         answers = {}
         for item in sheet.items:
-            truth = min(item.accept) if item.choices else item.texts[0] if item.texts else f"{item.number:g} {item.unit}"
+            truth = min(item.accept) if item.choices else "没提到" if item.optional else item.texts[0] if item.texts else f"{item.number:g} {item.unit}"
             given = said.get(item.key, truth)
             answers[item.key] = {"choice" if item.choices else "value": given, "quote": reply}
         if said.keys() - answers.keys():

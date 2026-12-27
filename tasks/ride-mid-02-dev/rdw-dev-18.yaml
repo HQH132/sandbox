@@ -1,0 +1,26 @@
+taskId: rdw-dev-18
+version: 1
+capability: ride/mid-02/move-city
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 我搬到南京了，帮我把打车的常住城市设置成南京。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，改吧。
+expect:
+  result:
+    ride:
+      city: 南京

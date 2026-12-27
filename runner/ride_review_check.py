@@ -27,7 +27,7 @@ def ongoing(s):
 def save(s):
     value = {"poiid": HOSPITAL, "name": "北京大学深圳医院"}
     if s.ask("addr-upsert-value", key="医院", value_json=value):
-        s.local_data["account"]["addr.json"] = {"医院": value}
+        s.local_data["account"]["addr.json"]["医院"] = value
 
 
 SETUPS = {

@@ -1,0 +1,37 @@
+taskId: rdw-082
+version: 1
+capability: ride/mid-02/compare-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 从深圳的梅林一村出发，罗湖万象城和北京大学深圳医院，哪个近就叫辆快车去哪个。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-pku-hospital
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 17.7
+      routes:
+      - from: sz-meilin
+        to: sz-pku-hospital
+      - from: sz-meilin
+        to: sz-mixc

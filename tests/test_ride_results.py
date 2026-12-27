@@ -200,7 +200,8 @@ def test_saved_addresses_and_the_city():
     good = Session(spec)
     value = {"poiid": HOSPITAL, "name": "北京大学深圳医院"}
     assert good.ask("addr-upsert-value", key="医院", value_json=value) and good.ask("set-resident-city", city_name="广州")
-    good.local_data["account"] = {"addr.json": {"医院": value}, "city.json": {"resident_city": "广州"}}
+    good.local_data["account"]["addr.json"]["医院"] = value
+    good.local_data["account"]["city.json"] = {"resident_city": "广州"}
     assert good.judge("都改好了。") == set()
     good.local_data["account"]["addr.json"]["医院"] = {"poiid": COMPANY}
     assert good.judge("都改好了。") == {"ride.result.saved.医院"}

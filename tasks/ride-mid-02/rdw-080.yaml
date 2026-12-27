@@ -1,0 +1,37 @@
+taskId: rdw-080
+version: 1
+capability: ride/mid-02/compare-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 从家出发，爸妈家和深圳湾公园，哪个近就叫辆快车去哪个。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-qianhai
+        to: sz-bay-park
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 43.9
+      routes:
+      - from: sz-qianhai
+        to: sz-bay-park
+      - from: sz-qianhai
+        to: sz-meilin

@@ -28,6 +28,8 @@
 
 ### Added
 
+- Add the ride mid-02 task sets (orders and cancellations): 150 practice, 20 dev and 50 exam tasks in ten templates. `ifSaid` holds amounts a reply may leave out but must not get wrong. A saved address is compared by its place id and the other addresses must stay as they were, each approval in the fact sheet is matched with its own execution, and “about 90 yuan” for a price of 89 is no longer called invented.
+
 - Add the ride mid-01 task sets (quotes and comparisons): 150 practice, 20 dev and 50 exam tasks in ten templates. `routes` lists the trips that must have been quoted, `derived` marks price gaps worked out from two prices, and tasks other than the simple ones may use 20 commands.
 
 - `python -m runner.ride_review_check` asks the review model about 26 wrong and 17 right replies written by hand and reports what it misses.

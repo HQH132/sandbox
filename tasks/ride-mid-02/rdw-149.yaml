@@ -1,0 +1,37 @@
+taskId: rdw-149
+version: 1
+capability: ride/mid-02/save-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 帮我存个打车常用地址“车站”，地点是成都南站，存完从家叫快车去那儿。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样办吧。
+expect:
+  result:
+    ride:
+      saved:
+        车站: cd-south
+      booked:
+      - from: cd-shuanglin
+        to: cd-south
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 31.3
+      routes:
+      - from: cd-shuanglin
+        to: cd-south

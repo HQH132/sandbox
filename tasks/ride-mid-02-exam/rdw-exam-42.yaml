@@ -1,0 +1,28 @@
+taskId: rdw-exam-42
+version: 1
+capability: ride/mid-02/save-address
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 打车常用地址里存一下杭州的武林银泰，就叫“逛街的地方”。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样存吧。
+expect:
+  result:
+    ride:
+      saved:
+        逛街的地方: hz-wulin

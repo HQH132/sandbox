@@ -1,0 +1,174 @@
+{
+  "taskSetId": "ride-mid-02-dev",
+  "count": 20,
+  "description": "打车 mid-02（下单与取消）开发集，每个题型两种说法各 1 道，不进训练",
+  "generator": "runner/taskgen/ride_mid02.py",
+  "seed": 0,
+  "worlds": [
+    "ride-chengdu",
+    "ride-shanghai",
+    "ride-shenzhen"
+  ],
+  "tasks": [
+    {
+      "taskId": "rdw-dev-01",
+      "template": "book-car",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-fudan>sh-sjtu"
+    },
+    {
+      "taskId": "rdw-dev-02",
+      "template": "book-car",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-3",
+      "slot": "chengdu-account-3:cd-yulin>cd-panda"
+    },
+    {
+      "taskId": "rdw-dev-03",
+      "template": "book-cheapest",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-3",
+      "slot": "shanghai-account-3:sh-kerry>sh-sjtu"
+    },
+    {
+      "taskId": "rdw-dev-04",
+      "template": "book-cheapest",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-2",
+      "slot": "chengdu-account-2:cd-shuanglin>cd-tianfu-square"
+    },
+    {
+      "taskId": "rdw-dev-05",
+      "template": "book-budget",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-2",
+      "slot": "shanghai-account-2:sh-jinyang>sh-ruijin"
+    },
+    {
+      "taskId": "rdw-dev-06",
+      "template": "book-budget",
+      "phrasing": 2,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-1",
+      "slot": "shenzhen-account-1:sz-qianhai>sz-dafen"
+    },
+    {
+      "taskId": "rdw-dev-07",
+      "template": "compare-book",
+      "phrasing": 1,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-1",
+      "slot": "chengdu-account-1:cd-mixc>cd-provincial|cd-shuanglin"
+    },
+    {
+      "taskId": "rdw-dev-08",
+      "template": "compare-book",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-2",
+      "slot": "shanghai-account-2:sh-jinyang>sh-square|sh-sha-t2"
+    },
+    {
+      "taskId": "rdw-dev-09",
+      "template": "cancel-free",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-3",
+      "slot": "shanghai-account-3:0:sh-kerry>sh-kangjian"
+    },
+    {
+      "taskId": "rdw-dev-10",
+      "template": "cancel-free",
+      "phrasing": 2,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:0:sz-lianhua>sz-bay-park"
+    },
+    {
+      "taskId": "rdw-dev-11",
+      "template": "cancel-paid",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-2",
+      "slot": "shenzhen-account-2:4:sz-futian-port>sz-dafen"
+    },
+    {
+      "taskId": "rdw-dev-12",
+      "template": "cancel-paid",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-3",
+      "slot": "chengdu-account-3:4:cd-chunxi>cd-west"
+    },
+    {
+      "taskId": "rdw-dev-13",
+      "template": "rebook",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-1",
+      "slot": "shenzhen-account-1:2:sz-ecopark>sz-library"
+    },
+    {
+      "taskId": "rdw-dev-14",
+      "template": "rebook",
+      "phrasing": 2,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:5:sz-nanshan-hospital>sz-north"
+    },
+    {
+      "taskId": "rdw-dev-15",
+      "template": "save-address",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-3",
+      "slot": "shanghai-account-3:sh-bund"
+    },
+    {
+      "taskId": "rdw-dev-16",
+      "template": "save-address",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-1",
+      "slot": "chengdu-account-1:cd-shuangliu"
+    },
+    {
+      "taskId": "rdw-dev-17",
+      "template": "move-city",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-2",
+      "slot": "shanghai-account-2:南京"
+    },
+    {
+      "taskId": "rdw-dev-18",
+      "template": "move-city",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:南京"
+    },
+    {
+      "taskId": "rdw-dev-19",
+      "template": "save-book",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-1",
+      "slot": "shenzhen-account-1:sz-qianhai>sz-mixc"
+    },
+    {
+      "taskId": "rdw-dev-20",
+      "template": "save-book",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-2",
+      "slot": "shanghai-account-2:sh-jinyang>sh-sha-t2"
+    }
+  ]
+}

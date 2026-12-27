@@ -109,8 +109,8 @@ def run(session: Session, steps: list) -> None:
     for name, *args in steps:
         if name == "quote":
             session.quote(*args)
-        elif name == "book":
-            session.book(*args)
+        elif name in ("book", "save", "move"):
+            getattr(session, name)(*args)
         else:
             run_steps(session, [[name, *args]])
 

@@ -425,6 +425,7 @@ class RideResultSpec(BaseModel):
     source     答案必须查过什么才算数，查别的不算：order 订单，driver 司机位置，fee 取消费，quote 询价（失败也算查过），
                saved 本机存的常用地址，place 搜到过 place 写的那个地点
     routes     必须都询过价的路线：比较两段路的题，只查一段、另一段靠猜，不算
+    ifSaid     可以不说、说了就要对的数，写法和 numbers 一样：叫车题的预估价、取消题的取消费
     derived    numbers 里算出来的差价（“舒适型比快车贵多少”）：后台没有直接返回，两笔价格相减能得到就算有出处
     """
 
@@ -442,10 +443,11 @@ class RideResultSpec(BaseModel):
     place: str | None = None
     routes: list[RideRouteSpec] = Field(default_factory=list)
     derived: list[str] = Field(default_factory=list)
+    ifSaid: dict[str, StrictInt | float] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _consistent(self):
-        bad = [name for name in self.numbers if not name.endswith(("（元）", "（公里）", "（分钟）"))]
+        bad = [name for name in [*self.numbers, *self.ifSaid] if not name.endswith(("（元）", "（公里）", "（分钟）"))]
         if bad:
             raise ValueError(f"ride numbers need a unit suffix （元）/（公里）/（分钟）: {', '.join(bad)}")
         if self.outcome in ("rejected", "either") and not (self.booked or self.cancelled):

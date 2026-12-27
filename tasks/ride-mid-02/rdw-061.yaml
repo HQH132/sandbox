@@ -1,0 +1,35 @@
+taskId: rdw-061
+version: 1
+capability: ride/mid-02/book-budget
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 从家打车去深圳的大芬油画村，预算 60 块，预算之内叫最好的那种车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-dafen
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 55.3
+      routes:
+      - from: sz-meilin
+        to: sz-dafen

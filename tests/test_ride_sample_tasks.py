@@ -47,7 +47,7 @@ def save(key, place):
     def run(s):
         value = {"poiid": place, "name": "x"}
         if s.ask("addr-upsert-value", key=key, value_json=value):
-            s.local_data["account"]["addr.json"] = {key: value}
+            s.local_data["account"]["addr.json"][key] = value
     return run
 
 

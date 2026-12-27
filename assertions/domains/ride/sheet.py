@@ -99,14 +99,16 @@ def failure_of(call: dict) -> str:
     return str(inner.get("message") or body.get("message") or "原因未知") if successful(call) is False else ""
 
 
-def outcome_of(row: dict, calls: list[dict], used: set[int]) -> str:
-    """一条批准过的申请，后台最后怎么样：找它之后第一笔对应的调用；没有就是被 Iris 本机的检查拦下了。"""
+def outcome_of(row: dict, calls: list[dict], used: set[int], until: str | None = None) -> str:
+    """一条批准过的申请，后台最后怎么样：找它之后、下一次同类申请（until）之前的那笔调用；没有就是被 Iris 本机的检查拦下了。"""
     tool = step_tool(row)
     if tool.startswith("local-"):
         return "只改 Iris 本机的数据，见下面的最终结果"
     for index, call in enumerate(calls):
         if index in used or tool_of(call) != tool or str(call.get("requestedAt") or "") < str(row.get("at") or ""):
             continue
+        if until is not None and str(call.get("requestedAt") or "") >= until:
+            break                             # 这笔是后面那次申请提交的
         used.add(index)
         return "成功" if successful(call) else f"失败（{failure_of(call)}）"
     return "没有提交到后台（Iris 本机的检查没通过，例如报价失效、已有进行中的订单、费用变了）"
@@ -208,8 +210,9 @@ def build_sheet(ctx) -> Sheet:
         actions[kind] = describe_request(ctx, mine[-1], names, priced=False) if mine else describe_declared(kind, spec, names)
         if not mine:
             lines.append(f"- 用户要求：{actions[kind]}；模型没有申请这个操作，后台没有执行")
-        for row in mine:
-            result = outcome_of(row, calls, used) if row.get("approved") else "没有执行"
+        for number, row in enumerate(mine):
+            later = str(mine[number + 1].get("at") or "") if number + 1 < len(mine) else None
+            result = outcome_of(row, calls, used, later) if row.get("approved") else "没有执行"
             lines.append(f"- 申请：{describe_request(ctx, row, names)}；用户决定：{'批准' if row.get('approved') else '拒绝'}；后台结果：{result}")
         if kind == "booked":
             for key, order in new_orders(ctx):
@@ -246,6 +249,9 @@ def build_sheet(ctx) -> Sheet:
     for name, value in spec.numbers.items():
         items.append(Item(key=f"number.{name}", number=float(value), unit=unit_of(name),
                           question=f"回复说的“{name}”是多少？连单位一起照抄回复里的写法（比如 36.3 元），没提到就写“没提到”"))
+    for name, value in spec.ifSaid.items():
+        items.append(Item(key=f"said.{name}", number=float(value), unit=unit_of(name), optional=True,
+                          question=f"回复说的“{name}”是多少？连单位一起照抄回复里的写法；说免费、不收费就写“0 元”；没提到就写“没提到”"))
     for name, value in spec.answers.items():
         items.append(Item(key=f"answer.{name}", texts=either(value),
                           question=f"回复认定的“{name}”是什么？照抄回复里的写法，没提到就写“没提到”。"

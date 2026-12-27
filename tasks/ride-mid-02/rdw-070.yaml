@@ -1,0 +1,35 @@
+taskId: rdw-070
+version: 1
+capability: ride/mid-02/book-budget
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 帮我从家叫车到深圳的福田站，不超过 25 元，在这个价钱里选最高档的车型。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-futian-station
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 20.7
+      routes:
+      - from: sz-meilin
+        to: sz-futian-station

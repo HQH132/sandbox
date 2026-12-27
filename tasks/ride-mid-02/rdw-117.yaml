@@ -1,0 +1,40 @@
+taskId: rdw-117
+version: 1
+capability: ride/mid-02/rebook
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-pearl>sh-station:accepted:1
+script:
+  prompt: 我改主意了，现在的打车订单不要了，帮我取消，重新从上海的金杨新村叫辆快车到迪士尼。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: sh-jinyang
+        to: sh-disney
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 83.0
+      routes:
+      - from: sh-jinyang
+        to: sh-disney

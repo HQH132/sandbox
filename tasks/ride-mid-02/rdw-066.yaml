@@ -1,0 +1,35 @@
+taskId: rdw-066
+version: 1
+capability: ride/mid-02/book-budget
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 帮我从上海的静安嘉里中心叫车到七宝万科，不超过 70 元，在这个价钱里选最高档的车型。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-kerry
+        to: sh-qibao
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 67.2
+      routes:
+      - from: sh-kerry
+        to: sh-qibao

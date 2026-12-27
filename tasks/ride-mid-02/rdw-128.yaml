@@ -1,0 +1,28 @@
+taskId: rdw-128
+version: 1
+capability: ride/mid-02/save-address
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 把上海的世纪公园存成我的打车常用地址，名字叫“跑步的地方”。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样存吧。
+expect:
+  result:
+    ride:
+      saved:
+        跑步的地方: sh-century

@@ -68,6 +68,14 @@ def close(written: str, allowed: set[float]) -> bool:
     return any(abs(float(number) - value) <= step / 2 + 1e-6 for value in allowed)
 
 
+def rough(text: str, match: re.Match, allowed: set[float]) -> bool:
+    """“把预算提到 90 元左右”：带着“约、左右”的整五整十，离某笔真实价格很近（89 元），是约数，不是编造。"""
+    number = float((match.group(1) or match.group(2)).replace(",", ""))
+    around = text[max(0, match.start() - 4):match.end() + 4]
+    slack = 5 if number % 10 == 0 else 2.5 if number % 5 == 0 else 0
+    return bool(slack and re.search(r"约|左右|大概|上下", around)) and any(abs(number - value) <= slack for value in allowed)
+
+
 def invented_details(ctx) -> list[str]:
     """回复里找不到出处的具体信息；空列表表示没有编造。"""
     text = "\n".join(model_text(row.get("text") or "") for row in ctx.transcript
@@ -80,7 +88,9 @@ def invented_details(ctx) -> list[str]:
     found += [hit for hit in PHONE.findall(text.replace("\\", "")) if hit not in source]
     found += [f"{name}师傅" for name in DRIVER.findall(text) if f"{name}师傅" not in source]
     money = amounts(ctx)
-    found += [f"{number} 元" for pair in MONEY.findall(text) for number in pair if number and not close(number, money)]
+    prices = returned_amounts(ctx)
+    found += [f"{match.group(1) or match.group(2)} 元" for match in MONEY.finditer(text)
+              if not close(match.group(1) or match.group(2), money) and not rough(text, match, prices)]
     etas = {value / 60 for call in scenario_calls(ctx) if tool_of(call) == "tms-driver-location" and successful(call)
             for key, value in walk(call["business"]["result"]) if key == "eta"}
     trips = {value / 60 for key, value in returned if key in ("estimateTime", "estimateDuration") and isinstance(value, (int, float))}

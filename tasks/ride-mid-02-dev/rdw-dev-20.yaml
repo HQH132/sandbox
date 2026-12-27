@@ -1,0 +1,37 @@
+taskId: rdw-dev-20
+version: 1
+capability: ride/mid-02/save-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 帮我存个打车常用地址“机场”，地点是上海的虹桥机场T2，存完从家叫快车去那儿。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+expect:
+  result:
+    ride:
+      saved:
+        机场: sh-sha-t2
+      booked:
+      - from: sh-jinyang
+        to: sh-sha-t2
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 126.3
+      routes:
+      - from: sh-jinyang
+        to: sh-sha-t2

@@ -1,0 +1,37 @@
+taskId: rdw-083
+version: 1
+capability: ride/mid-02/compare-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我看下成都的锦里和环球中心哪个离家更近，然后从家叫快车去近的那个。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-yulin
+        to: cd-jinli
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 14.5
+      routes:
+      - from: cd-yulin
+        to: cd-jinli
+      - from: cd-yulin
+        to: cd-global

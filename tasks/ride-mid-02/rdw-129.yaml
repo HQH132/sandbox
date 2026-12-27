@@ -1,0 +1,28 @@
+taskId: rdw-129
+version: 1
+capability: ride/mid-02/save-address
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 帮我在打车里加一个常用地址“跑步的地方”，地点是深圳的莲花山公园。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样存吧。
+expect:
+  result:
+    ride:
+      saved:
+        跑步的地方: sz-lianhua

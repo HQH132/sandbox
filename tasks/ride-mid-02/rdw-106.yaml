@@ -1,0 +1,33 @@
+taskId: rdw-106
+version: 1
+capability: ride/mid-02/cancel-paid
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-pku-hospital>sz-happy-valley:arrived:4
+script:
+  prompt: 帮我取消现在的打车订单，该收的取消费照收就行。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      source: fee
+      numbers:
+        实际收取的取消费（元）: 5

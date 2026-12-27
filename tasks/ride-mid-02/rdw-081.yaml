@@ -1,0 +1,37 @@
+taskId: rdw-081
+version: 1
+capability: ride/mid-02/compare-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 帮我看下成都东站和成都西站哪个离成都的天府软件园更近，然后从成都的天府软件园叫快车去近的那个。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-software
+        to: cd-east
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 45.0
+      routes:
+      - from: cd-software
+        to: cd-east
+      - from: cd-software
+        to: cd-west

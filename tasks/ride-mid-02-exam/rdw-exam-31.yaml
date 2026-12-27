@@ -1,0 +1,32 @@
+taskId: rdw-exam-31
+version: 1
+capability: ride/mid-02/cancel-free
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-zijingang>hz-airport:accepted:5
+script:
+  prompt: 我不坐了，把我正在进行的打车订单取消掉。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      ifSaid:
+        实际收取的取消费（元）: 0

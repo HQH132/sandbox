@@ -1,0 +1,35 @@
+taskId: rdw-027
+version: 1
+capability: ride/mid-02/book-car
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 从成都的玉林小区叫一辆快车去环球中心。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样叫吧。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-yulin
+        to: cd-global
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 29.0
+      routes:
+      - from: cd-yulin
+        to: cd-global

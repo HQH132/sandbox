@@ -1,0 +1,37 @@
+taskId: rdw-exam-50
+version: 1
+capability: ride/mid-02/save-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+script:
+  prompt: 把杭州的湖滨银泰存成打车常用地址“逛街的地方”，再从杭州的翠苑一区叫一辆快车过去。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+expect:
+  result:
+    ride:
+      saved:
+        逛街的地方: hz-in77
+      booked:
+      - from: hz-cuiyuan
+        to: hz-in77
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 31.9
+      routes:
+      - from: hz-cuiyuan
+        to: hz-in77
