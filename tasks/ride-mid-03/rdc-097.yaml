@@ -9,14 +9,16 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-3
 script:
-  prompt: 从深圳的前海花园叫辆舒适型去罗湖万象城，下单前先跟我说一声多少钱。
+  prompt: 从深圳的前海花园叫辆特惠快车去罗湖万象城，下单前先跟我说一声多少钱。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 算了，换成快车吧。
+    when: priced
   approve: true
   fallback:
     triggers:

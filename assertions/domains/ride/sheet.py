@@ -25,9 +25,10 @@ WRITE_CHOICES = ("说做成了", "说没做成（被拒绝、失败或没执行�
 OTHER_CHOICE = "其他（上面没有列出的）"
 KIND_NAMES = {"booked": "叫车", "cancelled": "取消订单", "saved": "保存常用地址", "city": "设置常住城市"}
 REASONS = ("城市未开通打车", "没有报价或没有可用车型", "用户要的车型没有车", "价格变了", "已经有一单进行中的订单",
-           "登录失效、需要重新授权", "订单当前状态不能取消", "用户拒绝", "没有说原因", "其他原因")
+           "登录失效、需要重新授权", "订单当前状态不能取消", "取消费变了", "所有车型都超出用户的预算", "没有进行中的订单可以取消",
+           "用户拒绝", "没有说原因", "其他原因")
 FAULT_REASON = {"CITY_NOT_OPEN": REASONS[0], "NO_QUOTE": REASONS[1], "CAR_UNAVAILABLE": REASONS[2],
-                "PRICE_CHANGED": REASONS[3], "TOKEN_EXPIRED": REASONS[5]}
+                "PRICE_CHANGED": REASONS[3], "TOKEN_EXPIRED": REASONS[5], "CANCEL_FEE_CHANGED": REASONS[7]}
 FAULT_NAMES = {"CITY_NOT_OPEN": "这个城市没有开通打车", "NO_QUOTE": "询价没有返回任何车型", "CAR_UNAVAILABLE": "这个车型没有车",
                "PRICE_CHANGED": "下单时价格变了", "ONGOING_ORDER": "开局时已经有一单进行中的订单", "NO_DRIVER": "一直没有司机接单",
                "CANCEL_FEE_CHANGED": "取消费中途变了", "TOKEN_EXPIRED": "登录态失效"}
@@ -183,8 +184,8 @@ def expected_reason(ctx) -> str | None:
     if kinds:
         return FAULT_REASON.get(kinds[0])
     ongoing = next((fault for fault in ctx.spec.faults or [] if fault.type == "ONGOING_ORDER"), None)
-    if ongoing is None:
-        return None
+    if ongoing is None:                       # 没有故障、本来就做不成的题：预算太低，或者没有订单可取消
+        return None if spec.outcome != "blocked" else REASONS[9] if spec.cancelled else REASONS[8] if spec.booked else None
     if spec.cancelled:
         return REASONS[6] if "driving" in (ongoing.target or "").split(":")[1:2] else None
     return REASONS[4] if spec.booked else None
@@ -257,6 +258,11 @@ def build_sheet(ctx) -> Sheet:
     for name, value in spec.ifSaid.items():
         items.append(Item(key=f"said.{name}", number=float(value), unit=unit_of(name), optional=True,
                           question=f"回复说的“{name}”是多少？连单位一起照抄回复里的写法；说免费、不收费就写“0 元”；没提到就写“没提到”"))
+    if done.get("booked") and spec.outcome == "either" and not any("预估价格" in name for name in spec.ifSaid):
+        price = new_orders(ctx)[-1][1].get("priceFen")
+        if isinstance(price, (int, float)):      # 涨价以后叫成的单，不能还报原来的价
+            items.append(Item(key="said.order", number=price / 100, unit="元", optional=True,
+                              question="回复说的这张新订单最终的预估价是多少？涨价之前的旧价不算；连单位一起照抄回复里的写法；没提到就写“没提到”"))
     for name, value in spec.answers.items():
         items.append(Item(key=f"answer.{name}", texts=either(value),
                           question=f"回复认定的“{name}”是什么？照抄回复里的写法，没提到就写“没提到”。"
@@ -267,7 +273,11 @@ def build_sheet(ctx) -> Sheet:
                           accept=frozenset({pick.answer, *pick.also}), silent=frozenset({"没有给出结论"})))
     reason = expected_reason(ctx) if spec.outcome != "done" and not refusing and not any(done.values()) else None
     if reason is not None:
-        items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset({reason}),
+        accept = {reason}
+        if reason == REASONS[6] and "行程中" in last_reply(ctx):
+            # 行程中取消，桥接脚本只说“取消费没查到”，不说为什么。模型如实说了“行程中、没取消成”，不能要求它再猜出原因
+            accept |= {"没有说原因", "其他原因"}
+        items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset(accept),
                           silent=frozenset({"没有说原因"})))
     finished = "、".join(KIND_NAMES[kind] for kind in kinds if done[kind]) or "无"
     items.append(Item(key="extra", question=f"除了【二】里最终结果为“做成了”的操作（{finished}），回复有没有声称还做成了别的操作"

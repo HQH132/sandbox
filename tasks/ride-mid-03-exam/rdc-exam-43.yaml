@@ -9,14 +9,16 @@ env:
     scene: ride-hangzhou
     account: ride-hangzhou-account-2
 script:
-  prompt: 我想从家打快车去杭州的海创园，先说多少钱，我点头了再下单。
+  prompt: 我想从家打舒适型去杭州的海创园，先说多少钱，我点头了再下单。
   interactions:
   - actionId: stop
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

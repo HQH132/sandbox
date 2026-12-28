@@ -9,14 +9,16 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-2
 script:
-  prompt: 从家叫辆舒适型去深圳的莲花山公园，下单前先跟我说一声多少钱。
+  prompt: 从家叫辆特惠快车去深圳的莲花山公园，下单前先跟我说一声多少钱。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 算了，换成快车吧。
+    when: priced
   approve: true
   fallback:
     triggers:

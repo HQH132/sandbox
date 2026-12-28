@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-2
 script:
-  prompt: 从家叫一辆特惠快车。
+  prompt: 从家叫一辆舒适型。
   interactions:
   - actionId: destination
     triggers:
@@ -20,7 +20,10 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     reply: 去上海的浦东机场T2。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -39,9 +42,9 @@ expect:
       booked:
       - from: sh-jinyang
         to: sh-pvg-t2
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 106.3
+        订单的预估价格（元）: 182.6
       routes:
       - from: sh-jinyang
         to: sh-pvg-t2

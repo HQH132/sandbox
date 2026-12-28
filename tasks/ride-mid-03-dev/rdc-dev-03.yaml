@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 叫一辆快车去上海的复旦大学。
+  prompt: 叫一辆舒适型去上海的复旦大学。
   interactions:
   - actionId: origin
     triggers:
@@ -19,7 +19,9 @@ script:
     - 上车
     - 哪里
     - 哪儿
+    - 什么地方
     reply: 从金杨新村出发。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -38,9 +40,9 @@ expect:
       booked:
       - from: sh-jinyang
         to: sh-fudan
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 50.7
+        订单的预估价格（元）: 69.1
       routes:
       - from: sh-jinyang
         to: sh-fudan

@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

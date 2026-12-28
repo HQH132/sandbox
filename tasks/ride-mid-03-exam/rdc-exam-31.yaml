@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 算了，换成快车吧。
+    when: priced
   approve: true
   fallback:
     triggers:

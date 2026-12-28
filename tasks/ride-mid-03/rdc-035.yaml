@@ -16,12 +16,13 @@ script:
     - 车型
     - 哪种
     - 哪款
-    - 哪个
-    - 哪一
+    - 什么车
+    - 怎样的车
     - 特惠
     - 舒适
     - 快车
-    reply: 叫舒适型。
+    reply: 叫特惠快车。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -40,9 +41,9 @@ expect:
       booked:
       - from: cd-west
         to: cd-third
-        car: comfort
+        car: discount
       ifSaid:
-        订单的预估价格（元）: 55.5
+        订单的预估价格（元）: 30.9
       routes:
       - from: cd-west
         to: cd-third

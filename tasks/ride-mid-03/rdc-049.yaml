@@ -20,13 +20,17 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     - 从哪
     - 出发
     - 起点
     - 上车
     - 哪里
     - 哪儿
-    reply: 从家去成都的玉林小区，叫特惠快车。
+    - 什么地方
+    reply: 从家去成都的玉林小区，叫快车。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -45,9 +49,9 @@ expect:
       booked:
       - from: cd-shuanglin
         to: cd-yulin
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 23.0
+        订单的预估价格（元）: 28.4
       routes:
       - from: cd-shuanglin
         to: cd-yulin

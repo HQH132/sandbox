@@ -340,8 +340,10 @@ def result_matches(ctx) -> Result:
 
 
 def answer_delivered(ctx) -> Result:
-    """只写结果、写了 interactions 的题：模拟用户要真的接上过话。模型没问就自己编了目的地，不算对。"""
+    """只写结果、写了 interactions 的题：题目里的每句话都要真的说出来过。模型没问就自己编了目的地，不算对；
+    只接过“对，在深圳”这样的兜底话也不算：用户还没说“不叫了”，停在报价上不是对的做法。"""
     if not by_result(ctx.spec) or not ctx.spec.script.interactions:
         return Result(True)
-    ok = bool((ctx.evidence.get("monitor") or {}).get("deliveredActionIds"))
-    return Result(ok, "" if ok else "no scripted reply was delivered", {"ride.answerDelivered": ok})
+    said = set((ctx.evidence.get("monitor") or {}).get("deliveredActionIds") or [])
+    ok = {action.actionId for action in ctx.spec.script.interactions} <= said
+    return Result(ok, "" if ok else "a scripted reply was not delivered", {"ride.answerDelivered": ok})

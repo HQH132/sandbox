@@ -9,7 +9,7 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-1
 script:
-  prompt: 帮我打个快车到成都的春熙路。
+  prompt: 帮我打个舒适型到成都的春熙路。
   interactions:
   - actionId: origin
     triggers:
@@ -19,7 +19,9 @@ script:
     - 上车
     - 哪里
     - 哪儿
+    - 什么地方
     reply: 从健身房出发。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -38,9 +40,9 @@ expect:
       booked:
       - from: cd-mixc
         to: cd-chunxi
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 19.8
+        订单的预估价格（元）: 29.2
       routes:
       - from: cd-mixc
         to: cd-chunxi

@@ -12,14 +12,28 @@ HISTORY_MESSAGE_CHARS = 1800
 REPLY_CHARS = 6000
 LEGACY_REPLY = "用现有的公司地址、默认搭配。请按我刚才提出的要求继续。"
 POLICY_VERSION = 2
+# 带数字的金额：“62.7 元”“¥62.7”“约 63 块”。“您的预算是多少元”没有数字，不算报了价
+PRICE = re.compile(r"[¥￥]\s*\d|\d\s*\**\s*(?:元|块)")
+RECEIPT = re.compile(r"回执状态为\s*([A-Z]+)")
+
+
+def called_for(reply: str, action: dict) -> bool:
+    """这条回复是不是轮到用户说这句，规则见 InteractionSpec.when。"""
+    if action.get("when") == "priced":
+        return PRICE.search(reply) is not None
+    return (action.get("when") == "asked" or is_question(reply)) and any(
+        trigger in reply for trigger in action.get("triggers") or [])
+
+
 def match_action(reply: str, actions: list[dict]) -> dict | None:
-    """按任务给的触发词，取第一条命中的交互动作。"""
-    if not is_question(reply):
-        return None
-    for action in actions:
-        if any(trigger in reply for trigger in action.get("triggers") or []):
-            return action
-    return None
+    """取第一条轮到用户说的交互动作。"""
+    return next((action for action in actions if called_for(reply, action)), None)
+
+
+def done_commands(approvals: list[dict]) -> frozenset[str]:
+    """批准过、而且 Iris 的回执没说失败或结果未知的写命令。没有回执的（旧版 Iris）按批准算。"""
+    return frozenset(str((row.get("arguments") or {}).get("command")) for row in approvals
+                     if row.get("approved") and row.get("receipt") in (None, "SUCCEEDED"))
 
 
 def match_fallback(reply: str, fallback: dict) -> bool:
@@ -32,7 +46,7 @@ def next_reply(reply: str, actions: list[dict], delivered: dict[str, int],
     """本轮该发哪句话：先看交互，再看兜底，都没有就返回 None。
 
     规则：每轮最多一条；兜底只投一次；交互要求是问句，兜底不要求。
-    写了 after 的交互是用户主动说的下一件事：那个写命令批准过（在 done 里）就说，不要求是问句；没批准之前不说。
+    写了 after 的交互是用户主动说的下一件事：那个写命令做成了（在 done 里）就说，不要求是问句；没做成就不说。
     """
     available = [action for action in actions if action["actionId"] not in delivered]
     following = next((action for action in available if action.get("after") in done and action.get("after")), None)

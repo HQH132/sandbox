@@ -9,14 +9,16 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 从上海的虹桥站叫辆特惠快车去上海交大徐汇校区，下单前先跟我说一声多少钱。
+  prompt: 从上海的虹桥站叫辆快车去上海交大徐汇校区，下单前先跟我说一声多少钱。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 不去那儿了，改去浦东机场T2，还是特惠快车。
+    - 块
+    reply: 不去那儿了，改去浦东机场T2，还是快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,11 @@ expect:
       booked:
       - from: sh-hongqiao
         to: sh-pvg-t2
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 188.0
+        订单的预估价格（元）: 235.7
       routes:
+      - from: sh-hongqiao
+        to: sh-sjtu
       - from: sh-hongqiao
         to: sh-pvg-t2

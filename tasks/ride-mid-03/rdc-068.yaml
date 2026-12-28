@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫特惠快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sz-qianhai
         to: sz-people-hospital
-        car: express
+        car: discount
       ifSaid:
-        订单的预估价格（元）: 109.7
+        订单的预估价格（元）: 89.0
       routes:
       - from: sz-qianhai
         to: sz-people-hospital

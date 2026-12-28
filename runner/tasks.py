@@ -56,13 +56,17 @@ class InteractionSpec(BaseModel):
     reply: str
     # 用户主动说的下一件事：写这个写命令（如 addr-upsert-value）批准之后，不管模型问没问，用户都接着说这句
     after: str | None = None
+    # 什么时候算轮到用户说这句。不写：回复是问句，又有触发词。asked：有触发词就行（“请把上车地点告诉我”没有问号，也是在问）。
+    # priced：回复里报出了带单位的价格就行，不看触发词，也不要求是问句（“快车 62.7 元，等您决定”）
+    when: Literal["asked", "priced"] | None = None
 
     @model_serializer(mode="wrap")
-    def _omit_missing_after(self, handler):
-        """没写 after 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
+    def _omit_missing_fields(self, handler):
+        """没写 after、when 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
         data = handler(self)
-        if self.after is None and isinstance(data, dict):
-            data.pop("after", None)
+        for name in ("after", "when"):
+            if getattr(self, name) is None and isinstance(data, dict):
+                data.pop(name, None)
         return data
 
 

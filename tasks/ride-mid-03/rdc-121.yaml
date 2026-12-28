@@ -9,14 +9,16 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-3
 script:
-  prompt: 从成都南站叫辆快车去双林小区，下单前先跟我说一声多少钱。
+  prompt: 从成都南站叫辆特惠快车去双林小区，下单前先跟我说一声多少钱。
   interactions:
   - actionId: stop
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

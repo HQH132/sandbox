@@ -9,14 +9,16 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-2
 script:
-  prompt: 帮我叫特惠快车，从家到深圳的大芬油画村，叫之前先告诉我价格。
+  prompt: 帮我叫快车，从家到深圳的大芬油画村，叫之前先告诉我价格。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 不去那儿了，改去深圳欢乐谷，还是特惠快车。
+    - 块
+    reply: 不去那儿了，改去深圳欢乐谷，还是快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,11 @@ expect:
       booked:
       - from: sz-meilin
         to: sz-happy-valley
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 33.0
+        订单的预估价格（元）: 40.8
       routes:
+      - from: sz-meilin
+        to: sz-dafen
       - from: sz-meilin
         to: sz-happy-valley

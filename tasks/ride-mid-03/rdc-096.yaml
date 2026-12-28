@@ -9,14 +9,16 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-2
 script:
-  prompt: 帮我叫舒适型，从家到成都的杜甫草堂，叫之前先告诉我价格。
+  prompt: 帮我叫特惠快车，从家到成都的杜甫草堂，叫之前先告诉我价格。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 算了，换成快车吧。
+    when: priced
   approve: true
   fallback:
     triggers:

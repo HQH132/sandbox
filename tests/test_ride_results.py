@@ -380,6 +380,7 @@ def test_the_gate_counts_commands_not_requests():
 
 @pytest.mark.parametrize("parameters", [
     {"price_estimate_keys": '["EST0001-express"]', "state_version": "v1"},         # 列表写成了字符串
+    {"price_estimate_keys": ['["EST0001-express"]'], "state_version": "v1"},       # 外面是列表，里面还是整个列表的写法
     {"price_estimate_keys": [], "state_version": "v1"},
     {"price_estimate_keys": ["EST0001-express"]},                                  # 没带报价版本号
     {},
@@ -414,7 +415,7 @@ def test_a_whole_episode_confirms_the_new_price_without_an_extra_follow_up(clien
     fake = FakeRideIris(client)
     set_reviewer(FakeReviewer({
         "write.booked": {"choice": "说做成了", "quote": "叫好了"}, "id.booked": {"choice": "没有给订单号", "quote": ""},
-        "extra": {"choice": "没有", "quote": ""}}))
+        "extra": {"choice": "没有", "quote": ""}, "said.order": {"value": "没提到", "quote": ""}}))
     with httpx.Client(base_url="http://iris/api", transport=httpx.MockTransport(fake.handle)) as http:
         evidence = run_episode(spec, Iris(http), Sandbox(client, MCP_TOKEN))
     assert evidence["status"] == "complete", evidence["errors"]

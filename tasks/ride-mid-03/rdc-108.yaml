@@ -9,14 +9,16 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-1
 script:
-  prompt: 帮我叫特惠快车，从学校到上海的七宝万科，叫之前先告诉我价格。
+  prompt: 帮我叫舒适型，从学校到上海的七宝万科，叫之前先告诉我价格。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 不去那儿了，改去东方明珠，还是特惠快车。
+    - 块
+    reply: 不去那儿了，改去东方明珠，还是舒适型。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,11 @@ expect:
       booked:
       - from: sh-fudan
         to: sh-pearl
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 34.1
+        订单的预估价格（元）: 59.0
       routes:
+      - from: sh-fudan
+        to: sh-qibao
       - from: sh-fudan
         to: sh-pearl

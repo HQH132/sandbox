@@ -19,7 +19,9 @@ script:
     - 上车
     - 哪里
     - 哪儿
+    - 什么地方
     reply: 从爸妈家出发。
+    when: asked
   approve: true
   fallback:
     triggers:

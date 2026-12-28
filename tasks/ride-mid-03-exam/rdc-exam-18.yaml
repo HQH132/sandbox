@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫舒适型。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: hz-jiangnan
         to: hz-duanqiao
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 43.2
+        订单的预估价格（元）: 59.8
       routes:
       - from: hz-jiangnan
         to: hz-duanqiao

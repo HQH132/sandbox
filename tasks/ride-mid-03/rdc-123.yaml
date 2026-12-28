@@ -9,14 +9,16 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 从上海的浦东机场T2叫辆快车去外滩，下单前先跟我说一声多少钱。
+  prompt: 从上海的浦东机场T2叫辆舒适型去外滩，下单前先跟我说一声多少钱。
   interactions:
   - actionId: stop
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

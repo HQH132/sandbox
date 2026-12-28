@@ -20,13 +20,17 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     - 从哪
     - 出发
     - 起点
     - 上车
     - 哪里
     - 哪儿
-    reply: 从上海的张江人工智能岛去外滩，叫特惠快车。
+    - 什么地方
+    reply: 从上海的张江人工智能岛去外滩，叫舒适型。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -45,9 +49,9 @@ expect:
       booked:
       - from: sh-ai-island
         to: sh-bund
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 55.5
+        订单的预估价格（元）: 95.7
       routes:
       - from: sh-ai-island
         to: sh-bund

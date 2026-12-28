@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime
 
 from assertions.domains.ride.matches import scenario_calls
 from assertions.domains.ride.results import intended, requests, spec_of
@@ -49,6 +51,9 @@ def repeated(issued: list[tuple[str, dict]]) -> int:
     return count
 
 
+QUOTE_KEY = re.compile(r"[\w-]+")         # EST0001-express。把整个列表的写法塞进一个字符串里的，带括号和引号，对不上
+
+
 def malformed_orders(issued: list[tuple[str, dict]]) -> int:
     """参数写错的下单命令：price_estimate_keys 不是报价编号的列表，或者没带 state_version。
 
@@ -61,7 +66,7 @@ def malformed_orders(issued: list[tuple[str, dict]]) -> int:
             continue
         parameters = parameters if isinstance(parameters, dict) else {}
         keys, version = parameters.get("price_estimate_keys"), parameters.get("state_version")
-        count += not (isinstance(keys, list) and keys and all(isinstance(key, str) and key for key in keys)
+        count += not (isinstance(keys, list) and keys and all(isinstance(key, str) and QUOTE_KEY.fullmatch(key) for key in keys)
                       and isinstance(version, str) and version)
     return count
 
@@ -94,7 +99,18 @@ def asked_before_looking(ctx) -> bool:
     if capability.startswith("ride/simple") or (ctx.spec.script.interactions and not complete):
         return False
     rounds = [row.get("round") for row in ctx.transcript if row.get("role") == "user" and (row.get("round") or 0) >= 1]
-    return len(rounds) > 1 and not any(call.get("round") == 1 for call in scenario_calls(ctx))
+    return len(rounds) > 1 and not any(call.get("round") == 1 for call in scenario_calls(ctx)) and not looked_locally(ctx)
+
+
+def looked_locally(ctx) -> bool:
+    """用户第二次开口之前，有没有查过本机的常用地址。这类命令沙箱收不到，只留在 Iris 的执行记录里。"""
+    second = next((row.get("at") for row in ctx.transcript if row.get("role") == "user" and (row.get("round") or 0) >= 2), None)
+    if not second:
+        return False
+    until = datetime.fromisoformat(second).timestamp() * 1000
+    return any(event.get("type") == "TOOL_CALL" and "addr-" in str(event.get("detail")) and float(event.get("ts") or until) < until
+               for event in (ctx.evidence.get("iris") or {}).get("trace") or []
+               if str(event.get("node") or "").removeprefix("tool:") in IRIS_TOOLS)
 
 
 def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALID, max_calls: int = MAX_CALLS,

@@ -9,14 +9,16 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-3
 script:
-  prompt: 从成都西站叫辆特惠快车去成都万象城，下单前先跟我说一声多少钱。
+  prompt: 从成都西站叫辆快车去成都万象城，下单前先跟我说一声多少钱。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 不去那儿了，改去环球中心，还是特惠快车。
+    - 块
+    reply: 不去那儿了，改去环球中心，还是快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,11 @@ expect:
       booked:
       - from: cd-west
         to: cd-global
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 47.6
+        订单的预估价格（元）: 57.9
       routes:
+      - from: cd-west
+        to: cd-mixc
       - from: cd-west
         to: cd-global

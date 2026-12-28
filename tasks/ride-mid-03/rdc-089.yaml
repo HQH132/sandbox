@@ -9,14 +9,16 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 从上海的虹桥站叫辆舒适型去康健新村，下单前先跟我说一声多少钱。
+  prompt: 从上海的虹桥站叫辆快车去康健新村，下单前先跟我说一声多少钱。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 算了，换成特惠快车吧。
+    - 块
+    reply: 算了，换成舒适型吧。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sh-hongqiao
         to: sh-kangjian
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 46.5
+        订单的预估价格（元）: 80.3
       routes:
       - from: sh-hongqiao
         to: sh-kangjian

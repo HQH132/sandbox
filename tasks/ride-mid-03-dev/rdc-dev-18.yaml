@@ -9,14 +9,16 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-1
 script:
-  prompt: 从健身房打快车去成都的天府机场T1，先报个价给我，我说叫你再叫。
+  prompt: 从健身房打特惠快车去成都的天府机场T1，先报个价给我，我说叫你再叫。
   interactions:
   - actionId: stop
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

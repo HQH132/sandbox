@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫特惠快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: hz-jiangnan
         to: hz-south
-        car: express
+        car: discount
       ifSaid:
-        订单的预估价格（元）: 44.5
+        订单的预估价格（元）: 35.4
       routes:
       - from: hz-jiangnan
         to: hz-south

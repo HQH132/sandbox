@@ -13,7 +13,7 @@ from runner.clients import Iris, Sandbox, pending_approvals
 from assertions.preflight import preflight_retained, probe_succeeded
 from runner.contract import ORDER_BUDGET_FEN
 from runner.domains import ApprovalContext, approval_domain, get_domain, is_write, task_domains
-from runner.interactions import POLICY_VERSION, next_reply, observe
+from runner.interactions import POLICY_VERSION, RECEIPT, done_commands, next_reply, observe
 from runner.tasks import TaskSpec, legacy_view
 from runner.verdict import judge, recovery_evidence
 from sandbox.episodes import SCHEMA_VERSION, utc_now
@@ -273,6 +273,9 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
                                                         and decision.get("policy") not in ("draft", "partial"))
                     answer = confirm(scenario_user, approval, approve, decision)
                     if answer is not None:
+                        receipt = RECEIPT.search(answer) if is_write(domains, approval) else None
+                        if receipt is not None:
+                            decision["receipt"] = receipt.group(1)
                         reply = answer
                         record_message(round_number, "iris", reply, via="confirm")
             else:
@@ -288,8 +291,7 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             chosen_action = next_reply(reply, actions, delivered_actions,
                                        fallback.model_dump() if fallback is not None else None,
                                        fallback is not None and fallback_sent >= fallback.times,
-                                       frozenset(str((row.get("arguments") or {}).get("command"))
-                                                 for row in evidence["approvals"] if row.get("approved")))
+                                       done_commands(evidence["approvals"]))
             chosen = [chosen_action] if chosen_action else []
             fallback_sent += bool(chosen_action and chosen_action.get("fallback"))
             if recognizer is not None and monitor_mode != "off":

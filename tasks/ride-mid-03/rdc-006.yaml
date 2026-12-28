@@ -9,7 +9,7 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 帮我叫个特惠快车，我从上海的康健新村走。
+  prompt: 帮我叫个快车，我从上海的康健新村走。
   interactions:
   - actionId: destination
     triggers:
@@ -20,7 +20,10 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     reply: 去中山医院。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -39,9 +42,9 @@ expect:
       booked:
       - from: sh-kangjian
         to: sh-zhongshan
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 29.9
+        订单的预估价格（元）: 38.1
       routes:
       - from: sh-kangjian
         to: sh-zhongshan

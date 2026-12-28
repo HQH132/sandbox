@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫舒适型。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sz-meilin
         to: sz-szu
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 61.9
+        订单的预估价格（元）: 85.3
       routes:
       - from: sz-meilin
         to: sz-szu

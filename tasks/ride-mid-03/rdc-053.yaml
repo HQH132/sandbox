@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫特惠快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sz-ecopark
         to: sz-pku-hospital
-        car: express
+        car: discount
       ifSaid:
-        订单的预估价格（元）: 53.0
+        订单的预估价格（元）: 42.9
       routes:
       - from: sz-ecopark
         to: sz-pku-hospital

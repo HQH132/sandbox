@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫舒适型。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sz-qianhai
         to: sz-bay-park
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 43.9
+        订单的预估价格（元）: 60.6
       routes:
       - from: sz-qianhai
         to: sz-bay-park

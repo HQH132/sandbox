@@ -9,7 +9,7 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-2
 script:
-  prompt: 从家叫一辆特惠快车。
+  prompt: 从家叫一辆快车。
   interactions:
   - actionId: destination
     triggers:
@@ -20,7 +20,10 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     reply: 去深圳北站。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -39,9 +42,9 @@ expect:
       booked:
       - from: sz-meilin
         to: sz-north
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 23.4
+        订单的预估价格（元）: 29.0
       routes:
       - from: sz-meilin
         to: sz-north

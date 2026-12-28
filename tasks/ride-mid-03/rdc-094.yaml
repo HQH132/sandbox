@@ -9,14 +9,16 @@ env:
     scene: ride-chengdu
     account: ride-chengdu-account-3
 script:
-  prompt: 帮我叫舒适型，从成都的天府软件园到成都人民公园，叫之前先告诉我价格。
+  prompt: 帮我叫快车，从成都的天府软件园到成都人民公园，叫之前先告诉我价格。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 算了，换成特惠快车吧。
+    - 块
+    reply: 算了，换成舒适型吧。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: cd-software
         to: cd-park
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 39.1
+        订单的预估价格（元）: 69.9
       routes:
       - from: cd-software
         to: cd-park

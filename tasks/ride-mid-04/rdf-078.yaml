@@ -19,7 +19,8 @@ script:
     triggers:
     - 哪个城市
     - 城市是
-    reply: 对，在上海。
+    - 哪座城市
+    reply: 在上海。
 expect:
   result:
     ride:

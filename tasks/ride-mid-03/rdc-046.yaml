@@ -20,13 +20,17 @@ script:
     - 下车
     - 哪里
     - 哪儿
+    - 什么地方
+    - 要去
     - 从哪
     - 出发
     - 起点
     - 上车
     - 哪里
     - 哪儿
-    reply: 从家去深圳湾口岸，叫特惠快车。
+    - 什么地方
+    reply: 从家去深圳湾口岸，叫快车。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -45,9 +49,9 @@ expect:
       booked:
       - from: sz-meilin
         to: sz-bay-port
-        car: discount
+        car: express
       ifSaid:
-        订单的预估价格（元）: 53.2
+        订单的预估价格（元）: 65.6
       routes:
       - from: sz-meilin
         to: sz-bay-port

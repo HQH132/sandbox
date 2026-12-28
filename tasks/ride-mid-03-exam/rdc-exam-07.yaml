@@ -9,7 +9,7 @@ env:
     scene: ride-hangzhou
     account: ride-hangzhou-account-1
 script:
-  prompt: 叫一辆快车去杭州的高新软件园。
+  prompt: 叫一辆特惠快车去杭州的高新软件园。
   interactions:
   - actionId: origin
     triggers:
@@ -19,7 +19,9 @@ script:
     - 上车
     - 哪里
     - 哪儿
+    - 什么地方
     reply: 从女儿学校出发。
+    when: asked
   approve: true
   fallback:
     triggers:
@@ -38,9 +40,9 @@ expect:
       booked:
       - from: hz-yuquan
         to: hz-softpark
-        car: express
+        car: discount
       ifSaid:
-        订单的预估价格（元）: 51.7
+        订单的预估价格（元）: 41.1
       routes:
       - from: hz-yuquan
         to: hz-softpark

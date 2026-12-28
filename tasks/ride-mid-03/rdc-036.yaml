@@ -16,12 +16,13 @@ script:
     - 车型
     - 哪种
     - 哪款
-    - 哪个
-    - 哪一
+    - 什么车
+    - 怎样的车
     - 特惠
     - 舒适
     - 快车
     reply: 叫舒适型。
+    when: asked
   approve: true
   fallback:
     triggers:

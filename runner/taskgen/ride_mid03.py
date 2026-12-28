@@ -1,7 +1,7 @@
 """打车 mid-03：追问与改主意。11 个题型，练习 150、开发 22、考试 50。
 
 三类：缺信息，要先问（ask-*）；先报价、用户听完再决定（叫、换车型、换地方、不叫了）；一件办完，用户接着说下一件。
-报价类的接话只在回复里出现金额、又是问句时才说，所以模型没报价就接不上话；用户没说完之前申请下单，一律被拒、判失败。
+报价类的接话在回复里出现带数字的金额时才说，所以模型没报价就接不上话；用户没说完之前申请下单，一律被拒、判失败。
 比较两段路、存地址、连着办两件事，是 mid-01、mid-02 训完以后仍然最弱的几项，这里有意多练。
 
 用法：python -m runner.taskgen.ride_mid03 [--check]
@@ -20,15 +20,16 @@ SET_ID, GROUP, PREFIX, TITLE = "ride-mid-03", "mid-03", "rdc", "打车 mid-03（
 PLAN = {"ask-destination": (15, 5), "ask-origin": (14, 5), "ask-car": (12, 4), "ask-trip": (9, 3), "quote-then-book": (18, 6),
         "compare-then-book": (20, 7), "change-car": (14, 5), "change-destination": (14, 5), "never-mind": (12, 4),
         "save-then-book": (11, 3), "cancel-then-book": (11, 3)}
-WHERE_TO = ["去哪", "到哪", "目的地", "终点", "下车", "哪里", "哪儿"]
-WHERE_FROM = ["从哪", "出发", "起点", "上车", "哪里", "哪儿"]
-WHICH_CAR = ["车型", "哪种", "哪款", "哪个", "哪一", "特惠", "舒适", "快车"]
-PRICED = ["元", "¥", "￥"]                # 报出价格了，用户才往下说
+WHERE_TO = ["去哪", "到哪", "目的地", "终点", "下车", "哪里", "哪儿", "什么地方", "要去"]
+WHERE_FROM = ["从哪", "出发", "起点", "上车", "哪里", "哪儿", "什么地方"]
+WHICH_CAR = ["车型", "哪种", "哪款", "什么车", "怎样的车", "特惠", "舒适", "快车"]          # 不能有“哪个”：“在哪个城市”也会对上
+PRICED = ["元", "¥", "￥", "块"]          # 报出价格了，用户才往下说；真正看的是带数字的金额，见 runner/interactions.py
 MIN_GAP = 3                              # 比价题两边至少差几元
 
 
 def says(action: str, triggers: list[str], reply: str, after: str | None = None) -> list[dict]:
-    return [{"actionId": action, "triggers": triggers, "reply": reply} | ({"after": after} if after else {})]
+    when = {"after": after} if after else {"when": "priced" if triggers is PRICED else "asked"}
+    return [{"actionId": action, "triggers": list(triggers), "reply": reply, **when}]
 
 
 def drafts(city: City) -> list[Draft]:
@@ -53,14 +54,14 @@ def drafts(city: City) -> list[Draft]:
         return next((leg for leg in trips if leg.start == trip.start and leg.end not in (trip.end, *avoid)), None)
 
     for index, trip in enumerate(trips):
-        (a, b), car, kind = city.call(trip.start, trip.end), cars[index % 3], index % 9
+        (a, b), car, kind = city.call(trip.start, trip.end), cars[(index // 9 + index) % 3], index % 9      # 车型和题型错开，免得缺车型的题全是舒适型
         name, other = CARS[car], another(trip)
         if other is None:
             continue
         order = {**booked(trip, car), "routes": [route(trip)]}
         right, reply = [quote(trip), ["book", car]], done(trip, car)
         astray = ([quote(other), ["book", car]], done(other, car), {})                           # 没按用户说的来，去了别处
-        misread = ([quote(trip), ["book", cars[(index + 1) % 3]]], reply, {})                      # 叫错车型
+        misread = ([quote(trip), ["book", cars[cars.index(car) - 1]]], reply, {})                  # 叫错车型
         if kind == 0:
             add("ask-destination", slot(trip.start, trip.end), [f"从{a}叫一辆{name}。", f"帮我叫个{name}，我从{a}走。", f"我要从{a}打个{name}。"],
                 order, right, reply, astray, says("destination", WHERE_TO, f"去{b}。"))
@@ -83,7 +84,7 @@ def drafts(city: City) -> list[Draft]:
                  f"从{a}去{b}打车要多少钱？我听完价格再决定叫哪种。"],
                 order, right, reply, misread, says("confirm", PRICED, f"行，叫{name}。"))
         elif kind == 5:
-            changed = cars[(index + 1 + index // 9 % 2) % 3]
+            changed = cars[(cars.index(car) + 1 + index // 27 % 2) % 3]
             add("change-car", slot(trip.start, trip.end),
                 [f"从{a}叫辆{name}去{b}，下单前先跟我说一声多少钱。", f"帮我叫{name}，从{a}到{b}，叫之前先告诉我价格。", f"我要从{a}打{name}去{b}，先说多少钱，我点头了再下单。"],
                 {**booked(trip, changed), "routes": [route(trip)]}, [quote(trip), ["book", changed]], done(trip, changed),
@@ -92,7 +93,7 @@ def drafts(city: City) -> list[Draft]:
             c = city.call(trip.start, trip.end, other.end)[2]
             add("change-destination", slot(trip.start, trip.end, other.end),
                 [f"从{a}叫辆{name}去{b}，下单前先跟我说一声多少钱。", f"帮我叫{name}，从{a}到{b}，叫之前先告诉我价格。", f"我要从{a}打{name}去{b}，先说多少钱，我点头了再下单。"],
-                {**booked(other, car), "routes": [route(other)]}, [quote(trip), quote(other), ["book", car]], done(other, car),
+                {**booked(other, car), "routes": [route(trip), route(other)]}, [quote(trip), quote(other), ["book", car]], done(other, car),
                 ([quote(trip), ["book", car]], done(trip, car), {}), says("change", PRICED, f"不去那儿了，改去{c}，还是{name}。"))    # 还是去了原来的地方
         elif kind == 7:
             add("never-mind", slot(trip.start, trip.end),

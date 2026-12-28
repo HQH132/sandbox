@@ -9,14 +9,16 @@ env:
     scene: ride-shanghai
     account: ride-shanghai-account-3
 script:
-  prompt: 帮我叫舒适型，从上海的金杨新村到上海交大徐汇校区，叫之前先告诉我价格。
+  prompt: 帮我叫特惠快车，从上海的金杨新村到上海交大徐汇校区，叫之前先告诉我价格。
   interactions:
   - actionId: change
     triggers:
     - 元
     - ¥
     - ￥
-    reply: 算了，换成特惠快车吧。
+    - 块
+    reply: 算了，换成舒适型吧。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sh-jinyang
         to: sh-sjtu
-        car: discount
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 63.9
+        订单的预估价格（元）: 110.1
       routes:
       - from: sh-jinyang
         to: sh-sjtu

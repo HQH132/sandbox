@@ -9,14 +9,16 @@ env:
     scene: ride-shenzhen
     account: ride-shenzhen-account-3
 script:
-  prompt: 从深圳的宝安机场叫辆快车去深圳湾口岸，下单前先跟我说一声多少钱。
+  prompt: 从深圳的宝安机场叫辆舒适型去深圳湾口岸，下单前先跟我说一声多少钱。
   interactions:
   - actionId: stop
     triggers:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 太贵了，算了，不叫了。
+    when: priced
   approve: true
   fallback:
     triggers:

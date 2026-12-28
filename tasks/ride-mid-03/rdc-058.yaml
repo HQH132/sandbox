@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
-    reply: 行，叫快车。
+    - 块
+    reply: 行，叫舒适型。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -35,9 +37,9 @@ expect:
       booked:
       - from: sh-fudan
         to: sh-global-harbor
-        car: express
+        car: comfort
       ifSaid:
-        订单的预估价格（元）: 66.4
+        订单的预估价格（元）: 90.7
       routes:
       - from: sh-fudan
         to: sh-global-harbor

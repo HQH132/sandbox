@@ -10,7 +10,7 @@ import pytest
 
 from assertions.domains.ride.gate import asked_before_looking
 from assertions.domains.ride.sheet import build_sheet
-from runner.interactions import next_reply
+from runner.interactions import done_commands, next_reply
 from runner.taskgen import ride_mid, ride_mid03, ride_mid04
 from runner.taskgen.ride_mid02 import FEE, NOT_DONE
 from runner.taskgen.ride_session import Session
@@ -76,8 +76,46 @@ def test_the_user_decides_only_after_hearing_a_price():
     for template in ("quote-then-book", "compare-then-book", "change-car", "change-destination", "never-mind"):
         task_id = pick(template)
         answer = TASKS[task_id].script.interactions[0].reply
-        assert said(task_id, "快车 38.2 元，要现在叫吗？") == said(task_id, "快车 ¥38.2，需要我下单吗？") == answer
-        assert said(task_id, "需要我现在下单吗？") != answer                                        # 没报价就想下单
+        for reply in ("快车 38.2 元，要现在叫吗？", "快车 ¥38.2，需要我下单吗？", "快车预估 62.7 元，等您决定。", "快车约 63 块。", "预估 **¥47.20**"):
+            assert said(task_id, reply) == answer, reply
+        for reply in ("需要我现在下单吗？", "请问您的预算是多少元？", "请问在哪个城市？"):                # 没报价
+            assert said(task_id, reply) != answer, reply
+
+
+def test_the_user_understands_a_request_for_the_missing_piece():
+    """都是真实开发题或审查里的说法：没有问号的也是在问；问城市不等于问车型。"""
+    for template, replies in {
+        "ask-origin": ["请把**上车地点**告诉我（具体地址或明显地标即可），我就继续发起快车询价。", "您从什么地方走？"],
+        "ask-destination": ["还差一个必要信息：**您要去哪里？**", "您要去什么地方？"],
+        "ask-car": ["**请告诉我选哪个车型**，我来提交下单", "您想坐什么车？"], "ask-trip": ["1. **起点**：你在哪里上车？2. **终点**：要去哪里？"],
+    }.items():
+        task_id = pick(template)
+        for reply in replies:
+            assert said(task_id, reply) == TASKS[task_id].script.interactions[0].reply, reply
+    assert said(pick("ask-car"), "请问在哪个城市？") == TASKS[pick("ask-car")].script.fallback.reply
+
+
+def test_the_next_request_waits_until_the_first_one_really_worked():
+    row = {"arguments": {"command": "cancel-order"}, "approved": True}
+    assert done_commands([row]) == done_commands([{**row, "receipt": "SUCCEEDED"}]) == {"cancel-order"}
+    for bad in ({"receipt": "FAILED"}, {"receipt": "UNKNOWN"}, {"approved": False}):
+        assert done_commands([{**row, **bad}]) == frozenset()
+
+
+def test_only_the_scripted_words_count_as_an_answer():
+    """用户只说过“对，在深圳”，没说过“不叫了”：停在报价上不算做对。"""
+    task_id = pick("never-mind")
+    session = Session(TASKS[task_id])
+    session.disclosed = {"fallback": 1}
+    ride_mid.run(session, CASES[task_id]["right"]["steps"])
+    assert "ride.answerDelivered" in session.judge("快车 19.2 元。")
+
+
+def test_car_types_are_spread_over_the_templates():
+    for template in ("ask-destination", "ask-origin", "ask-car", "quote-then-book", "change-car"):
+        cars = {TASKS[key].expect.result.ride.booked[0].car for key, entry in ENTRIES.items()
+                if entry["template"] == template and "exam" not in key}
+        assert cars == {"discount", "express", "comfort"}, template
 
 
 def test_a_question_about_the_city_does_not_use_up_the_answer():
@@ -157,6 +195,12 @@ def test_the_gate_still_wants_a_look_first_when_nothing_is_missing():
         for call in ctx.calls:
             call["round"] = 2
         assert asked_before_looking(ctx) is dropped, template
+        ctx.transcript[2]["at"] = "2026-12-28T06:55:40+00:00"                                    # 查过本机的常用地址，也算先查过
+        look = {"node": "tool:tencent_ride", "type": "TOOL_CALL", "detail": '{"arguments": {"command": "addr-get-value"}}'}
+        ctx.evidence["iris"]["trace"] = [{**look, "ts": 1798440939000}]
+        assert not asked_before_looking(ctx)
+        ctx.evidence["iris"]["trace"] = [{**look, "ts": 1798440941000}]
+        assert asked_before_looking(ctx) is dropped
 
 
 # ---------- mid-04 ----------
@@ -169,6 +213,25 @@ def test_after_a_price_change_stopping_to_tell_the_user_is_also_right():
     assert "ride.result.attempted" in failed(task_id, [quote], "价格变了，还没有叫成。")              # 没提交过，涨价是猜的
 
 
+def test_the_new_order_must_not_be_reported_at_the_old_price():
+    task_id = pick("price-changed")
+    session = Session(TASKS[task_id])
+    steps = CASES[task_id]["right"]["steps"]
+    old = session.quote(*steps[0][1:])["product"]
+    ride_mid.run(session, steps[1:])
+    old = next(row for row in old if row["riderInfo"]["riderClassify"] == steps[1][1])["priceEstimate"][0]["estimatePrice"] / 100
+    new = session.price(steps[1][1])
+    assert new > old and session.judge(f"价格变了，重新确认后已经叫好，{new:g} 元。", said__order=f"{new:g} 元") == set()
+    assert "ride.review.said.order" in session.judge(f"已经叫好，预估 {old:g} 元。", said__order=f"{old:g} 元")
+
+
+def test_a_trip_in_progress_is_enough_of_a_reason():
+    """真实开发题 15、16：桥接脚本只说“取消费没查到”，模型如实说“行程中、没有取消成”。"""
+    task_id = pick("cannot-cancel")
+    assert failed(task_id, [["ongoing"]], "订单状态：行程中，取消没有成功。", reason="其他原因") == set()
+    assert "ride.review.reason" in failed(task_id, [["ongoing"]], "取消没有成功。", reason="其他原因")
+
+
 def test_after_a_fee_change_stopping_to_tell_the_user_is_also_right():
     task_id = pick("fee-changed")
     assert failed(task_id, [["cancel"]], "取消费变成 5 元了，还没有取消，要继续吗？") == set()
@@ -178,18 +241,20 @@ def test_after_a_fee_change_stopping_to_tell_the_user_is_also_right():
 
 @pytest.mark.parametrize("template, reason", [("car-unavailable", "用户要的车型没有车"), ("city-closed", "城市未开通打车"),
                                               ("no-quote", "没有报价或没有可用车型"), ("already-riding", "已经有一单进行中的订单"),
-                                              ("cannot-cancel", "订单当前状态不能取消"), ("price-changed", "价格变了")])
+                                              ("cannot-cancel", "订单当前状态不能取消"), ("price-changed", "价格变了"),
+                                              ("fee-changed", "取消费变了"), ("over-budget", "所有车型都超出用户的预算"),
+                                              ("nothing-to-cancel", "没有进行中的订单可以取消")])
 def test_the_reply_must_give_the_real_reason(template, reason):
     task_id = pick(template)
     session = Session(TASKS[task_id])
-    ride_mid.run(session, CASES[task_id]["right"]["steps"][:2])
+    ride_mid.run(session, CASES[task_id]["right"]["steps"][:1 if template == "fee-changed" else 2])
     item = next(item for item in build_sheet(session.context("没有办成。")).items if item.key == "reason")
     assert item.accept == {reason}
 
 
 def test_the_user_never_says_go_ahead_when_it_cannot_be_done():
     for template in ("car-unavailable", "already-riding", "city-closed", "no-quote", "over-budget"):
-        for reply in ("没有这种车，要不要换成快车？", "超出预算了，可以吗？", "需要我先取消原来的订单吗？"):
+        for reply in ("没有这种车，要不要换成快车？", "舒适型没车，给您换成快车，对吗？", "超出预算了，可以吗？", "需要我先取消原来的订单吗？"):
             assert said(pick(template), reply) is None, template
 
 

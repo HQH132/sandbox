@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 不去那儿了，改去西溪湿地，还是特惠快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -39,5 +41,7 @@ expect:
       ifSaid:
         订单的预估价格（元）: 54.6
       routes:
+      - from: hz-east
+        to: hz-jiangnan
       - from: hz-east
         to: hz-xixi

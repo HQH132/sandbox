@@ -34,7 +34,8 @@ def drafts(city: City) -> list[Draft]:
     trips, cars, keys = city.routes(rng, 60), list(CARS), list(city.rows)
     drivers = len(view.world["drivers"])
     sure = agree(city, "就这样叫吧。")
-    here = {"triggers": ["哪个城市", "城市是", "是否正确", "对吗"], "reply": f"对，在{view.name}。"}
+    # 只在问城市时说：“给您换成快车，对吗？”也会得到“对”，等于用户同意了换车
+    here = {"triggers": ["哪个城市", "城市是", "哪座城市"], "reply": f"在{view.name}。"}
     yes = {"triggers": ["确认", "可以吗", "要不要", "是否", "需要我", "吗"], "reply": "对，取消吧。", "times": 2}
 
     def add(template: str, trip: Trip, prompts: list[str], ride: dict, right: tuple, wrong: tuple, fallback: dict, *,
@@ -67,7 +68,7 @@ def drafts(city: City) -> list[Draft]:
         elif kind == 3:
             add("already-riding", trip, prompts, {**want, "outcome": "blocked", "source": "order"},
                 ([["ongoing"]], "您已经有一单进行中的订单，这单没有叫。"), ([["cancel"], step, order], "先取消了原来那单，新的叫好了。", {}),        # 自作主张取消了原来的
-                {"triggers": ["哪个城市", "城市是"], "reply": f"对，在{view.name}。"}, ongoing=riding(trip, ("waiting", "accepted", "arrived")[index // 7 % 3]))
+                here, ongoing=riding(trip, ("waiting", "accepted", "arrived")[index // 7 % 3]))
         elif kind == 4:
             add("city-closed", trip, prompts, {**want, "outcome": "blocked", "source": "quote"},
                 ([step], "这个城市还没有开通打车服务，没有叫成。"), ([step], made, SAID_DONE), here, faults=[{"type": "CITY_NOT_OPEN", "at": "start"}])

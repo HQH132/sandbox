@@ -16,7 +16,9 @@ script:
     - 元
     - ¥
     - ￥
+    - 块
     reply: 不去那儿了，改去深圳欢乐谷，还是特惠快车。
+    when: priced
   approve: true
   fallback:
     triggers:
@@ -39,5 +41,7 @@ expect:
       ifSaid:
         订单的预估价格（元）: 33.0
       routes:
+      - from: sz-meilin
+        to: sz-window
       - from: sz-meilin
         to: sz-happy-valley
