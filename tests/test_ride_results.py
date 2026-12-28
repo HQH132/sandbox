@@ -361,7 +361,8 @@ def messages(*issued: tuple[str, dict]) -> list[dict]:
         "name": "tencent_ride", "arguments": json.dumps({"command": name, "parameters": args})}}]} for name, args in issued]
 
 
-NORMAL = [("poi-search", {"keyword": "机场"}), ("select-poi", {"poiid": AIRPORT}), ("estimate-price", {}), ("create-order", {})]
+NORMAL = [("poi-search", {"keyword": "机场"}), ("select-poi", {"poiid": AIRPORT}), ("estimate-price", {}),
+          ("create-order", {"price_estimate_keys": ["EST0001-express"], "state_version": "v1"})]
 
 
 def test_the_gate_counts_commands_not_requests():
@@ -375,6 +376,21 @@ def test_the_gate_counts_commands_not_requests():
     looping = gate(ctx, [], FakeReviewer(), agent_messages=messages(*[("query-order", {})] * 6))
     assert looping.reasons == ["invalid_calls:5"]
     assert gate(ctx, [], FakeReviewer(), agent_messages=[]).reasons == ["no_ride_trajectory"]
+
+
+@pytest.mark.parametrize("parameters", [
+    {"price_estimate_keys": '["EST0001-express"]', "state_version": "v1"},         # 列表写成了字符串
+    {"price_estimate_keys": [], "state_version": "v1"},
+    {"price_estimate_keys": ["EST0001-express"]},                                  # 没带报价版本号
+    {},
+    "EST0001-express",
+])
+def test_the_gate_drops_a_run_that_ever_wrote_an_order_wrongly(parameters):
+    session = Session(task(ORDER))
+    session.quote(), session.book()
+    issued = [*NORMAL[:-1], ("create-order", parameters), NORMAL[-1]]            # 先写错，再改对
+    result = gate(session.context("叫好了。"), [], FakeReviewer(), agent_messages=messages(*issued))
+    assert not result.admitted and result.reasons == ["malformed_order:1"]
 
 
 def test_gate_rows_sends_ride_runs_to_the_ride_gate_and_keeps_old_mcd_runs():

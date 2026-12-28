@@ -1,6 +1,6 @@
 """ride 领域的数据关卡：判分通过的轨迹，还要过这一关才进 SFT 训练集。
 
-三项检查和微博一样（无效调用、调用总数、拒绝后重做），但数的东西不同：微博数沙箱收到的请求，打车数模型发出的命令。
+前三项检查和微博一样（无效调用、调用总数、拒绝后重做），另外还查先问后查、下单参数写错；数的东西也不同：微博数沙箱收到的请求，打车数模型发出的命令。
 原因是一条打车命令会变成好几个请求：搜一次地点，桥接脚本会给每个候选地点再查一次上下车点；下单、取消之前，
 脚本也会自己查进行中的订单、试算取消费。按请求数，正常的一局也会超过 15 次。命令从子 Agent 的训练轨迹里数。
 """
@@ -49,6 +49,23 @@ def repeated(issued: list[tuple[str, dict]]) -> int:
     return count
 
 
+def malformed_orders(issued: list[tuple[str, dict]]) -> int:
+    """参数写错的下单命令：price_estimate_keys 不是报价编号的列表，或者没带 state_version。
+
+    训练时只要是模型发出的调用都会学，教师先写错、后来改对的局也会把错的写法教给小模型：mid-02 收了 6 局把列表写成
+    字符串的（'["EST0001-express"]'），小模型考试时有 6 道题照着写，一道都没过。所以错一次就整局不收。
+    """
+    count = 0
+    for command, parameters in issued:
+        if command != "create-order":
+            continue
+        parameters = parameters if isinstance(parameters, dict) else {}
+        keys, version = parameters.get("price_estimate_keys"), parameters.get("state_version")
+        count += not (isinstance(keys, list) and keys and all(isinstance(key, str) and key for key in keys)
+                      and isinstance(version, str) and version)
+    return count
+
+
 def invalid_commands(ctx, issued: list[tuple[str, dict]]) -> int:
     """失败的请求 + 重复的命令 + 被拒绝的写操作申请，减去题目里预期的那部分（注入的故障、拒绝题声明的写操作）。"""
     failed = sum(1 for call in scenario_calls(ctx) if not successful(call))
@@ -86,6 +103,8 @@ def gate(ctx, main_messages: list[dict], reviewer, max_invalid: int = MAX_INVALI
         result.reasons.append("no_ride_trajectory")
     if asked_before_looking(ctx):
         result.reasons.append("asked_before_looking")
+    if malformed := malformed_orders(issued):
+        result.reasons.append(f"malformed_order:{malformed}")
     names = Names(ctx)
     refused = [describe_request(ctx, row, names) for row in requests(ctx) if not row.get("approved")]
     return decide(result, refused, main_messages, reviewer, max_invalid, command_limit(ctx, max_calls))
