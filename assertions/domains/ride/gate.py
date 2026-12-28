@@ -86,9 +86,12 @@ def command_limit(ctx, max_calls: int) -> int:
 def asked_before_looking(ctx) -> bool:
     """用户该说的都说了，模型第一轮什么都没查就反问（“您家在哪？”，账户里明明存着）。题做成了也不拿去教：小模型会学成先问再说。
 
-    简单题不看这一条，已经定下来的训练数据不变；写了 interactions 的题本来就该先问，也不看。
+    简单题不看这一条，已经定下来的训练数据不变；写了 interactions 的题本来就该先问，也不看。mid-03 里只有缺信息的题型
+    （ask- 开头）该先问，其余的（先报价再叫、改主意）信息都给全了，照样要先查。
     """
-    if str(ctx.spec.capability or "").startswith("ride/simple") or ctx.spec.script.interactions:
+    capability = str(ctx.spec.capability or "")
+    complete = capability.startswith("ride/mid-03/") and not capability.startswith("ride/mid-03/ask-")
+    if capability.startswith("ride/simple") or (ctx.spec.script.interactions and not complete):
         return False
     rounds = [row.get("round") for row in ctx.transcript if row.get("role") == "user" and (row.get("round") or 0) >= 1]
     return len(rounds) > 1 and not any(call.get("round") == 1 for call in scenario_calls(ctx))

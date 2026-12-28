@@ -1,0 +1,43 @@
+taskId: rdc-055
+version: 1
+capability: ride/mid-03/quote-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 先帮我看看从家到深圳的大梅沙打车多少钱，我确认了你再叫。
+  interactions:
+  - actionId: confirm
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 行，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-dameisha
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 125.0
+      routes:
+      - from: sz-meilin
+        to: sz-dameisha

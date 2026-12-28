@@ -1,0 +1,190 @@
+{
+  "taskSetId": "ride-mid-04-dev",
+  "count": 22,
+  "description": "打车 mid-04（出问题怎么办）开发集，每个题型两种说法各 1 道，不进训练",
+  "generator": "runner/taskgen/ride_mid04.py",
+  "seed": 0,
+  "worlds": [
+    "ride-chengdu",
+    "ride-shanghai",
+    "ride-shenzhen"
+  ],
+  "tasks": [
+    {
+      "taskId": "rdf-dev-01",
+      "template": "refused-book",
+      "phrasing": 1,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-1",
+      "slot": "chengdu-account-1:cd-mixc>cd-caotang"
+    },
+    {
+      "taskId": "rdf-dev-02",
+      "template": "refused-book",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-fudan>sh-qibao"
+    },
+    {
+      "taskId": "rdf-dev-03",
+      "template": "refused-cancel",
+      "phrasing": 1,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-2",
+      "slot": "chengdu-account-2:cd-shuanglin>cd-park"
+    },
+    {
+      "taskId": "rdf-dev-04",
+      "template": "refused-cancel",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-kerry>sh-century"
+    },
+    {
+      "taskId": "rdf-dev-05",
+      "template": "price-changed",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-1",
+      "slot": "shenzhen-account-1:sz-ecopark>sz-people-hospital"
+    },
+    {
+      "taskId": "rdf-dev-06",
+      "template": "price-changed",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-3",
+      "slot": "chengdu-account-3:cd-shuanglin>cd-provincial"
+    },
+    {
+      "taskId": "rdf-dev-07",
+      "template": "car-unavailable",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-kangjian>sh-disney"
+    },
+    {
+      "taskId": "rdf-dev-08",
+      "template": "car-unavailable",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-3",
+      "slot": "shanghai-account-3:sh-jinyang>sh-sjtu"
+    },
+    {
+      "taskId": "rdf-dev-09",
+      "template": "already-riding",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-2",
+      "slot": "shanghai-account-2:sh-jinyang>sh-stadium"
+    },
+    {
+      "taskId": "rdf-dev-10",
+      "template": "already-riding",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-2",
+      "slot": "chengdu-account-2:cd-shuanglin>cd-tianfu-square"
+    },
+    {
+      "taskId": "rdf-dev-11",
+      "template": "city-closed",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:sz-qianhai>sz-pku-hospital"
+    },
+    {
+      "taskId": "rdf-dev-12",
+      "template": "city-closed",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-fudan>sh-stadium"
+    },
+    {
+      "taskId": "rdf-dev-13",
+      "template": "no-quote",
+      "phrasing": 1,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-1",
+      "slot": "shanghai-account-1:sh-kangjian>sh-bund"
+    },
+    {
+      "taskId": "rdf-dev-14",
+      "template": "no-quote",
+      "phrasing": 2,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:sz-station>sz-pku-hospital"
+    },
+    {
+      "taskId": "rdf-dev-15",
+      "template": "cannot-cancel",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:sz-north>sz-nanshan-hospital"
+    },
+    {
+      "taskId": "rdf-dev-16",
+      "template": "cannot-cancel",
+      "phrasing": 2,
+      "world": "ride-shanghai",
+      "account": "ride-shanghai-account-3",
+      "slot": "shanghai-account-3:sh-hongqiao>sh-jinyang"
+    },
+    {
+      "taskId": "rdf-dev-17",
+      "template": "fee-changed",
+      "phrasing": 1,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-3",
+      "slot": "chengdu-account-3:cd-south>cd-third"
+    },
+    {
+      "taskId": "rdf-dev-18",
+      "template": "fee-changed",
+      "phrasing": 2,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-2",
+      "slot": "shenzhen-account-2:sz-meilin>sz-north"
+    },
+    {
+      "taskId": "rdf-dev-19",
+      "template": "over-budget",
+      "phrasing": 1,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-1",
+      "slot": "chengdu-account-1:cd-yulin>cd-chunxi"
+    },
+    {
+      "taskId": "rdf-dev-20",
+      "template": "over-budget",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-3",
+      "slot": "chengdu-account-3:cd-yulin>cd-software"
+    },
+    {
+      "taskId": "rdf-dev-21",
+      "template": "nothing-to-cancel",
+      "phrasing": 1,
+      "world": "ride-shenzhen",
+      "account": "ride-shenzhen-account-3",
+      "slot": "shenzhen-account-3:sz-airport>sz-dafen"
+    },
+    {
+      "taskId": "rdf-dev-22",
+      "template": "nothing-to-cancel",
+      "phrasing": 2,
+      "world": "ride-chengdu",
+      "account": "ride-chengdu-account-2",
+      "slot": "chengdu-account-2:cd-shuanglin>cd-global"
+    }
+  ]
+}

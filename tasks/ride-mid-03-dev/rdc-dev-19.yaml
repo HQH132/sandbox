@@ -1,0 +1,42 @@
+taskId: rdc-dev-19
+version: 1
+capability: ride/mid-03/save-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 把深圳的梅林一村存成我的打车常用地址，名字叫“朋友家”。
+  interactions:
+  - actionId: next
+    triggers:
+    - 存
+    reply: 再从前海花园叫辆快车去“朋友家”。
+    after: addr-upsert-value
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      saved:
+        朋友家: sz-meilin
+      booked:
+      - from: sz-qianhai
+        to: sz-meilin
+        car: express
+      routes:
+      - from: sz-qianhai
+        to: sz-meilin

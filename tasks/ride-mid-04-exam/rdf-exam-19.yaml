@@ -1,0 +1,36 @@
+taskId: rdf-exam-19
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: discount
+script:
+  prompt: 我要从杭州的高新软件园去武林银泰，给我叫辆特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-softpark
+        to: hz-wulin
+        car: discount
+      outcome: blocked
+      source: quote
+      routes:
+      - from: hz-softpark
+        to: hz-wulin

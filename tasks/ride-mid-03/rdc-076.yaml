@@ -1,0 +1,45 @@
+taskId: rdc-076
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 帮我比一下，坐快车去康健新村，从上海的东方明珠出发便宜还是从人民广场出发便宜，说完价格等我决定。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就从便宜的那个地方走，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-square
+        to: sh-kangjian
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 58.2
+      routes:
+      - from: sh-pearl
+        to: sh-kangjian
+      - from: sh-square
+        to: sh-kangjian

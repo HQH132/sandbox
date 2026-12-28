@@ -1,0 +1,47 @@
+taskId: rdc-exam-49
+version: 1
+capability: ride/mid-03/cancel-then-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-lingyin>hz-south:accepted:3
+script:
+  prompt: 把我叫的车取消了。
+  interactions:
+  - actionId: next
+    triggers:
+    - 取消
+    reply: 再从家叫辆特惠快车去杭州的浙大二院。
+    after: cancel-order
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: hz-cuiyuan
+        to: hz-second-hospital
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 29.9
+      routes:
+      - from: hz-cuiyuan
+        to: hz-second-hospital

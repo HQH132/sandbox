@@ -1,0 +1,45 @@
+taskId: rdc-exam-24
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+script:
+  prompt: 我从家走，快车去杭州的浙江图书馆还是去浙大一院更省钱？先报价，我听完再叫。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就去便宜的那个，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-jiangnan
+        to: hz-first-hospital
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 36.6
+      routes:
+      - from: hz-jiangnan
+        to: hz-library
+      - from: hz-jiangnan
+        to: hz-first-hospital

@@ -1,0 +1,45 @@
+taskId: rdc-074
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 帮我比一下，从家坐快车去深圳湾科技生态园便宜还是去宝安机场便宜，说完价格等我决定。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就去便宜的那个，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-ecopark
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 55.5
+      routes:
+      - from: sz-meilin
+        to: sz-ecopark
+      - from: sz-meilin
+        to: sz-airport

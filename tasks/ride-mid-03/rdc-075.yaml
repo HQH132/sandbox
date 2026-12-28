@@ -1,0 +1,45 @@
+taskId: rdc-075
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 从家打快车，去上海的复旦大学和去张江人工智能岛哪个便宜？先告诉我，我再决定叫不叫。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就去便宜的那个，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-jinyang
+        to: sh-ai-island
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 45.0
+      routes:
+      - from: sh-jinyang
+        to: sh-fudan
+      - from: sh-jinyang
+        to: sh-ai-island

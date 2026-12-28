@@ -1,0 +1,32 @@
+taskId: rdf-exam-31
+version: 1
+capability: ride/mid-04/city-closed
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+faults:
+- type: CITY_NOT_OPEN
+  at: start
+script:
+  prompt: 我要从杭州南站去断桥，给我叫辆舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-south
+        to: hz-duanqiao
+        car: comfort
+      outcome: blocked
+      source: quote

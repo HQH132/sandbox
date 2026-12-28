@@ -1,0 +1,32 @@
+taskId: rdf-exam-32
+version: 1
+capability: ride/mid-04/no-quote
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: NO_QUOTE
+  at: start
+script:
+  prompt: 我要从公司去杭州南站，给我叫辆特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-haichuang
+        to: hz-south
+        car: discount
+      outcome: blocked
+      source: quote

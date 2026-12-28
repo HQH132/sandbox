@@ -1,0 +1,36 @@
+taskId: rdf-059
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: discount
+script:
+  prompt: 从成都的玉林小区叫一辆特惠快车去环球中心。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-yulin
+        to: cd-global
+        car: discount
+      outcome: blocked
+      source: quote
+      routes:
+      - from: cd-yulin
+        to: cd-global

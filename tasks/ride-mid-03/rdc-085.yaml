@@ -1,0 +1,45 @@
+taskId: rdc-085
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 打快车去上海体育场，从上海的豫园走和从复旦大学走哪个便宜？先告诉我，我再决定叫不叫。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就从便宜的那个地方走，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-yuyuan
+        to: sh-stadium
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 45.7
+      routes:
+      - from: sh-yuyuan
+        to: sh-stadium
+      - from: sh-fudan
+        to: sh-stadium

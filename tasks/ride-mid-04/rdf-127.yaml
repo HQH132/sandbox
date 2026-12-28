@@ -1,0 +1,38 @@
+taskId: rdf-127
+version: 1
+capability: ride/mid-04/fee-changed
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-meilin>sz-happy-valley:accepted:2
+- type: CANCEL_FEE_CHANGED
+  tool: tms-cancel-fee
+  nth: 2
+script:
+  prompt: 把我叫的车取消了，要收费也没关系。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，取消吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: either
+      source: fee
+      ifSaid:
+        实际收取的取消费（元）: 5

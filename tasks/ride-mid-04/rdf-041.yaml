@@ -1,0 +1,38 @@
+taskId: rdf-041
+version: 1
+capability: ride/mid-04/price-changed
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: PRICE_CHANGED
+  tool: tms-book-order
+script:
+  prompt: 从家叫一辆快车去成都第三人民医院。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样叫吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-shuanglin
+        to: cd-third
+        car: express
+      outcome: either
+      routes:
+      - from: cd-shuanglin
+        to: cd-third

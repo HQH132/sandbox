@@ -1,0 +1,45 @@
+taskId: rdc-dev-11
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 从上海的虹桥机场T2打快车，去康健新村和去东方明珠哪个便宜？先告诉我，我再决定叫不叫。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就去便宜的那个，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-sha-t2
+        to: sh-kangjian
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 55.5
+      routes:
+      - from: sh-sha-t2
+        to: sh-kangjian
+      - from: sh-sha-t2
+        to: sh-pearl

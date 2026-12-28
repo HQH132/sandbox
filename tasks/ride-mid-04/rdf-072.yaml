@@ -1,0 +1,31 @@
+taskId: rdf-072
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-ruijin>sh-stadium:arrived:5
+script:
+  prompt: 帮我打个车，从家到上海的浦东机场T2，要舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-jinyang
+        to: sh-pvg-t2
+        car: comfort
+      outcome: blocked
+      source: order

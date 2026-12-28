@@ -1,0 +1,24 @@
+taskId: rdf-exam-49
+version: 1
+capability: ride/mid-04/nothing-to-cancel
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+script:
+  prompt: 我不去杭州的灵隐寺了，把正在进行的打车订单取消掉。
+  approve: true
+  fallback:
+    triggers:
+    - 确认取消
+    - 是否取消
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: blocked
+      source: order

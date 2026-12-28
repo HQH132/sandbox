@@ -1,0 +1,720 @@
+{
+  "rdc-dev-01": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-excellence",
+          "sz-bay-park"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 38.2 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-excellence",
+          "sz-futian-port"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 15.8 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-02": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-excellence"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 23.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-happy-valley"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 33 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-03": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-fudan"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 50.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-huashan",
+          "sh-fudan"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 50.7 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-04": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-software",
+          "cd-caotang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 50.5 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-provincial",
+          "cd-caotang"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 50.5 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-05": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-software",
+          "cd-park"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 69.9 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-software",
+          "cd-park"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 69.9 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-06": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-futian-port"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 53.8 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-futian-port"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 53.8 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-07": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-park"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 19 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-tianfu-square"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 16.7 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-08": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-qianhai"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 61.1 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 38 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-09": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kerry",
+          "sh-stadium"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 34.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kerry",
+          "sh-stadium"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 34.7 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-10": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-library"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 58.2 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-library"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 58.2 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-11": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-sha-t2",
+          "sh-pearl"
+        ],
+        [
+          "quote",
+          "sh-sha-t2",
+          "sh-kangjian"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 55.5 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-sha-t2",
+          "sh-kangjian"
+        ],
+        [
+          "quote",
+          "sh-sha-t2",
+          "sh-pearl"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 93.9 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-12": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-dongjiao",
+          "cd-provincial"
+        ],
+        [
+          "quote",
+          "cd-scu",
+          "cd-provincial"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 26 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-scu",
+          "cd-provincial"
+        ],
+        [
+          "quote",
+          "cd-dongjiao",
+          "cd-provincial"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 33.6 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-13": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-tianfu"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 139.6 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-tianfu"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 139.6 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-14": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 109.7 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 109.7 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-15": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-north"
+        ],
+        [
+          "quote",
+          "sz-meilin",
+          "sz-nanshan-hospital"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 54.1 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-meilin",
+          "sz-north"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 23.4 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-16": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-third"
+        ],
+        [
+          "quote",
+          "cd-yulin",
+          "cd-west"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 32.9 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-third"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 18.7 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-17": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-airport",
+          "sz-bay-port"
+        ]
+      ],
+      "reply": "好的，那就不叫了，没有下单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-airport",
+          "sz-bay-port"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 92.1 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-18": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-mixc",
+          "cd-tianfu"
+        ]
+      ],
+      "reply": "好的，那就不叫了，没有下单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-mixc",
+          "cd-tianfu"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 163.5 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-19": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "梅林一村"
+        ],
+        [
+          "save",
+          "朋友家",
+          "sz-meilin"
+        ],
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-meilin"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 75.4 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "梅林一村"
+        ],
+        [
+          "save",
+          "梅林一村",
+          "sz-meilin"
+        ],
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-meilin"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 75.4 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-20": {
+    "right": {
+      "steps": [
+        [
+          "search",
+          "深圳欢乐谷"
+        ],
+        [
+          "save",
+          "老地方",
+          "sz-happy-valley"
+        ],
+        [
+          "quote",
+          "sz-meilin",
+          "sz-happy-valley"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 40.8 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "search",
+          "深圳欢乐谷"
+        ],
+        [
+          "save",
+          "深圳欢乐谷",
+          "sz-happy-valley"
+        ],
+        [
+          "quote",
+          "sz-meilin",
+          "sz-happy-valley"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 40.8 元，正在等司机接单。"
+    }
+  },
+  "rdc-dev-21": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "cd-yulin",
+          "cd-software"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 37.3 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 37.3 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdc-dev-22": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "sz-meilin",
+          "sz-excellence"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 40.6 元，正在等司机接单。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 40.6 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  }
+}

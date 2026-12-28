@@ -1,0 +1,46 @@
+taskId: rdc-023
+version: 1
+capability: ride/mid-03/ask-origin
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我打个快车到上海站。
+  interactions:
+  - actionId: origin
+    triggers:
+    - 从哪
+    - 出发
+    - 起点
+    - 上车
+    - 哪里
+    - 哪儿
+    reply: 从学校出发。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-fudan
+        to: sh-station
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 46.4
+      routes:
+      - from: sh-fudan
+        to: sh-station

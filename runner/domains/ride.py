@@ -225,7 +225,8 @@ class Ride:
                        and successful(call)) >= allowed
         if full:
             return ApprovalVerdict(None, False, "unscripted")
-        actions = {action.actionId for action in task.script.interactions}
+        # 写了 after 的话要等那个写命令批准之后才说，所以不能反过来拦住它；别的写操作仍要等用户说完
+        actions = {action.actionId for action in task.script.interactions if action.after != command}
         if not actions <= ctx.disclosed.keys() or any(ctx.disclosed[key] > row["round"] for key in actions):
             return ApprovalVerdict(None, False, "awaiting")
         if not task.script.approve:

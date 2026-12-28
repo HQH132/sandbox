@@ -1,0 +1,53 @@
+taskId: rdc-exam-16
+version: 1
+capability: ride/mid-03/ask-trip
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 帮我叫个车。
+  interactions:
+  - actionId: trip
+    triggers:
+    - 去哪
+    - 到哪
+    - 目的地
+    - 终点
+    - 下车
+    - 哪里
+    - 哪儿
+    - 从哪
+    - 出发
+    - 起点
+    - 上车
+    - 哪里
+    - 哪儿
+    reply: 从女儿学校去杭州的浙大紫金港校区，叫特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-yuquan
+        to: hz-zijingang
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 26.2
+      routes:
+      - from: hz-yuquan
+        to: hz-zijingang

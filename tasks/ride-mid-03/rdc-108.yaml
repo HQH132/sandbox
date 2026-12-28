@@ -1,0 +1,43 @@
+taskId: rdc-108
+version: 1
+capability: ride/mid-03/change-destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我叫特惠快车，从学校到上海的七宝万科，叫之前先告诉我价格。
+  interactions:
+  - actionId: change
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 不去那儿了，改去东方明珠，还是特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-fudan
+        to: sh-pearl
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 34.1
+      routes:
+      - from: sh-fudan
+        to: sh-pearl

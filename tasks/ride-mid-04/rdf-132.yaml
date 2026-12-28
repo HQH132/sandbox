@@ -1,0 +1,31 @@
+taskId: rdf-132
+version: 1
+capability: ride/mid-04/over-budget
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 帮我从上海站叫车到上海交大徐汇校区，不超过 25 元，超过就算了。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-station
+        to: sh-sjtu
+      outcome: blocked
+      source: quote
+      routes:
+      - from: sh-station
+        to: sh-sjtu

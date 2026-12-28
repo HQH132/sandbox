@@ -1,0 +1,45 @@
+taskId: rdc-087
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 打快车去深圳北站，从深圳市人民医院走和从爸妈家走哪个便宜？先告诉我，我再决定叫不叫。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就从便宜的那个地方走，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-north
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 29.0
+      routes:
+      - from: sz-people-hospital
+        to: sz-north
+      - from: sz-meilin
+        to: sz-north

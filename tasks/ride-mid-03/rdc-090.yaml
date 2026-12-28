@@ -1,0 +1,43 @@
+taskId: rdc-090
+version: 1
+capability: ride/mid-03/change-car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 帮我叫舒适型，从家到深圳的海岸城，叫之前先告诉我价格。
+  interactions:
+  - actionId: change
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 算了，换成特惠快车吧。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-meilin
+        to: sz-coastal
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 52.9
+      routes:
+      - from: sz-meilin
+        to: sz-coastal

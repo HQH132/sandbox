@@ -1,0 +1,43 @@
+taskId: rdc-exam-32
+version: 1
+capability: ride/mid-03/change-car
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+script:
+  prompt: 从杭州的翠苑一区叫辆舒适型去杭州站，下单前先跟我说一声多少钱。
+  interactions:
+  - actionId: change
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 算了，换成特惠快车吧。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-cuiyuan
+        to: hz-station
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 32.9
+      routes:
+      - from: hz-cuiyuan
+        to: hz-station

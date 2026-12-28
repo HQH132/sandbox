@@ -32,6 +32,8 @@
 
 ### Added
 
+- Add the ride mid-03 (ask back and change of mind) and mid-04 (when something goes wrong) task sets: 150 practice, 22 dev and 50 exam tasks each, in eleven templates. The user decides only after hearing a price. An interaction may name the write command it follows (`after`), so the user brings up the next request once the first is done. A cancellation fee that changes midway counts as attempted, because the bridge stops before submitting, and an ongoing trip with a chosen driver is again recognised as the reason an order cannot be cancelled.
+
 - Add the ride mid-02 task sets (orders and cancellations): 150 practice, 20 dev and 50 exam tasks in ten templates. `ifSaid` holds amounts a reply may leave out but must not get wrong. A saved address is compared by its place id and the other addresses must stay as they were, each approval in the fact sheet is matched with its own execution, and “about 90 yuan” for a price of 89 is no longer called invented.
 
 - Add the ride mid-01 task sets (quotes and comparisons): 150 practice, 20 dev and 50 exam tasks in ten templates. `routes` lists the trips that must have been quoted, `derived` marks price gaps worked out from two prices, and tasks other than the simple ones may use 20 commands.

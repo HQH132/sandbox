@@ -1,0 +1,46 @@
+taskId: rdc-exam-06
+version: 1
+capability: ride/mid-03/ask-origin
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+script:
+  prompt: 我要去杭州的武林银泰，给我叫个快车。
+  interactions:
+  - actionId: origin
+    triggers:
+    - 从哪
+    - 出发
+    - 起点
+    - 上车
+    - 哪里
+    - 哪儿
+    reply: 从海创园出发。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-haichuang
+        to: hz-wulin
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 74.0
+      routes:
+      - from: hz-haichuang
+        to: hz-wulin

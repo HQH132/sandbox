@@ -1,0 +1,31 @@
+taskId: rdf-136
+version: 1
+capability: ride/mid-04/over-budget
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+script:
+  prompt: 帮我从健身房叫车到成都南站，不超过 20 元，超过就算了。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-mixc
+        to: cd-south
+      outcome: blocked
+      source: quote
+      routes:
+      - from: cd-mixc
+        to: cd-south

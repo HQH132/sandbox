@@ -1,0 +1,47 @@
+taskId: rdc-exam-50
+version: 1
+capability: ride/mid-03/cancel-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-mixc>hz-east:accepted:0
+script:
+  prompt: 我不坐了，把我正在进行的打车订单取消掉。
+  interactions:
+  - actionId: next
+    triggers:
+    - 取消
+    reply: 再从家叫辆舒适型去杭州南站。
+    after: cancel-order
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: hz-jiangnan
+        to: hz-south
+        car: comfort
+      ifSaid:
+        订单的预估价格（元）: 61.5
+      routes:
+      - from: hz-jiangnan
+        to: hz-south

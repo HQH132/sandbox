@@ -1,0 +1,31 @@
+taskId: rdf-133
+version: 1
+capability: ride/mid-04/over-budget
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 从家打车去公司，20 块以内有车就帮我叫，超了就别叫。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-qianhai
+        to: sz-ecopark
+      outcome: blocked
+      source: quote
+      routes:
+      - from: sz-qianhai
+        to: sz-ecopark

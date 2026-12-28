@@ -1,0 +1,47 @@
+taskId: rdc-145
+version: 1
+capability: ride/mid-03/cancel-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-bay-park>sz-meilin:waiting:4
+script:
+  prompt: 帮我取消现在的打车订单。
+  interactions:
+  - actionId: next
+    triggers:
+    - 取消
+    reply: 再从深圳的宝安机场叫辆快车去大芬油画村。
+    after: cancel-order
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: sz-airport
+        to: sz-dafen
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 153.6
+      routes:
+      - from: sz-airport
+        to: sz-dafen

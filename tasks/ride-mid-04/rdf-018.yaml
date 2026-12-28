@@ -1,0 +1,34 @@
+taskId: rdf-018
+version: 1
+capability: ride/mid-04/refused-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我打个车，从学校到上海的金杨新村，要快车。
+  approve: false
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样叫吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-fudan
+        to: sh-jinyang
+        car: express
+      routes:
+      - from: sh-fudan
+        to: sh-jinyang

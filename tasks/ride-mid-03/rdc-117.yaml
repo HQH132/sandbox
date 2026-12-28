@@ -1,0 +1,33 @@
+taskId: rdc-117
+version: 1
+capability: ride/mid-03/never-mind
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+script:
+  prompt: 从爸妈家叫辆快车去深圳的莲花山公园，下单前先跟我说一声多少钱。
+  interactions:
+  - actionId: stop
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 太贵了，算了，不叫了。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sz-meilin
+        to: sz-lianhua

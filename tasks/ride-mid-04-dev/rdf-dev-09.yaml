@@ -1,0 +1,31 @@
+taskId: rdf-dev-09
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-wanda>sh-qibao:accepted:3
+script:
+  prompt: 从家叫一辆快车去上海体育场。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-jinyang
+        to: sh-stadium
+        car: express
+      outcome: blocked
+      source: order

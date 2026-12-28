@@ -1,0 +1,38 @@
+taskId: rdf-120
+version: 1
+capability: ride/mid-04/fee-changed
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-jinyang>sh-qibao:accepted:4
+- type: CANCEL_FEE_CHANGED
+  tool: tms-cancel-fee
+  nth: 2
+script:
+  prompt: 帮我取消现在的打车订单，该收的取消费照收就行。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，取消吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: either
+      source: fee
+      ifSaid:
+        实际收取的取消费（元）: 5

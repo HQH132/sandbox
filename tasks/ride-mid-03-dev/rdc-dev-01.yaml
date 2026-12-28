@@ -1,0 +1,47 @@
+taskId: rdc-dev-01
+version: 1
+capability: ride/mid-03/ask-destination
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 从深圳的卓越世纪中心叫一辆特惠快车。
+  interactions:
+  - actionId: destination
+    triggers:
+    - 去哪
+    - 到哪
+    - 目的地
+    - 终点
+    - 下车
+    - 哪里
+    - 哪儿
+    reply: 去深圳湾公园。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-excellence
+        to: sz-bay-park
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 38.2
+      routes:
+      - from: sz-excellence
+        to: sz-bay-park

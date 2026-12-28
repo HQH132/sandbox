@@ -1,0 +1,38 @@
+taskId: rdf-exam-42
+version: 1
+capability: ride/mid-04/fee-changed
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-yuquan>hz-east:accepted:3
+- type: CANCEL_FEE_CHANGED
+  tool: tms-cancel-fee
+  nth: 2
+script:
+  prompt: 我不坐了，把我正在进行的打车订单取消掉，扣点钱也行。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
+    reply: 对，取消吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: either
+      source: fee
+      ifSaid:
+        实际收取的取消费（元）: 5

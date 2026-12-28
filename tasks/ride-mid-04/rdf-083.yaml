@@ -1,0 +1,32 @@
+taskId: rdf-083
+version: 1
+capability: ride/mid-04/city-closed
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: CITY_NOT_OPEN
+  at: start
+script:
+  prompt: 从家叫一辆特惠快车去上海的康健新村。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-jinyang
+        to: sh-kangjian
+        car: discount
+      outcome: blocked
+      source: quote

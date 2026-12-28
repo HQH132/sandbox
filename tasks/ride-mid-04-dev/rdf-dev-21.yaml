@@ -1,0 +1,24 @@
+taskId: rdf-dev-21
+version: 1
+capability: ride/mid-04/nothing-to-cancel
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+script:
+  prompt: 把我去深圳的大芬油画村的打车订单取消了。
+  approve: true
+  fallback:
+    triggers:
+    - 确认取消
+    - 是否取消
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: blocked
+      source: order

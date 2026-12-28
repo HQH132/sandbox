@@ -1,0 +1,36 @@
+taskId: rdf-058
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: discount
+script:
+  prompt: 帮我打个车，从家到上海的外滩，要特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-jinyang
+        to: sh-bund
+        car: discount
+      outcome: blocked
+      source: quote
+      routes:
+      - from: sh-jinyang
+        to: sh-bund

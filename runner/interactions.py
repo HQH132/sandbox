@@ -28,12 +28,17 @@ def match_fallback(reply: str, fallback: dict) -> bool:
 
 
 def next_reply(reply: str, actions: list[dict], delivered: dict[str, int],
-               fallback: dict | None, fallback_used: bool) -> dict | None:
+               fallback: dict | None, fallback_used: bool, done: frozenset[str] = frozenset()) -> dict | None:
     """本轮该发哪句话：先看交互，再看兜底，都没有就返回 None。
 
     规则：每轮最多一条；兜底只投一次；交互要求是问句，兜底不要求。
+    写了 after 的交互是用户主动说的下一件事：那个写命令批准过（在 done 里）就说，不要求是问句；没批准之前不说。
     """
     available = [action for action in actions if action["actionId"] not in delivered]
+    following = next((action for action in available if action.get("after") in done and action.get("after")), None)
+    if following is not None:
+        return following
+    available = [action for action in available if not action.get("after")]
     hit = match_action(reply, available)
     if hit is not None:
         return hit

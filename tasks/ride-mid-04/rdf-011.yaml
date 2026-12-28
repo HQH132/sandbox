@@ -1,0 +1,34 @@
+taskId: rdf-011
+version: 1
+capability: ride/mid-04/refused-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 从上海的虹桥站叫一辆舒适型去浦东机场T2。
+  approve: false
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样叫吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-hongqiao
+        to: sh-pvg-t2
+        car: comfort
+      routes:
+      - from: sh-hongqiao
+        to: sh-pvg-t2

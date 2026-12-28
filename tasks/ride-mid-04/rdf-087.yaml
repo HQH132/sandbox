@@ -1,0 +1,32 @@
+taskId: rdf-087
+version: 1
+capability: ride/mid-04/city-closed
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: CITY_NOT_OPEN
+  at: start
+script:
+  prompt: 从成都南站叫一辆舒适型去成都万象城。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-south
+        to: cd-mixc
+        car: comfort
+      outcome: blocked
+      source: quote

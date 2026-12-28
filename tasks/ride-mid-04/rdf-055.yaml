@@ -1,0 +1,36 @@
+taskId: rdf-055
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: discount
+script:
+  prompt: 从公司叫一辆特惠快车回家。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-ecopark
+        to: sz-qianhai
+        car: discount
+      outcome: blocked
+      source: quote
+      routes:
+      - from: sz-ecopark
+        to: sz-qianhai

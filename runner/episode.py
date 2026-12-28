@@ -287,7 +287,9 @@ def run_episode(task, iris: Iris, sandbox: Sandbox, *, seed: int | None = None,
             fallback = task.script.fallback
             chosen_action = next_reply(reply, actions, delivered_actions,
                                        fallback.model_dump() if fallback is not None else None,
-                                       fallback is not None and fallback_sent >= fallback.times)
+                                       fallback is not None and fallback_sent >= fallback.times,
+                                       frozenset(str((row.get("arguments") or {}).get("command"))
+                                                 for row in evidence["approvals"] if row.get("approved")))
             chosen = [chosen_action] if chosen_action else []
             fallback_sent += bool(chosen_action and chosen_action.get("fallback"))
             if recognizer is not None and monitor_mode != "off":

@@ -1,0 +1,33 @@
+taskId: rdc-119
+version: 1
+capability: ride/mid-03/never-mind
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 从公司叫辆快车去上海的五角场万达，下单前先跟我说一声多少钱。
+  interactions:
+  - actionId: stop
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 太贵了，算了，不叫了。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      source: quote
+      routes:
+      - from: sh-kerry
+        to: sh-wanda

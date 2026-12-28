@@ -1,0 +1,31 @@
+taskId: rdf-070
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-park>cd-panda:arrived:1
+script:
+  prompt: 帮我打个车，从成都的双流机场T2到双林小区，要舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-shuangliu
+        to: cd-shuanglin
+        car: comfort
+      outcome: blocked
+      source: order

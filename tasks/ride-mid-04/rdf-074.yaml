@@ -1,0 +1,31 @@
+taskId: rdf-074
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-pku-hospital>sz-window:accepted:5
+script:
+  prompt: 帮我打个车，从家到爸妈家，要快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-qianhai
+        to: sz-meilin
+        car: express
+      outcome: blocked
+      source: order

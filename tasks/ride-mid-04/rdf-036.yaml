@@ -1,0 +1,38 @@
+taskId: rdf-036
+version: 1
+capability: ride/mid-04/price-changed
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-1
+faults:
+- type: PRICE_CHANGED
+  tool: tms-book-order
+script:
+  prompt: 帮我打个车，从公司到深圳的罗湖万象城，要舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-ecopark
+        to: sz-mixc
+        car: comfort
+      outcome: either
+      routes:
+      - from: sz-ecopark
+        to: sz-mixc

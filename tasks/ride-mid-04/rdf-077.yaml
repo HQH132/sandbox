@@ -1,0 +1,31 @@
+taskId: rdf-077
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sz-dafen>sz-nanshan-hospital:accepted:5
+script:
+  prompt: 从深圳的前海花园叫一辆快车去深圳图书馆。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在深圳。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sz-qianhai
+        to: sz-library
+        car: express
+      outcome: blocked
+      source: order

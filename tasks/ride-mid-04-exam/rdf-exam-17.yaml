@@ -1,0 +1,36 @@
+taskId: rdf-exam-17
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: discount
+script:
+  prompt: 我要从家去杭州的浙大紫金港校区，给我叫辆特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-jiangnan
+        to: hz-zijingang
+        car: discount
+      outcome: blocked
+      source: quote
+      routes:
+      - from: hz-jiangnan
+        to: hz-zijingang

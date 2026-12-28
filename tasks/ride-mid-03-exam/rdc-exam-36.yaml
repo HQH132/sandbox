@@ -1,0 +1,43 @@
+taskId: rdc-exam-36
+version: 1
+capability: ride/mid-03/change-destination
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 我要从家打特惠快车去杭州的灵隐寺，先说多少钱，我点头了再下单。
+  interactions:
+  - actionId: change
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 不去那儿了，改去西溪湿地，还是特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-cuiyuan
+        to: hz-xixi
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 26.8
+      routes:
+      - from: hz-cuiyuan
+        to: hz-xixi

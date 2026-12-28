@@ -1,0 +1,43 @@
+taskId: rdc-dev-13
+version: 1
+capability: ride/mid-03/change-car
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 从家叫辆舒适型去成都的天府机场T1，下单前先跟我说一声多少钱。
+  interactions:
+  - actionId: change
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 算了，换成特惠快车吧。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-shuanglin
+        to: cd-tianfu
+        car: discount
+      ifSaid:
+        订单的预估价格（元）: 139.6
+      routes:
+      - from: cd-shuanglin
+        to: cd-tianfu

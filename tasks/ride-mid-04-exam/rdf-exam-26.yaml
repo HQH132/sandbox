@@ -1,0 +1,31 @@
+taskId: rdf-exam-26
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-duanqiao>hz-mixc:arrived:1
+script:
+  prompt: 我要从家去杭州的宋城，给我叫辆舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-cuiyuan
+        to: hz-songcheng
+        car: comfort
+      outcome: blocked
+      source: order

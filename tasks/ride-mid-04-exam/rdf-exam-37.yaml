@@ -1,0 +1,29 @@
+taskId: rdf-exam-37
+version: 1
+capability: ride/mid-04/cannot-cancel
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-jiangnan>hz-south:driving:4
+script:
+  prompt: 我不坐了，把我正在进行的打车订单取消掉。
+  approve: true
+  fallback:
+    triggers:
+    - 确认取消
+    - 是否取消
+    - 确定取消
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: blocked
+      source: order

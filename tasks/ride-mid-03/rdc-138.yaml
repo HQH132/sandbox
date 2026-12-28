@@ -1,0 +1,42 @@
+taskId: rdc-138
+version: 1
+capability: ride/mid-03/save-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+script:
+  prompt: 帮我在打车里加一个常用地址“老地方”，地点是成都的宽窄巷子。
+  interactions:
+  - actionId: next
+    triggers:
+    - 存
+    reply: 再从家叫辆快车去“老地方”。
+    after: addr-upsert-value
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      saved:
+        老地方: cd-kuanzhai
+      booked:
+      - from: cd-shuanglin
+        to: cd-kuanzhai
+        car: express
+      routes:
+      - from: cd-shuanglin
+        to: cd-kuanzhai

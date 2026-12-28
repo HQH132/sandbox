@@ -1,0 +1,31 @@
+taskId: rdf-exam-25
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-leifeng>hz-airport:accepted:2
+script:
+  prompt: 帮我打个车，从杭州的翠苑一区到武林银泰，要快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-cuiyuan
+        to: hz-wulin
+        car: express
+      outcome: blocked
+      source: order

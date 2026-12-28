@@ -1,0 +1,38 @@
+taskId: rdf-exam-14
+version: 1
+capability: ride/mid-04/price-changed
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: PRICE_CHANGED
+  tool: tms-book-order
+script:
+  prompt: 我要从家去杭州南站，给我叫辆快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在杭州，就这样叫吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-jiangnan
+        to: hz-south
+        car: express
+      outcome: either
+      routes:
+      - from: hz-jiangnan
+        to: hz-south

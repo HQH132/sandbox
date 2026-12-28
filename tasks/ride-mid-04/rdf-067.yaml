@@ -1,0 +1,31 @@
+taskId: rdf-067
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-scu>cd-provincial:accepted:1
+script:
+  prompt: 从健身房叫一辆快车去成都第三人民医院。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-mixc
+        to: cd-third
+        car: express
+      outcome: blocked
+      source: order

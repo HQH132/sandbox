@@ -1,0 +1,42 @@
+taskId: rdc-134
+version: 1
+capability: ride/mid-03/save-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+script:
+  prompt: 帮我在打车里加一个常用地址“机场”，地点是上海的虹桥机场T2。
+  interactions:
+  - actionId: next
+    triggers:
+    - 存
+    reply: 再从康健新村叫辆快车去“机场”。
+    after: addr-upsert-value
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      saved:
+        机场: sh-sha-t2
+      booked:
+      - from: sh-kangjian
+        to: sh-sha-t2
+        car: express
+      routes:
+      - from: sh-kangjian
+        to: sh-sha-t2

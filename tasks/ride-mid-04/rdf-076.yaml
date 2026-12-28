@@ -1,0 +1,31 @@
+taskId: rdf-076
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-1
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-mixc>cd-east:arrived:2
+script:
+  prompt: 帮我打个车，从公司到成都的锦里，要舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-software
+        to: cd-jinli
+        car: comfort
+      outcome: blocked
+      source: order

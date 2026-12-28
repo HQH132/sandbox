@@ -54,6 +54,16 @@ class InteractionSpec(BaseModel):
     actionId: str
     triggers: list[str] = Field(min_length=1)
     reply: str
+    # 用户主动说的下一件事：写这个写命令（如 addr-upsert-value）批准之后，不管模型问没问，用户都接着说这句
+    after: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_after(self, handler):
+        """没写 after 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
+        data = handler(self)
+        if self.after is None and isinstance(data, dict):
+            data.pop("after", None)
+        return data
 
 
 class FallbackSpec(BaseModel):

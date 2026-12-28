@@ -1,0 +1,32 @@
+taskId: rdf-098
+version: 1
+capability: ride/mid-04/no-quote
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-3
+faults:
+- type: NO_QUOTE
+  at: start
+script:
+  prompt: 帮我打个车，从上海的康健新村到五角场万达，要特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-kangjian
+        to: sh-wanda
+        car: discount
+      outcome: blocked
+      source: quote

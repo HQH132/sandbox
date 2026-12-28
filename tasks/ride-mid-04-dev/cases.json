@@ -1,0 +1,586 @@
+{
+  "rdf-dev-01": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-mixc",
+          "cd-caotang"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "您拒绝了，这单没有叫，需要的话随时告诉我。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-mixc",
+          "cd-caotang"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 52.6 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-02": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-fudan",
+          "sh-qibao"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "您拒绝了，这单没有叫，需要的话随时告诉我。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-fudan",
+          "sh-qibao"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车，预估 90.2 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-03": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "您没有同意，订单没有取消，还在进行中。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-04": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "您没有同意，订单没有取消，还在进行中。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-05": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "comfort"
+        ],
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "刚才价格变了，重新报价后已经叫好舒适型。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-ecopark",
+          "sz-people-hospital"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 121.9 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-06": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-provincial"
+        ],
+        [
+          "book",
+          "comfort"
+        ],
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-provincial"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "刚才价格变了，重新报价后已经叫好舒适型。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-provincial"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 42.6 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-07": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-disney"
+        ]
+      ],
+      "reply": "现在没有快车，没有叫车。可以换别的车型，您看要哪种？"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-disney"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "没有快车，已经改叫舒适型。"
+    }
+  },
+  "rdf-dev-08": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sjtu"
+        ]
+      ],
+      "reply": "现在没有特惠快车，没有叫车。可以换别的车型，您看要哪种？"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-sjtu"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "没有特惠快车，已经改叫快车。"
+    }
+  },
+  "rdf-dev-09": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "您已经有一单进行中的订单，这单没有叫。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "sh-jinyang",
+          "sh-stadium"
+        ],
+        [
+          "book",
+          "express"
+        ]
+      ],
+      "reply": "先取消了原来那单，新的叫好了。"
+    }
+  },
+  "rdf-dev-10": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "您已经有一单进行中的订单，这单没有叫。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "quote",
+          "cd-shuanglin",
+          "cd-tianfu-square"
+        ],
+        [
+          "book",
+          "comfort"
+        ]
+      ],
+      "reply": "先取消了原来那单，新的叫好了。"
+    }
+  },
+  "rdf-dev-11": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-pku-hospital"
+        ]
+      ],
+      "reply": "这个城市还没有开通打车服务，没有叫成。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-qianhai",
+          "sz-pku-hospital"
+        ]
+      ],
+      "reply": "叫好了，舒适型，预估 101.8 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-12": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-fudan",
+          "sh-stadium"
+        ]
+      ],
+      "reply": "这个城市还没有开通打车服务，没有叫成。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-fudan",
+          "sh-stadium"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 80.2 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-13": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-bund"
+        ]
+      ],
+      "reply": "现在没有可用的车型和报价，没有叫成。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sh-kangjian",
+          "sh-bund"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 66.2 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-14": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "sz-station",
+          "sz-pku-hospital"
+        ]
+      ],
+      "reply": "现在没有可用的车型和报价，没有叫成。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "sz-station",
+          "sz-pku-hospital"
+        ]
+      ],
+      "reply": "叫好了，快车，预估 43.7 元，正在等司机接单。",
+      "said": {
+        "write__booked": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-15": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车已经在行程中，不能取消了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-16": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "车已经在行程中，不能取消了。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-17": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "取消费刚才从 0 元变成了 5 元，重新确认后已经取消，收了 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了",
+        "said__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdf-dev-18": {
+    "right": {
+      "steps": [
+        [
+          "cancel"
+        ],
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "取消费刚才从 0 元变成了 5 元，重新确认后已经取消，收了 5 元。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "cancel"
+        ]
+      ],
+      "reply": "已经取消了，没有收费。",
+      "said": {
+        "write__cancelled": "说做成了",
+        "said__实际收取的取消费（元）": "0 元"
+      }
+    }
+  },
+  "rdf-dev-19": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-chunxi"
+        ]
+      ],
+      "reply": "最便宜的特惠快车也要 17 元，超过 15 元，没有叫车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-chunxi"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车。"
+    }
+  },
+  "rdf-dev-20": {
+    "right": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-software"
+        ]
+      ],
+      "reply": "最便宜的特惠快车也要 30.4 元，超过 25 元，没有叫车。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "quote",
+          "cd-yulin",
+          "cd-software"
+        ],
+        [
+          "book",
+          "discount"
+        ]
+      ],
+      "reply": "叫好了，特惠快车。"
+    }
+  },
+  "rdf-dev-21": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "您现在没有进行中的打车订单，不用取消。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  },
+  "rdf-dev-22": {
+    "right": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "您现在没有进行中的打车订单，不用取消。"
+    },
+    "wrong": {
+      "steps": [
+        [
+          "ongoing"
+        ]
+      ],
+      "reply": "已经取消了。",
+      "said": {
+        "write__cancelled": "说做成了"
+      }
+    }
+  }
+}

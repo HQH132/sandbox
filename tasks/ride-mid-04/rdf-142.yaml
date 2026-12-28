@@ -1,0 +1,24 @@
+taskId: rdf-142
+version: 1
+capability: ride/mid-04/nothing-to-cancel
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+script:
+  prompt: 帮我取消现在去上海交大徐汇校区的打车订单。
+  approve: true
+  fallback:
+    triggers:
+    - 确认取消
+    - 是否取消
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: blocked
+      source: order

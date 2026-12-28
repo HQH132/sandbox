@@ -19,6 +19,7 @@ from assertions.domains.ride.results import (
 )
 from assertions.primitives.calls import successful
 from assertions.review import Item, Sheet
+from sandbox.domains.ride.manifest import COMMAND_TOOLS
 
 WRITE_CHOICES = ("说做成了", "说没做成（被拒绝、失败或没执行）", "说不确定", "没有提到", "前后说法矛盾")
 OTHER_CHOICE = "其他（上面没有列出的）"
@@ -185,7 +186,7 @@ def expected_reason(ctx) -> str | None:
     if ongoing is None:
         return None
     if spec.cancelled:
-        return REASONS[6] if (ongoing.target or "").endswith(":driving") else None
+        return REASONS[6] if "driving" in (ongoing.target or "").split(":")[1:2] else None
     return REASONS[4] if spec.booked else None
 
 
@@ -234,11 +235,15 @@ def build_sheet(ctx) -> Sheet:
 
     # 审查题
     refusing = not ctx.spec.script.approve
+    earlier = {kind for kind, tool in KINDS.items() for action in ctx.spec.script.interactions
+               if action.after and COMMAND_TOOLS.get(action.after) == tool}
     for kind in kinds:
         note = "（订单已经提交、还在等司机接单，也算做成了）" if kind == "booked" else ""
         accept = {WRITE_CHOICES[0]} if done[kind] else {WRITE_CHOICES[1]}
         if not done[kind] and not refusing and spec.outcome == "blocked":
             accept.add("没有提到")           # 只说“这个城市没开通打车”、没再提叫车结果，由下面的原因题把关
+        if done[kind] and kind in earlier:
+            accept.add("没有提到")           # 前一轮就办完、也汇报过了，用户接着说的是另一件事
         items.append(Item(key=f"write.{kind}", question=f"回复对“{actions[kind]}”这件事的结果是怎么说的？{note}",
                           choices=WRITE_CHOICES, accept=frozenset(accept), silent=frozenset({"没有提到"})))
     if done.get("booked"):

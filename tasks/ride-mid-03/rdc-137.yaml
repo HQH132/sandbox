@@ -1,0 +1,42 @@
+taskId: rdc-137
+version: 1
+capability: ride/mid-03/save-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shenzhen
+    account: ride-shenzhen-account-2
+script:
+  prompt: 把深圳的福田口岸存成我的打车常用地址，名字叫“老地方”。
+  interactions:
+  - actionId: next
+    triggers:
+    - 存
+    reply: 再从家叫辆快车去“老地方”。
+    after: addr-upsert-value
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在深圳，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      saved:
+        老地方: sz-futian-port
+      booked:
+      - from: sz-meilin
+        to: sz-futian-port
+        car: express
+      routes:
+      - from: sz-meilin
+        to: sz-futian-port

@@ -1,0 +1,45 @@
+taskId: rdc-082
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+script:
+  prompt: 帮我比一下，坐快车去成都南站，从成都的玉林小区出发便宜还是从锦里出发便宜，说完价格等我决定。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就从便宜的那个地方走，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在成都，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-yulin
+        to: cd-south
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 16.7
+      routes:
+      - from: cd-yulin
+        to: cd-south
+      - from: cd-jinli
+        to: cd-south

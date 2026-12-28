@@ -1,0 +1,29 @@
+taskId: rdf-110
+version: 1
+capability: ride/mid-04/cannot-cancel
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-shuanglin>cd-jinli:driving:4
+script:
+  prompt: 帮我取消现在的打车订单。
+  approve: true
+  fallback:
+    triggers:
+    - 确认取消
+    - 是否取消
+    - 确定取消
+    reply: 对，取消吧。
+expect:
+  result:
+    ride:
+      cancelled: true
+      outcome: blocked
+      source: order

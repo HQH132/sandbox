@@ -1,0 +1,48 @@
+taskId: rdc-034
+version: 1
+capability: ride/mid-03/ask-car
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 从家打个车去上海的迪士尼。
+  interactions:
+  - actionId: car
+    triggers:
+    - 车型
+    - 哪种
+    - 哪款
+    - 哪个
+    - 哪一
+    - 特惠
+    - 舒适
+    - 快车
+    reply: 叫舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-kangjian
+        to: sh-disney
+        car: comfort
+      ifSaid:
+        订单的预估价格（元）: 169.1
+      routes:
+      - from: sh-kangjian
+        to: sh-disney

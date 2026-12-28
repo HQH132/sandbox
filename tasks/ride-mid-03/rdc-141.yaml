@@ -1,0 +1,47 @@
+taskId: rdc-141
+version: 1
+capability: ride/mid-03/cancel-then-book
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: sh-fudan>sh-kerry:accepted:4
+script:
+  prompt: 帮我取消现在的打车订单。
+  interactions:
+  - actionId: next
+    triggers:
+    - 取消
+    reply: 再从家叫辆快车去上海的浦东机场T2。
+    after: cancel-order
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      cancelled: true
+      booked:
+      - from: sh-jinyang
+        to: sh-pvg-t2
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 133.5
+      routes:
+      - from: sh-jinyang
+        to: sh-pvg-t2

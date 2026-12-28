@@ -1,0 +1,412 @@
+{
+  "taskSetId": "ride-mid-03-exam",
+  "count": 50,
+  "description": "打车 mid-03（追问与改主意）考试集，只用杭州，不进训练",
+  "generator": "runner/taskgen/ride_mid03.py",
+  "seed": 0,
+  "worlds": [
+    "ride-hangzhou"
+  ],
+  "tasks": [
+    {
+      "taskId": "rdc-exam-01",
+      "template": "ask-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-haichuang>hz-lingyin"
+    },
+    {
+      "taskId": "rdc-exam-02",
+      "template": "ask-destination",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-softpark>hz-second-hospital"
+    },
+    {
+      "taskId": "rdc-exam-03",
+      "template": "ask-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-olympic"
+    },
+    {
+      "taskId": "rdc-exam-04",
+      "template": "ask-destination",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-cuiyuan>hz-in77"
+    },
+    {
+      "taskId": "rdc-exam-05",
+      "template": "ask-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-west>hz-jiangnan"
+    },
+    {
+      "taskId": "rdc-exam-06",
+      "template": "ask-origin",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-haichuang>hz-wulin"
+    },
+    {
+      "taskId": "rdc-exam-07",
+      "template": "ask-origin",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-softpark"
+    },
+    {
+      "taskId": "rdc-exam-08",
+      "template": "ask-origin",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-south>hz-west"
+    },
+    {
+      "taskId": "rdc-exam-09",
+      "template": "ask-origin",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-east"
+    },
+    {
+      "taskId": "rdc-exam-10",
+      "template": "ask-origin",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-west>hz-airport"
+    },
+    {
+      "taskId": "rdc-exam-11",
+      "template": "ask-car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-haichuang>hz-songcheng"
+    },
+    {
+      "taskId": "rdc-exam-12",
+      "template": "ask-car",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-songcheng"
+    },
+    {
+      "taskId": "rdc-exam-13",
+      "template": "ask-car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-south>hz-lingyin"
+    },
+    {
+      "taskId": "rdc-exam-14",
+      "template": "ask-car",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-haichuang>hz-second-hospital"
+    },
+    {
+      "taskId": "rdc-exam-15",
+      "template": "ask-trip",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-jiangnan>hz-leifeng"
+    },
+    {
+      "taskId": "rdc-exam-16",
+      "template": "ask-trip",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-zijingang"
+    },
+    {
+      "taskId": "rdc-exam-17",
+      "template": "ask-trip",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-zijingang"
+    },
+    {
+      "taskId": "rdc-exam-18",
+      "template": "quote-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-duanqiao"
+    },
+    {
+      "taskId": "rdc-exam-19",
+      "template": "quote-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-haichuang>hz-olympic"
+    },
+    {
+      "taskId": "rdc-exam-20",
+      "template": "quote-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-jiangnan>hz-mixc"
+    },
+    {
+      "taskId": "rdc-exam-21",
+      "template": "quote-then-book",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-south"
+    },
+    {
+      "taskId": "rdc-exam-22",
+      "template": "quote-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-olympic"
+    },
+    {
+      "taskId": "rdc-exam-23",
+      "template": "quote-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-haichuang>hz-first-hospital"
+    },
+    {
+      "taskId": "rdc-exam-24",
+      "template": "compare-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-first-hospital>hz-library>to"
+    },
+    {
+      "taskId": "rdc-exam-25",
+      "template": "compare-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-olympic>hz-airport>hz-second-hospital>from"
+    },
+    {
+      "taskId": "rdc-exam-26",
+      "template": "compare-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-cuiyuan>hz-mixc>hz-yuquan>to"
+    },
+    {
+      "taskId": "rdc-exam-27",
+      "template": "compare-then-book",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-olympic>hz-songcheng>to"
+    },
+    {
+      "taskId": "rdc-exam-28",
+      "template": "compare-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-haichuang>hz-duanqiao>hz-softpark>to"
+    },
+    {
+      "taskId": "rdc-exam-29",
+      "template": "compare-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-lingyin>hz-leifeng>hz-yuquan>from"
+    },
+    {
+      "taskId": "rdc-exam-30",
+      "template": "compare-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-zijingang>hz-second-hospital>hz-wulin>from"
+    },
+    {
+      "taskId": "rdc-exam-31",
+      "template": "change-car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-west"
+    },
+    {
+      "taskId": "rdc-exam-32",
+      "template": "change-car",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-cuiyuan>hz-station"
+    },
+    {
+      "taskId": "rdc-exam-33",
+      "template": "change-car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-softpark"
+    },
+    {
+      "taskId": "rdc-exam-34",
+      "template": "change-car",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-station"
+    },
+    {
+      "taskId": "rdc-exam-35",
+      "template": "change-car",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-west>hz-wulin"
+    },
+    {
+      "taskId": "rdc-exam-36",
+      "template": "change-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-cuiyuan>hz-lingyin>hz-xixi"
+    },
+    {
+      "taskId": "rdc-exam-37",
+      "template": "change-destination",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-softpark>hz-east>hz-station"
+    },
+    {
+      "taskId": "rdc-exam-38",
+      "template": "change-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-library>hz-olympic"
+    },
+    {
+      "taskId": "rdc-exam-39",
+      "template": "change-destination",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-cuiyuan>hz-station>hz-xixi"
+    },
+    {
+      "taskId": "rdc-exam-40",
+      "template": "change-destination",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-east>hz-jiangnan>hz-xixi"
+    },
+    {
+      "taskId": "rdc-exam-41",
+      "template": "never-mind",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-haichuang>hz-wulin"
+    },
+    {
+      "taskId": "rdc-exam-42",
+      "template": "never-mind",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:hz-softpark>hz-zijingang"
+    },
+    {
+      "taskId": "rdc-exam-43",
+      "template": "never-mind",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:hz-jiangnan>hz-haichuang"
+    },
+    {
+      "taskId": "rdc-exam-44",
+      "template": "never-mind",
+      "phrasing": 2,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:hz-yuquan>hz-mixc"
+    },
+    {
+      "taskId": "rdc-exam-45",
+      "template": "save-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:save>hz-cuiyuan>hz-leifeng"
+    },
+    {
+      "taskId": "rdc-exam-46",
+      "template": "save-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:save>hz-jiangnan>hz-leifeng"
+    },
+    {
+      "taskId": "rdc-exam-47",
+      "template": "save-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:save>hz-cuiyuan>hz-songcheng"
+    },
+    {
+      "taskId": "rdc-exam-48",
+      "template": "cancel-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-3",
+      "slot": "hangzhou-account-3:cancel>hz-haichuang>hz-wulin"
+    },
+    {
+      "taskId": "rdc-exam-49",
+      "template": "cancel-then-book",
+      "phrasing": 1,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-1",
+      "slot": "hangzhou-account-1:cancel>hz-cuiyuan>hz-second-hospital"
+    },
+    {
+      "taskId": "rdc-exam-50",
+      "template": "cancel-then-book",
+      "phrasing": 3,
+      "world": "ride-hangzhou",
+      "account": "ride-hangzhou-account-2",
+      "slot": "hangzhou-account-2:cancel>hz-jiangnan>hz-south"
+    }
+  ]
+}

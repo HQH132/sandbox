@@ -1,0 +1,32 @@
+taskId: rdf-096
+version: 1
+capability: ride/mid-04/no-quote
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: NO_QUOTE
+  at: start
+script:
+  prompt: 帮我打个车，从成都的天府软件园到成都第三人民医院，要特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-software
+        to: cd-third
+        car: discount
+      outcome: blocked
+      source: quote

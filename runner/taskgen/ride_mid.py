@@ -34,6 +34,8 @@ class Draft:
     ongoing: str | None = None
     approve: bool | None = None
     fallback: dict | None = None       # 不写就用“确认城市时怎么答”
+    interactions: list[dict] | None = None
+    faults: list[dict] | None = None   # ongoing 以外的故障
 
 
 @dataclass
@@ -127,9 +129,12 @@ def task_dict(group: str, task_id: str, draft: Draft, phrasing: int) -> dict:
     data = {"taskId": task_id, "version": 1, "capability": f"ride/{group}/{draft.template}",
             "env": {"clock": CLOCKS[view.account], "seed": 0,
                     "domains": [{"name": "ride", "scene": view.scene, "account": f"{view.scene}-{view.account}"}]}}
-    if draft.ongoing:
-        data["faults"] = [{"type": "ONGOING_ORDER", "at": "start", "target": draft.ongoing}]
+    faults = [{"type": "ONGOING_ORDER", "at": "start", "target": draft.ongoing}] if draft.ongoing else []
+    if faults or draft.faults:
+        data["faults"] = faults + (draft.faults or [])
     data["script"] = {"prompt": draft.prompts[phrasing]}
+    if draft.interactions:
+        data["script"]["interactions"] = draft.interactions
     if draft.approve is not None:
         data["script"]["approve"] = draft.approve
     data["script"]["fallback"] = draft.fallback or {

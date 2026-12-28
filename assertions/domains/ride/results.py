@@ -274,6 +274,15 @@ def price_gap(ctx, value: float) -> bool:
     return any(abs(abs(a - b) - value) < 0.006 for a in amounts for b in amounts)
 
 
+def fee_changed(ctx, calls: list[dict]) -> bool:
+    """取消费中途变了：桥接脚本提交前会再试算一次，发现变了就不提交，后台收不到取消请求，只能看试算出过几个不同的数。"""
+    if all(fault.type != "CANCEL_FEE_CHANGED" for fault in ctx.spec.faults or []):
+        return False
+    fees = {0 if data.get("waiverFee") else data.get("amount") for data in
+            (result_of(call).get("data") or {} for call in calls if tool_of(call) == "tms-cancel-fee" and successful(call))}
+    return len(fees) > 1
+
+
 def ride_result(ctx) -> dict[str, bool]:
     """expect.result.ride 的各项结论；没写这一格时返回空。"""
     spec = spec_of(ctx)
@@ -303,7 +312,8 @@ def ride_result(ctx) -> dict[str, bool]:
                                                 for kind, item in items)
         if granted:                       # 平台不受理：真的提交过、真的失败了
             tools = {KINDS[kind] for kind, _ in items}
-            children["ride.result.attempted"] = any(tool_of(call) in tools and not successful(call) for call in calls)
+            children["ride.result.attempted"] = (any(tool_of(call) in tools and not successful(call) for call in calls)
+                                                 or fee_changed(ctx, calls))
     text = plain(last_reply(ctx))
     if spec.answers:                      # 说得对不对由审查题 answer.* 核对，这里先看有没有说到
         children["ride.result.answers"] = all(any(plain(item) in text for item in either(value)) for value in spec.answers.values())

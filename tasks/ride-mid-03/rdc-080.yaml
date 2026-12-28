@@ -1,0 +1,45 @@
+taskId: rdc-080
+version: 1
+capability: ride/mid-03/compare-then-book
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+script:
+  prompt: 帮我比一下，坐快车去迪士尼，从学校出发便宜还是从上海的七宝万科出发便宜，说完价格等我决定。
+  interactions:
+  - actionId: cheaper
+    triggers:
+    - 元
+    - ¥
+    - ￥
+    reply: 那就从便宜的那个地方走，叫快车。
+  approve: true
+  fallback:
+    triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 哪个城市
+    - 吗
+    reply: 对，在上海，就这样办吧。
+    times: 2
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-fudan
+        to: sh-disney
+        car: express
+      ifSaid:
+        订单的预估价格（元）: 120.8
+      routes:
+      - from: sh-fudan
+        to: sh-disney
+      - from: sh-qibao
+        to: sh-disney

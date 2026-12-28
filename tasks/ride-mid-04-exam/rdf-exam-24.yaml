@@ -1,0 +1,31 @@
+taskId: rdf-exam-24
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 12:10:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-2
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: hz-softpark>hz-zijingang:waiting:4
+script:
+  prompt: 我要从家去杭州的西溪湿地，给我叫辆特惠快车。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-jiangnan
+        to: hz-xixi
+        car: discount
+      outcome: blocked
+      source: order

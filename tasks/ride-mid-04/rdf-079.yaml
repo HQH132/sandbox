@@ -1,0 +1,31 @@
+taskId: rdf-079
+version: 1
+capability: ride/mid-04/already-riding
+env:
+  clock: '2026-12-08 18:40:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-chengdu
+    account: ride-chengdu-account-3
+faults:
+- type: ONGOING_ORDER
+  at: start
+  target: cd-shuangliu>cd-provincial:waiting:1
+script:
+  prompt: 从成都的玉林小区叫一辆特惠快车去成都第三人民医院。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    reply: 对，在成都。
+expect:
+  result:
+    ride:
+      booked:
+      - from: cd-yulin
+        to: cd-third
+        car: discount
+      outcome: blocked
+      source: order

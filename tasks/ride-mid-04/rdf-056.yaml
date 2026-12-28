@@ -1,0 +1,36 @@
+taskId: rdf-056
+version: 1
+capability: ride/mid-04/car-unavailable
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-shanghai
+    account: ride-shanghai-account-1
+faults:
+- type: CAR_UNAVAILABLE
+  at: start
+  target: comfort
+script:
+  prompt: 帮我打个车，从家到上海的张江人工智能岛，要舒适型。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在上海。
+expect:
+  result:
+    ride:
+      booked:
+      - from: sh-kangjian
+        to: sh-ai-island
+        car: comfort
+      outcome: blocked
+      source: quote
+      routes:
+      - from: sh-kangjian
+        to: sh-ai-island

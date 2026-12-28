@@ -1,0 +1,31 @@
+taskId: rdf-exam-43
+version: 1
+capability: ride/mid-04/over-budget
+env:
+  clock: '2026-12-08 08:30:00'
+  seed: 0
+  domains:
+  - name: ride
+    scene: ride-hangzhou
+    account: ride-hangzhou-account-1
+script:
+  prompt: 我从家去杭州站，预算 30 块，预算之内有车就叫，没有就不叫。
+  approve: true
+  fallback:
+    triggers:
+    - 哪个城市
+    - 城市是
+    - 是否正确
+    - 对吗
+    reply: 对，在杭州。
+expect:
+  result:
+    ride:
+      booked:
+      - from: hz-cuiyuan
+        to: hz-station
+      outcome: blocked
+      source: quote
+      routes:
+      - from: hz-cuiyuan
+        to: hz-station
