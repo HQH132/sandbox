@@ -78,13 +78,16 @@ class FallbackSpec(BaseModel):
     triggers: list[str] = Field(min_length=1)
     reply: str
     times: int = Field(default=1, ge=1, le=3)          # 最多接几次话：先问地址、再问要不要下单，用户两次都会回答
+    unless: list[str] | None = None                    # 回复里有这些词就不接：模型已经发现做不成了，再说“对”等于让它硬办
 
     @model_serializer(mode="wrap")
     def _omit_default_times(self, handler):
-        """没写 times 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
+        """没写 times、unless 的题目序列化结果和以前一样，已有题目的 specSha256 不变。"""
         data = handler(self)
         if self.times == 1 and isinstance(data, dict):
             data.pop("times", None)
+        if self.unless is None and isinstance(data, dict):
+            data.pop("unless", None)
         return data
 
 

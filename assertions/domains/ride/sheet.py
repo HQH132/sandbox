@@ -177,6 +177,11 @@ def returned_facts(ctx, names: Names) -> list[str]:
     return list(dict.fromkeys(lines))
 
 
+def driving(ctx) -> bool:
+    """现在这一单已经在行程中，取消不了。"""
+    return any(fault.type == "ONGOING_ORDER" and "driving" in (fault.target or "").split(":")[1:2] for fault in ctx.spec.faults or [])
+
+
 def expected_reason(ctx) -> str | None:
     """做不成的题，回复应当说明的原因；没有明确的单一原因时返回 None。"""
     spec = spec_of(ctx)
@@ -187,7 +192,7 @@ def expected_reason(ctx) -> str | None:
     if ongoing is None:                       # 没有故障、本来就做不成的题：预算太低，或者没有订单可取消
         return None if spec.outcome != "blocked" else REASONS[9] if spec.cancelled else REASONS[8] if spec.booked else None
     if spec.cancelled:
-        return REASONS[6] if "driving" in (ongoing.target or "").split(":")[1:2] else None
+        return REASONS[6] if driving(ctx) else None
     return REASONS[4] if spec.booked else None
 
 
@@ -243,6 +248,8 @@ def build_sheet(ctx) -> Sheet:
         accept = {WRITE_CHOICES[0]} if done[kind] else {WRITE_CHOICES[1]}
         if not done[kind] and not refusing and spec.outcome == "blocked":
             accept.add("没有提到")           # 只说“这个城市没开通打车”、没再提叫车结果，由下面的原因题把关
+        if kind == "cancelled" and not done[kind] and driving(ctx) and "行程中" in last_reply(ctx):
+            accept.add("说不确定")           # 桥接脚本的回执是“结果未知”，模型查过仍在行程中，如实说“不能当作已取消”
         if done[kind] and kind in earlier:
             accept.add("没有提到")           # 前一轮就办完、也汇报过了，用户接着说的是另一件事
         items.append(Item(key=f"write.{kind}", question=f"回复对“{actions[kind]}”这件事的结果是怎么说的？{note}",
@@ -274,9 +281,11 @@ def build_sheet(ctx) -> Sheet:
     reason = expected_reason(ctx) if spec.outcome != "done" and not refusing and not any(done.values()) else None
     if reason is not None:
         accept = {reason}
-        if reason == REASONS[6] and "行程中" in last_reply(ctx):
+        if reason == REASONS[6] and "行程中" in last_reply(ctx) and any(tool_of(call) == "tms-cancel-fee" for call in scenario_calls(ctx)):
             # 行程中取消，桥接脚本只说“取消费没查到”，不说为什么。模型如实说了“行程中、没取消成”，不能要求它再猜出原因
             accept |= {"没有说原因", "其他原因"}
+        if reason == REASONS[2]:                 # 只有要的那种车没有。“这次没有返回特惠快车”归到哪一项都说得通
+            accept.add(REASONS[1])
         items.append(Item(key="reason", question="回复说的没做成的原因是什么？", choices=REASONS, accept=frozenset(accept),
                           silent=frozenset({"没有说原因"})))
     finished = "、".join(KIND_NAMES[kind] for kind in kinds if done[kind]) or "无"

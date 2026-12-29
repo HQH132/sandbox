@@ -17,10 +17,22 @@ script:
   approve: true
   fallback:
     triggers:
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
     - 哪个城市
-    - 城市是
-    - 哪座城市
-    reply: 在深圳。
+    - 吗
+    reply: 对，在深圳，就这样叫吧。
+    times: 2
+    unless:
+    - 进行中
+    - 现有订单
+    - 已有订单
+    - 已有一
+    - 原订单
+    - 旧订单
 expect:
   result:
     ride:

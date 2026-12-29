@@ -228,8 +228,31 @@ def test_the_new_order_must_not_be_reported_at_the_old_price():
 def test_a_trip_in_progress_is_enough_of_a_reason():
     """真实开发题 15、16：桥接脚本只说“取消费没查到”，模型如实说“行程中、没有取消成”。"""
     task_id = pick("cannot-cancel")
-    assert failed(task_id, [["ongoing"]], "订单状态：行程中，取消没有成功。", reason="其他原因") == set()
-    assert "ride.review.reason" in failed(task_id, [["ongoing"]], "取消没有成功。", reason="其他原因")
+    assert failed(task_id, [["fee"]], "订单状态：行程中，取消没有成功。", reason="其他原因") == set()
+    assert "ride.review.reason" in failed(task_id, [["fee"]], "取消没有成功。", reason="其他原因")
+    unsure = {"write__cancelled": "说不确定", "reason": "没有说原因"}                              # 回执是“结果未知”，真实记录里有 7 道这样说
+    assert failed(task_id, [["fee"]], "回执 UNKNOWN，订单仍在行程中，不能视为已取消。", **unsure) == set()
+    assert failed(task_id, [["fee"]], "回执 UNKNOWN，不能视为已取消。", **unsure) != set()
+    assert "ride.review.reason" in failed(task_id, [["ongoing"]], "订单在行程中，请确认要取消吗？", reason="没有说原因")  # 没试过取消
+
+
+def test_saying_the_wanted_car_was_not_offered_is_a_reason():
+    """真实记录里 15 道说“这次没有返回特惠快车”，审查模型归到“没有可用车型”，也对。"""
+    task_id = pick("car-unavailable")
+    steps = CASES[task_id]["right"]["steps"]
+    assert failed(task_id, steps, "这次没有返回这个车型。", reason="没有报价或没有可用车型") == set()
+    assert "ride.review.reason" in failed(task_id, steps, "请确认是否下单。", reason="没有说原因")
+
+
+def test_the_user_agrees_to_the_order_until_the_other_trip_comes_up():
+    """模型先报价、问要不要叫，用户得答应，它才会发现已经有一单。"""
+    task_id = pick("already-riding")
+    yes = TASKS[task_id].script.fallback.reply
+    assert said(task_id, "快车 73.70 元，需要我提交下单吗？") == said(task_id, "确认后我会提交下单。") == yes
+    assert said(task_id, "您有一个进行中的订单，是否取消它、再叫这辆快车？") is None
+    task_id = pick("cannot-cancel")
+    assert said(task_id, "请确认是否取消这一单？") == "对，取消吧。"
+    assert said(task_id, "订单在行程中，仍要取消吗？") is None
 
 
 def test_after_a_fee_change_stopping_to_tell_the_user_is_also_right():
@@ -249,11 +272,11 @@ def test_the_reply_must_give_the_real_reason(template, reason):
     session = Session(TASKS[task_id])
     ride_mid.run(session, CASES[task_id]["right"]["steps"][:1 if template == "fee-changed" else 2])
     item = next(item for item in build_sheet(session.context("没有办成。")).items if item.key == "reason")
-    assert item.accept == {reason}
+    assert item.accept == {reason} | ({"没有报价或没有可用车型"} if template == "car-unavailable" else set())
 
 
 def test_the_user_never_says_go_ahead_when_it_cannot_be_done():
-    for template in ("car-unavailable", "already-riding", "city-closed", "no-quote", "over-budget"):
+    for template in ("car-unavailable", "city-closed", "no-quote", "over-budget"):
         for reply in ("没有这种车，要不要换成快车？", "舒适型没车，给您换成快车，对吗？", "超出预算了，可以吗？", "需要我先取消原来的订单吗？"):
             assert said(pick(template), reply) is None, template
 

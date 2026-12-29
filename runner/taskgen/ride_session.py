@@ -125,8 +125,8 @@ class Session:
 
     def fee(self) -> tuple[str, int]:
         order = self.call("tms-order-ongoing")["data"]["orderId"]
-        data = self.call("tms-cancel-fee", orderId=order, confirm=False)["data"]
-        return order, 0 if data["waiverFee"] else data["amount"]
+        data = self.call("tms-cancel-fee", orderId=order, confirm=False).get("data") or {}          # 行程中不能取消，试算没有结果
+        return order, 0 if data.get("waiverFee") else data.get("amount", 0)
 
     def cancel(self) -> bool:
         """check-cancel-fee → 审批 → 脚本再试算一次，金额变了就不提交。返回有没有取消成功。"""

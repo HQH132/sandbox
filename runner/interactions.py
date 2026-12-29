@@ -38,6 +38,8 @@ def done_commands(approvals: list[dict]) -> frozenset[str]:
 
 def match_fallback(reply: str, fallback: dict) -> bool:
     """兜底不看问句，只看触发词。"""
+    if any(word in reply for word in fallback.get("unless") or []):
+        return False
     return any(trigger in reply for trigger in fallback.get("triggers") or [])
 
 

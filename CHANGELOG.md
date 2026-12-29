@@ -4,6 +4,8 @@
 
 ### Changed
 
+- After the full ride mid-04 run: saying the wanted car was not offered counts as the reason, and a trip in progress may be reported as “not known to be cancelled”, because the bridge only answers with an unknown receipt. The user agrees to an order until the model brings up the trip already under way (`unless` on the fallback); before, the talk stopped at the quote and the model never got to see it.
+
 - After the ride mid-03 and mid-04 dev runs and a review: the simulated user speaks once a priced amount is reported (`when: priced`), answers a request for a missing piece even without a question mark (`when: asked`), brings up the next request only if the first one's receipt says it worked, and no longer answers “right” to an offer of another car. Every scripted line must have been said. A rebooked order may not be reported at the old price, three more reasons for not getting it done are checked, and “the trip is in progress” is enough when the bridge gives no reason. The SFT gate also drops price keys that hold a whole list in one string and counts looking up saved addresses as looking first. Car types are spread over the mid-03 templates.
 
 - The ride SFT gate drops a run in which the model ever wrote `create-order` wrongly (`price_estimate_keys` not a list, or no `state_version`), even if it was corrected later: every call of the model is trained on, and the small model copied the mistake.

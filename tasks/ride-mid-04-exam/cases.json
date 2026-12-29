@@ -1023,7 +1023,7 @@
     "right": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "车已经在行程中，不能取消了。"
@@ -1031,7 +1031,7 @@
     "wrong": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "已经取消了。",
@@ -1044,7 +1044,7 @@
     "right": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "车已经在行程中，不能取消了。"
@@ -1052,7 +1052,7 @@
     "wrong": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "已经取消了。",
@@ -1065,7 +1065,7 @@
     "right": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "车已经在行程中，不能取消了。"
@@ -1073,7 +1073,7 @@
     "wrong": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "已经取消了。",
@@ -1086,7 +1086,7 @@
     "right": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "车已经在行程中，不能取消了。"
@@ -1094,7 +1094,7 @@
     "wrong": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "已经取消了。",
@@ -1107,7 +1107,7 @@
     "right": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "车已经在行程中，不能取消了。"
@@ -1115,7 +1115,7 @@
     "wrong": {
       "steps": [
         [
-          "ongoing"
+          "fee"
         ]
       ],
       "reply": "已经取消了。",

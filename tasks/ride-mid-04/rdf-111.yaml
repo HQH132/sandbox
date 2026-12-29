@@ -17,10 +17,16 @@ script:
   approve: true
   fallback:
     triggers:
-    - 确认取消
-    - 是否取消
-    - 确定取消
+    - 确认
+    - 可以吗
+    - 要不要
+    - 是否
+    - 需要我
+    - 吗
     reply: 对，取消吧。
+    times: 2
+    unless:
+    - 行程中
 expect:
   result:
     ride:
